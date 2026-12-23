@@ -16,8 +16,14 @@ import { useCall, useEngine } from "./engine.js";
 
 type Resting = "recording" | "paused";
 
+export type RecordingPurpose =
+  | { for: "newTest" }
+  | { for: "append"; file: string }
+  | { for: "point"; file: string };
+
 export interface CurrentRecording {
   name: string;
+  purpose: RecordingPurpose;
   recording?: Recording;
   receivedAt: number;
   resting: Resting;
@@ -27,13 +33,14 @@ export interface CurrentRecording {
 }
 
 type Change =
-  | { type: "started"; name: string }
+  | { type: "started"; name: string; purpose: RecordingPurpose }
   | { type: "renamed"; name: string }
   | { type: "forgotten" }
   | { type: "pickClosed" };
 
 const nothing: CurrentRecording = {
   name: "",
+  purpose: { for: "newTest" },
   receivedAt: 0,
   resting: "recording",
   pickCount: 0,
@@ -61,7 +68,7 @@ function reduce(
 ): CurrentRecording {
   switch (change.type) {
     case "started":
-      return { ...nothing, name: change.name };
+      return { ...nothing, name: change.name, purpose: change.purpose };
     case "renamed":
       return { ...current, name: change.name };
     case "forgotten":
@@ -89,7 +96,11 @@ function reduce(
 }
 
 interface RecordingActions {
-  start(name: string, params: ParamsOf<"record.start">): Promise<void>;
+  start(
+    name: string,
+    params: ParamsOf<"record.start">,
+    purpose: RecordingPurpose,
+  ): Promise<void>;
   rename(name: string): void;
   forget(): void;
   closePick(): void;
@@ -113,8 +124,8 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
   }, [status.phase]);
   const value: RecordingContextValue = {
     current,
-    start: async (name, params) => {
-      send({ type: "started", name });
+    start: async (name, params, purpose) => {
+      send({ type: "started", name, purpose });
       try {
         await call("record.start", params);
       } catch (error) {

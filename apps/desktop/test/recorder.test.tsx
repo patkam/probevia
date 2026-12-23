@@ -1,71 +1,11 @@
 // @vitest-environment jsdom
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type {
-  FoundElement,
-  LocatorTrial,
-  PickedElement,
-  WatchOptions,
-} from "@probevia/core";
-import type { Locator, Step } from "@probevia/schema";
+import type { FoundElement, PickedElement } from "@probevia/core";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { button, fakeDriver, nav, openApp, shop } from "./open-app.js";
-
-const picture = Buffer.from("picture");
-
-const search: FoundElement = {
-  kind: "button",
-  name: "ค้นหา",
-  locators: [{ role: "button", name: "ค้นหา" }, { css: "form > button" }],
-  picture,
-};
-
-const picked = (changes: Partial<PickedElement> = {}): PickedElement => ({
-  ...search,
-  text: "ค้นหา",
-  visible: true,
-  enabled: true,
-  ...changes,
-});
-
-function watchedDriver(
-  tryLocator: (locator: Locator) => LocatorTrial = () => ({
-    count: 1,
-    better: [],
-  }),
-) {
-  const opened: WatchOptions[] = [];
-  const modes: string[] = [];
-  const executed: Step[] = [];
-  return {
-    opened,
-    modes,
-    executed,
-    driver: {
-      ...fakeDriver(),
-      watch: async (options: WatchOptions) => {
-        opened.push(options);
-        return {
-          execute: async (step: Step) => {
-            executed.push(step);
-          },
-          screenshot: async () => new Uint8Array(),
-          setMode: async (mode: string) => {
-            modes.push(mode);
-          },
-          tryLocator: async (locator: Locator) => tryLocator(locator),
-          close: async () => {},
-        };
-      },
-    },
-    events: () => {
-      const last = opened.at(-1);
-      if (!last) throw new Error("not opened");
-      return last.events;
-    },
-  };
-}
+import { button, nav, openApp, shop } from "./open-app.js";
+import { picked, picture, search, watchedDriver } from "./watched-driver.js";
 
 async function openRecorder(
   options: Parameters<typeof openApp>[0] = {},

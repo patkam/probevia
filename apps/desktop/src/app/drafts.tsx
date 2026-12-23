@@ -112,6 +112,12 @@ export function withSteps(draft: Draft, newSteps: readonly Step[]): Draft {
   return { ...draft, steps, selected: last.id };
 }
 
+export function withStepsAtEnd(draft: Draft, newSteps: readonly Step[]): Draft {
+  const { selected: _selected, ...others } = draft;
+  const last = stepsIn(draft.steps, "steps").at(-1);
+  return withSteps(last ? { ...others, selected: last.id } : others, newSteps);
+}
+
 export function withStep(draft: Draft, id: string, step: Step): Draft {
   return {
     ...draft,
@@ -232,6 +238,7 @@ export interface OpenDraft {
   unsaved: boolean;
   changedOutside: boolean;
   addSteps(steps: readonly Step[]): void;
+  appendSteps(steps: readonly Step[]): void;
   changeStep(id: string, step: Step): void;
   removeStep(id: string): void;
   moveStep(id: string, to: number): void;
@@ -273,6 +280,7 @@ export function useDraft(path: string, file: string): OpenedDraft {
     unsaved: isUnsaved(draft),
     changedOutside: draft.version !== data.version,
     addSteps: (steps) => change((current) => withSteps(current, steps)),
+    appendSteps: (steps) => change((current) => withStepsAtEnd(current, steps)),
     changeStep: (id, step) => change((current) => withStep(current, id, step)),
     removeStep: (id) => change((current) => withoutStep(current, id)),
     moveStep: (id, to) => change((current) => withMovedStep(current, id, to)),

@@ -2,8 +2,8 @@ import type { Locator } from "@probevia/schema";
 import { useTranslation } from "react-i18next";
 import { Select } from "../../components/ui/select.js";
 import { Tick } from "../../components/ui/tick.js";
-import { StepText } from "../tests/step-text.js";
 import { TextField } from "./fields.js";
+import { LocatorOrder } from "./locator-order.js";
 import {
   commonRoles,
   isCommonRole,
@@ -73,16 +73,11 @@ export function LocatorFields({
         />
       )}
       {spares.length > 0 && (
-        <div className="flex flex-col gap-1 text-muted text-xs">
-          {t("spares")}
-          <ol className="list-inside list-decimal">
-            {spares.map((spare) => (
-              <li key={JSON.stringify(spare)}>
-                <StepText step={{ hover: spare }} />
-              </li>
-            ))}
-          </ol>
-        </div>
+        <LocatorOrder
+          locator={locator}
+          withoutText={withoutText}
+          onChange={onChange}
+        />
       )}
     </fieldset>
   );

@@ -1,6 +1,7 @@
 import type { StepPhase } from "@probevia/protocol";
 import type { Step } from "@probevia/schema";
 import { useQuery } from "@tanstack/react-query";
+import { Crosshair } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -11,14 +12,17 @@ import {
   stepsIn,
 } from "../../app/drafts.js";
 import { useCall, useProjectQuery } from "../../app/engine.js";
-import { LinkButton } from "../../components/ui/button.js";
+import { Button, LinkButton } from "../../components/ui/button.js";
 import { Card } from "../../components/ui/card.js";
 import { Select } from "../../components/ui/select.js";
+import { Thumbnail } from "../inspector/thumbnail.js";
 import { ActionFields, useDurationCheck } from "./action-fields.js";
 import { MissingVariables, TextField } from "./fields.js";
+import { usePointing } from "./pointing.js";
 import {
   changeKind,
   kindOf,
+  locatorOf,
   type StepKind,
   stepKinds,
   withTimeout,
@@ -66,12 +70,10 @@ export function StepPanel({
   const { data: settings } = useProjectQuery("project.settings", { path });
   const checkDuration = useDurationCheck();
   const isMissing = useMissingVariables(path, opened.variables, draft, item);
+  const { isBusy, isRecording, pointForSelected } = usePointing(path, editor);
   const change = (next: Step) => changeStep(id, next);
   return (
-    <Card
-      aria-label={t("stepForm")}
-      className="flex min-w-[300px] flex-[2_1_320px] flex-col gap-3.5 p-3.5"
-    >
+    <Card aria-label={t("stepForm")} className="flex flex-col gap-3.5 p-3.5">
       <h2 className="text-muted text-xs">
         {t("stepNumber", { number })}
         {phase !== "steps" && ` · ${t(`tests:phase.${phase}`)}`}
@@ -90,6 +92,25 @@ export function StepPanel({
           onChange={(next) => change(changeKind(step, next))}
         />
       </div>
+      {locatorOf(step) && (
+        <div className="flex flex-wrap items-center gap-2.5">
+          {step.thumbnail && (
+            <Thumbnail
+              path={path}
+              file={step.thumbnail}
+              label={t("elementPicture")}
+            />
+          )}
+          <Button
+            size="small"
+            disabled={isBusy || isRecording}
+            onClick={() => void pointForSelected()}
+          >
+            <Crosshair size={12} aria-hidden />
+            {t("pointForStep")}
+          </Button>
+        </div>
+      )}
       <MissingVariables value={isMissing}>
         <ActionFields
           key={`${id}:${kind}`}
