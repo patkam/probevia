@@ -1,11 +1,13 @@
 import { z } from "zod";
-import { browserSchema, nonEmptyString, variableNameSchema } from "./common.js";
+import {
+  browserSchema,
+  nonEmptyString,
+  scalarSchema,
+  variableNameSchema,
+} from "./common.js";
 import { stepSchema } from "./steps.js";
 
-export const variablesSchema = z.record(
-  variableNameSchema,
-  z.union([z.string(), z.number(), z.boolean()]),
-);
+export const variablesSchema = z.record(variableNameSchema, scalarSchema);
 
 export const testFileShape = {
   name: nonEmptyString.describe("ชื่อ test"),

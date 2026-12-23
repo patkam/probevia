@@ -4,7 +4,8 @@ import { basename, join } from "node:path";
 import type { Browser, Step } from "@probevia/schema";
 import type { Driver, DriverSession, StepContext } from "./driver.js";
 import { parseDuration } from "./duration.js";
-import type { PreparedRun, PreparedTest, StepPosition } from "./prepare.js";
+import type { StepOrigin } from "./expand.js";
+import type { PreparedRun, PreparedTest } from "./prepare.js";
 import {
   createRunFolder,
   type RunFolder,
@@ -22,7 +23,7 @@ export interface Screenshot {
 
 export interface StepResult {
   step: Step;
-  position: StepPosition;
+  position: StepOrigin;
   status: StepStatus;
   durationMs: number;
   error?: string;
@@ -158,7 +159,7 @@ async function executeTest(
     });
     const active = session;
     for (const [index, step] of test.steps.entries()) {
-      const position = test.positions[index] as StepPosition;
+      const position = test.positions[index] as StepOrigin;
       if (failure !== undefined) {
         record({
           step,

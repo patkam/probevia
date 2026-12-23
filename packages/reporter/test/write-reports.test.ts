@@ -47,7 +47,12 @@ beforeAll(async () => {
   );
   await writeFile(
     join(cwd, "tests/50% off #1.probe.yaml"),
-    'name: $& ล็อกอิน\nsteps:\n  - type: { into: { css: "#p" }, text: "${env.QA_PASSWORD}" }\n  - press: Enter\n',
+    'name: $& ล็อกอิน\nsteps:\n  - type: { into: { css: "#p" }, text: "${env.QA_PASSWORD}" }\n  - use: send\n',
+  );
+  await mkdir(join(cwd, "flows"));
+  await writeFile(
+    join(cwd, "flows/send.flow.yaml"),
+    `name: ส่ง ${secret}\nsteps:\n  - press: Enter\n`,
   );
   const prepared = await prepareRun({ cwd });
   const result = await run(prepared, driver);
@@ -71,6 +76,27 @@ it("writes results.json that follows its schema", async () => {
     environment: "dev",
     status: "failed",
     tests: [{ file: "tests/50% off #1.probe.yaml", browser: "chromium" }],
+  });
+});
+
+it("tells where a step of a flow is, and where it was used", async () => {
+  const { tests } = resultsSchema.parse(
+    JSON.parse(await readFile(files.json, "utf8")),
+  );
+  const [own, inFlow] = tests[0]?.steps ?? [];
+  expect(own).not.toHaveProperty("calls");
+  expect(inFlow).toMatchObject({
+    file: "flows/send.flow.yaml",
+    line: 3,
+    calls: [
+      {
+        flow: "send",
+        name: "ส่ง ••••",
+        file: "tests/50% off #1.probe.yaml",
+        line: 4,
+        column: 5,
+      },
+    ],
   });
 });
 

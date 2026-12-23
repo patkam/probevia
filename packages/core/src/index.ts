@@ -5,6 +5,8 @@ export * from "./diagnostics.js";
 export * from "./discover.js";
 export * from "./driver.js";
 export * from "./duration.js";
+export * from "./expand.js";
+export * from "./flows.js";
 export * from "./prepare.js";
 export * from "./run.js";
 export { safeFileName } from "./run-folder.js";

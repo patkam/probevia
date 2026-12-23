@@ -1,7 +1,9 @@
 import type { Browser, Settings, Step } from "@probevia/schema";
 import { loadProject, type ProjectContext } from "./config.js";
-import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
+import { type Diagnostic, mergeCallers, ProbeviaError } from "./diagnostics.js";
 import { discoverTests } from "./discover.js";
+import { expandSteps, type StepOrigin } from "./expand.js";
+import { type FlowLibrary, loadFlows } from "./flows.js";
 import { didYouMean } from "./suggest.js";
 import { type LoadedTest, loadTest } from "./test-loader.js";
 import { type EnvironmentVariables, interpolate, toText } from "./variables.js";
@@ -19,11 +21,6 @@ export interface PrepareOptions {
   processEnv?: EnvironmentVariables;
 }
 
-export interface StepPosition {
-  line: number;
-  column: number;
-}
-
 export interface PreparedTest {
   file: string;
   name: string;
@@ -31,7 +28,7 @@ export interface PreparedTest {
   browser: Browser;
   baseUrl?: string;
   steps: Step[];
-  positions: StepPosition[];
+  positions: StepOrigin[];
 }
 
 export interface PreparedRun {
@@ -50,14 +47,6 @@ function matches(loaded: LoadedTest, options: PrepareOptions): boolean {
   const named =
     grep === undefined || test.name.toLowerCase().includes(grep.toLowerCase());
   return tagged && named;
-}
-
-function runtimeNames(steps: readonly Step[]): Set<string> {
-  return new Set(
-    steps.flatMap((step) =>
-      "shell" in step && step.shell.saveAs ? [step.shell.saveAs] : [],
-    ),
-  );
 }
 
 function chooseTarget(
@@ -89,6 +78,7 @@ function chooseTarget(
 function prepareTest(
   loaded: LoadedTest,
   project: ProjectContext,
+  library: FlowLibrary,
   browsers: readonly Browser[],
 ): { tests: PreparedTest[]; diagnostics: Diagnostic[] } {
   const { file, source, test } = loaded;
@@ -99,44 +89,24 @@ function prepareTest(
     source,
     ["variables"],
   );
-  const steps: Step[] = [];
-  const diagnostics = [...own.diagnostics];
-  const variables = { ...config.variables, ...own.value };
-  for (const [index, step] of test.steps.entries()) {
-    const resolved = interpolate(
-      step,
-      {
-        variables,
-        env,
-        secrets,
-        runtimeNames: runtimeNames(test.steps.slice(0, index)),
-      },
-      source,
-      ["steps", index],
-    );
-    steps.push(resolved.value);
-    diagnostics.push(...resolved.diagnostics);
-  }
   const { baseUrl, diagnostics: targetDiagnostics } = chooseTarget(
     loaded,
     project,
   );
-  diagnostics.push(...targetDiagnostics);
-  if (baseUrl === undefined && targetDiagnostics.length === 0) {
-    for (const [index, step] of steps.entries()) {
-      if ("goto" in step && !absoluteUrl.test(step.goto)) {
-        diagnostics.push(
-          source.at(
-            ["steps", index, "goto"],
-            "ไม่รู้ว่าเป็นเว็บไหน ใส่ target ใน test หรือใช้ URL เต็ม",
-          ),
-        );
-      }
-    }
-  }
-  const positions = steps.map((_, index) =>
-    source.positionOf(["steps", index]),
-  );
+  const needsFullUrl = baseUrl === undefined && targetDiagnostics.length === 0;
+  const expanded = expandSteps(source, test.steps, {
+    library,
+    variables: { ...config.variables, ...own.value },
+    env,
+    secrets,
+    checkStep: (step) =>
+      needsFullUrl && "goto" in step && !absoluteUrl.test(step.goto)
+        ? {
+            path: ["goto"],
+            message: "ไม่รู้ว่าเป็นเว็บไหน ใส่ target ใน test หรือใช้ URL เต็ม",
+          }
+        : undefined,
+  });
   return {
     tests: browsers.map((browser) => ({
       file,
@@ -144,10 +114,14 @@ function prepareTest(
       tags: test.tags ?? [],
       browser,
       ...(baseUrl ? { baseUrl } : {}),
-      steps,
-      positions,
+      steps: expanded.steps.map(({ step }) => step),
+      positions: expanded.steps.map(({ origin }) => origin),
     })),
-    diagnostics,
+    diagnostics: [
+      ...own.diagnostics,
+      ...expanded.diagnostics,
+      ...targetDiagnostics,
+    ],
   };
 }
 
@@ -181,17 +155,21 @@ export async function prepareRun(
       !test.env ||
       (config.envName !== undefined && test.env.includes(config.envName)),
   );
+  const library = await loadFlows(config.root);
   const forced = options.overrides?.browser;
   const prepared = included.map((loadedTest) =>
     prepareTest(
       loadedTest,
       project,
+      library,
       forced
         ? [forced]
         : (loadedTest.test.browsers ?? [config.settings.browser]),
     ),
   );
-  const diagnostics = prepared.flatMap((result) => result.diagnostics);
+  const diagnostics = mergeCallers(
+    prepared.flatMap((result) => result.diagnostics),
+  );
   if (diagnostics.length > 0) throw new ProbeviaError(diagnostics);
   return {
     project,

@@ -21,6 +21,10 @@ export const variableNameSchema = z
   .string()
   .regex(variableNamePattern, variableNameRule);
 
+export const scalarSchema = z.union([z.string(), z.number(), z.boolean()]);
+
+export type Scalar = z.infer<typeof scalarSchema>;
+
 export const browserSchema = z.enum(["chromium", "firefox", "webkit"]);
 
 export type Browser = z.infer<typeof browserSchema>;

@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 import {
+  type FlowFile,
+  flowFileShape,
   type Step,
   type StepName,
   stepActionSchemas,
@@ -16,10 +18,9 @@ import { didYouMean } from "./suggest.js";
 import { toDiagnostics } from "./validate.js";
 import { YamlSource } from "./yaml-source.js";
 
-const headerSchema = z.strictObject({
-  ...testFileShape,
-  steps: z.array(z.unknown()).min(1),
-});
+const looseSteps = { steps: z.array(z.unknown()).min(1) };
+const testHeaderSchema = z.strictObject({ ...testFileShape, ...looseSteps });
+const flowHeaderSchema = z.strictObject({ ...flowFileShape, ...looseSteps });
 
 const actionKeys = [
   "text",
@@ -49,6 +50,12 @@ export interface LoadedTest {
   file: string;
   source: YamlSource;
   test: TestFile;
+}
+
+export interface LoadedFlow {
+  file: string;
+  source: YamlSource;
+  flow: FlowFile;
 }
 
 function isStepName(key: string): key is StepName {
@@ -118,18 +125,17 @@ function checkStep(
   return diagnostics;
 }
 
-export function parseTest(file: string, text: string): LoadedTest {
+function parseStepsFile<Header extends { steps: unknown[] }>(
+  file: string,
+  text: string,
+  schema: z.ZodType<Header>,
+  knownKeys: readonly string[],
+) {
   const source = new YamlSource(file, text);
-  const header = headerSchema.safeParse(source.value);
+  const header = schema.safeParse(source.value);
   const diagnostics = header.success
     ? []
-    : toDiagnostics(
-        source,
-        header.error.issues,
-        source.value,
-        [],
-        Object.keys(headerSchema.shape),
-      );
+    : toDiagnostics(source, header.error.issues, source.value, [], knownKeys);
   const steps = (source.value as { steps?: unknown } | null)?.steps;
   if (Array.isArray(steps)) {
     diagnostics.push(
@@ -140,10 +146,21 @@ export function parseTest(file: string, text: string): LoadedTest {
     throw new ProbeviaError(diagnostics);
   }
   return {
-    file,
     source,
-    test: { ...header.data, steps: header.data.steps as Step[] },
+    content: { ...header.data, steps: header.data.steps as Step[] },
   };
+}
+
+export function parseTest(file: string, text: string): LoadedTest {
+  const keys = Object.keys(testHeaderSchema.shape);
+  const parsed = parseStepsFile(file, text, testHeaderSchema, keys);
+  return { file, source: parsed.source, test: parsed.content };
+}
+
+export function parseFlow(file: string, text: string): LoadedFlow {
+  const keys = Object.keys(flowHeaderSchema.shape);
+  const parsed = parseStepsFile(file, text, flowHeaderSchema, keys);
+  return { file, source: parsed.source, flow: parsed.content };
 }
 
 export async function loadTest(file: string): Promise<LoadedTest> {

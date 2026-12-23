@@ -28,7 +28,13 @@ function describeFailure({ file, steps, error }: TestReport): string {
   return [
     `step ${index + 1}: ${step.description}`,
     step.error,
-    `${file}:${step.line}:${step.column}`,
+    `${step.file ?? file}:${step.line}:${step.column}`,
+    ...(step.calls ?? [])
+      .toReversed()
+      .map(
+        (call) =>
+          `เรียกจาก ${call.file}:${call.line}:${call.column} (use ${call.flow})`,
+      ),
   ].join("\n");
 }
 

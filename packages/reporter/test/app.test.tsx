@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/ui/app.js";
 import i18n from "../src/ui/i18n.js";
-import { failedTest, results, step, test } from "./sample.js";
+import { failedTest, results, step, test, testWithFlows } from "./sample.js";
 
 afterEach(async () => {
   cleanup();
@@ -57,6 +57,37 @@ describe("a run with failures", () => {
     expect(screen.getByText("พังนอก step")).toBeTruthy();
     expect(screen.getByText("no browser")).toBeTruthy();
     expect(screen.getByText("ไม่มี step ที่ได้ run")).toBeTruthy();
+  });
+});
+
+describe("reusable steps", () => {
+  it("open on the step that failed inside them", () => {
+    render(<App results={results([testWithFlows(true)])} />);
+    expect(button(/2\. type a/).getAttribute("aria-current")).toBe("step");
+    expect(screen.getByText("flows/fill.flow.yaml:3:5")).toBeTruthy();
+    expect(screen.getByText("flows/login.flow.yaml:7:5")).toBeTruthy();
+    expect(screen.getByText("tests/pay.probe.yaml:4:5")).toBeTruthy();
+    const groups = screen.getAllByRole("button", { name: /use login/ });
+    expect(groups.map((group) => group.getAttribute("aria-expanded"))).toEqual([
+      "true",
+      "false",
+    ]);
+    expect(groups[0]?.textContent).toContain("พัง");
+    expect(groups[1]?.textContent).toContain("ข้าม");
+  });
+
+  it("are a group that opens and closes", async () => {
+    render(<App results={results([testWithFlows(false)])} />);
+    const [first, second] = screen.getAllByRole("button", {
+      name: /use login เข้าสู่ระบบ/,
+    });
+    expect(first?.textContent).toContain("2 step");
+    expect(screen.queryByRole("button", { name: /4\. goto/ })).toBeNull();
+    await userEvent.click(second as HTMLElement);
+    expect(button(/4\. goto \/login/)).toBeTruthy();
+    await userEvent.click(first as HTMLElement);
+    expect(screen.queryByRole("button", { name: /1\. goto/ })).toBeNull();
+    expect(button(/3\. goto \/pay/)).toBeTruthy();
   });
 });
 

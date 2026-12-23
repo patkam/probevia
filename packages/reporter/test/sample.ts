@@ -50,6 +50,49 @@ export const failedTest = test({
   ],
 });
 
+const loginCall = {
+  flow: "login",
+  name: "เข้าสู่ระบบ",
+  file: "tests/pay.probe.yaml",
+  line: 4,
+  column: 5,
+};
+const typeCall = {
+  flow: "fill",
+  name: "กรอกฟอร์ม",
+  file: "flows/login.flow.yaml",
+  line: 7,
+  column: 5,
+};
+const inLogin = { file: "flows/login.flow.yaml", calls: [loginCall] };
+
+export const testWithFlows = (failing: boolean) =>
+  test({
+    name: "จ่ายเงิน",
+    file: "tests/pay.probe.yaml",
+    status: failing ? "failed" : "passed",
+    ...(failing ? { error: "ไม่พบช่อง" } : {}),
+    steps: [
+      step("goto /login", { ...inLogin, line: 6 }),
+      step("type a", {
+        file: "flows/fill.flow.yaml",
+        line: 3,
+        calls: [loginCall, typeCall],
+        ...(failing ? { status: "failed", error: "ไม่พบช่อง" } : {}),
+      }),
+      step("goto /pay", {
+        line: 5,
+        status: failing ? "skipped" : "passed",
+      }),
+      step("goto /login", {
+        ...inLogin,
+        line: 6,
+        calls: [{ ...loginCall, line: 6 }],
+        status: failing ? "skipped" : "passed",
+      }),
+    ],
+  });
+
 export const results = (
   tests: TestReport[],
   extra: Partial<Results> = {},

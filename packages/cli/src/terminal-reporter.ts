@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import {
   describeStep,
-  displayPath,
+  formatPosition,
   type PreparedTest,
   type RunEvents,
   type StepStatus,
@@ -32,7 +32,7 @@ export function createTerminalReporter(
 ): RunEvents {
   const events: RunEvents = new EventEmitter();
   events.on("testStart", (test) => out(`\n${titleOf(test)}`));
-  events.on("stepEnd", (result, test) => {
+  events.on("stepEnd", (result) => {
     const { status, step, position, error, usedFallback, screenshotError } =
       result;
     const time = status === "skipped" ? "ข้าม" : formatTime(result.durationMs);
@@ -41,9 +41,10 @@ export function createTerminalReporter(
     if (screenshotError) out(`      ถ่ายภาพไม่ได้: ${screenshotError}`);
     if (error) {
       out(`      ${error}`);
-      out(
-        `      ${displayPath(test.file, cwd)}:${position.line}:${position.column}`,
-      );
+      out(`      ${formatPosition(position, cwd)}`);
+      for (const call of position.calls.toReversed()) {
+        out(`      เรียกจาก ${formatPosition(call, cwd)} (use ${call.flow})`);
+      }
     }
   });
   events.on("testEnd", (result) => {

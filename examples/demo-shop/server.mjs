@@ -65,19 +65,77 @@ welcome.querySelector("button").addEventListener("click", () => {
 });
 </script>`;
 
+const demoPassword = "demo-shop";
+
+const loginContent = (error = "") => `<h2>เข้าสู่ระบบ</h2>
+<p role="alert">${escapeHtml(error)}</p>
+<form method="post" action="/login">
+  <label>อีเมล <input name="email" type="email"></label>
+  <label>รหัสผ่าน <input name="password" type="password"></label>
+  <button>เข้าสู่ระบบ</button>
+</form>`;
+
+const accountContent = (email) => `<h2>บัญชีของฉัน</h2>
+<p data-testid="email">${escapeHtml(email)}</p>
+<form method="post" action="/logout"><button>ออกจากระบบ</button></form>`;
+
+function memberOf(request) {
+  const session = /(?:^|; )member=([^;]*)/.exec(request.headers.cookie ?? "");
+  return session ? decodeURIComponent(session[1]) : "";
+}
+
+async function handlePost(path, request) {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  const form = new URLSearchParams(Buffer.concat(chunks).toString());
+  const email = form.get("email") ?? "";
+  if (path === "/logout") {
+    return { location: "/login", cookie: "member=; Path=/; Max-Age=0" };
+  }
+  return email && form.get("password") === demoPassword
+    ? {
+        location: "/account",
+        cookie: `member=${encodeURIComponent(email)}; Path=/; HttpOnly`,
+      }
+    : { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" };
+}
+
 const routes = new Map([
+  ["/login", () => page("เข้าสู่ระบบ", "", loginContent())],
+  [
+    "/account",
+    (_url, member) =>
+      page("บัญชีของฉัน", "", member ? accountContent(member) : loginContent()),
+  ],
   ["/", () => page("ร้านตัวอย่าง", "", homeContent)],
   ["/search", (url) => resultsPage(url.searchParams.get("q") ?? "")],
 ]);
 
 export async function startShop(port = 0) {
-  const server = createServer((request, response) => {
+  const server = createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
+    const headers = { "content-type": "text/html; charset=utf-8" };
+    if (request.method === "POST" && /^\/(login|logout)$/.test(url.pathname)) {
+      const result = await handlePost(url.pathname, request);
+      if (result.error) {
+        response.writeHead(401, headers);
+        response.end(page("เข้าสู่ระบบ", "", loginContent(result.error)));
+        return;
+      }
+      response.writeHead(303, {
+        location: result.location,
+        "set-cookie": result.cookie,
+      });
+      response.end();
+      return;
+    }
     const render = routes.get(url.pathname);
-    response.writeHead(render ? 200 : 404, {
-      "content-type": "text/html; charset=utf-8",
-    });
-    response.end(render ? render(url) : page("ไม่พบหน้า", "", "<p>ไม่พบหน้านี้</p>"));
+    response.writeHead(render ? 200 : 404, headers);
+    response.end(
+      render
+        ? render(url, memberOf(request))
+        : page("ไม่พบหน้า", "", "<p>ไม่พบหน้านี้</p>"),
+    );
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);

@@ -12,10 +12,27 @@ type Mask = (text: string) => string;
 
 const wholeMs = (value: number) => Math.round(value);
 
-function toStep(result: StepResult, mask: Mask): StepReport {
+function toCalls(
+  { file, calls }: StepResult["position"],
+  root: string,
+  mask: Mask,
+): Pick<StepReport, "file" | "calls"> {
+  if (calls.length === 0) return {};
+  return {
+    file: displayPath(file, root),
+    calls: calls.map((call) => ({
+      ...call,
+      name: mask(call.name),
+      file: displayPath(call.file, root),
+    })),
+  };
+}
+
+function toStep(result: StepResult, root: string, mask: Mask): StepReport {
   const { step, position, error, usedFallback, screenshotError } = result;
   return {
     description: mask(describeStep(step)),
+    ...toCalls(position, root, mask),
     line: position.line,
     column: position.column,
     status: result.status,
@@ -43,7 +60,7 @@ function toTest(result: TestResult, root: string, mask: Mask): TestReport {
     startedAt: result.startedAt.toISOString(),
     durationMs: wholeMs(result.durationMs),
     ...(result.error === undefined ? {} : { error: mask(result.error) }),
-    steps: result.steps.map((step) => toStep(step, mask)),
+    steps: result.steps.map((step) => toStep(step, root, mask)),
   };
 }
 

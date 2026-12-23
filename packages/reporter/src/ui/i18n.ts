@@ -21,6 +21,8 @@ const th = {
   steps: "Step",
   usedFallback: "ใช้ locator สำรอง {{locator}}",
   line: "ไฟล์",
+  calledFrom: "เรียกจาก",
+  stepCount: "{{count}} step",
   notRun: "ไม่ได้ run step นี้ เพราะมี step ก่อนหน้าพัง",
   noScreenshot: {
     off: "ไม่มีภาพของ step นี้ เพราะตั้ง capture.screenshots เป็น off",
@@ -56,6 +58,8 @@ const en: typeof th = {
   steps: "Steps",
   usedFallback: "Used the fallback locator {{locator}}",
   line: "File",
+  calledFrom: "Called from",
+  stepCount: "steps: {{count}}",
   notRun: "This step did not run because an earlier step failed",
   noScreenshot: {
     off: "No screenshot of this step, because capture.screenshots is off",
