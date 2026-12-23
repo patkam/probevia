@@ -85,7 +85,7 @@ export function App({ results }: { results: Results }) {
           <ul className="min-h-0 overflow-y-auto rounded border border-line bg-white p-1">
             {tests.map((item, index) =>
               filter === "failed" && item.status === "passed" ? null : (
-                <li key={`${item.file} ${item.browser}`}>
+                <li key={`${item.file} ${item.name} ${item.browser}`}>
                   <button
                     type="button"
                     aria-current={index === selected ? "true" : undefined}

@@ -60,6 +60,14 @@ export const testReportSchema = z.strictObject({
   startedAt: z.iso.datetime(),
   durationMs,
   error: z.string().optional(),
+  errorAt: z
+    .strictObject({
+      file: nonEmptyString,
+      line: z.int().min(1),
+      column: z.int().min(1),
+    })
+    .optional()
+    .describe("บรรทัดที่พังนอก step ใน test ที่เขียนเป็น TypeScript"),
   session: sessionReportSchema.optional(),
   steps: z.array(stepReportSchema),
 });

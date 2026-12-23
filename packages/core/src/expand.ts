@@ -2,10 +2,15 @@ import type { Step, StepOf } from "@probevia/schema";
 import type { Diagnostic, FilePosition } from "./diagnostics.js";
 import { type FlowLibrary, flowsFolder } from "./flows.js";
 import type { SecretRegistry } from "./secrets.js";
+import type { Path, Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
 import type { LoadedFlow } from "./test-loader.js";
-import { type EnvironmentVariables, interpolate, toText } from "./variables.js";
-import type { Path, YamlSource } from "./yaml-source.js";
+import {
+  type EnvironmentVariables,
+  type Interpolation,
+  interpolate,
+  toText,
+} from "./variables.js";
 
 export interface FlowCall extends FilePosition {
   flow: string;
@@ -26,15 +31,17 @@ export interface ExpandOptions {
   variables: Readonly<Record<string, string>>;
   env: EnvironmentVariables;
   secrets: SecretRegistry;
+  literal?: boolean;
   checkStep(step: Step): { path: Path; message: string } | undefined;
 }
 
 interface Frame {
-  source: YamlSource;
+  source: Source;
   steps: readonly Step[];
   variables: Readonly<Record<string, string>>;
   calls: FlowCall[];
   timeout?: string;
+  literal?: boolean;
 }
 
 function savedName(step: Step): string | undefined {
@@ -42,7 +49,7 @@ function savedName(step: Step): string | undefined {
 }
 
 export function expandSteps(
-  source: YamlSource,
+  source: Source,
   steps: readonly Step[],
   options: ExpandOptions,
 ): { steps: ExpandedStep[]; diagnostics: Diagnostic[] } {
@@ -66,6 +73,20 @@ export function expandSteps(
       ),
     );
   };
+
+  const resolve = <Value>(
+    { literal, variables, source: from }: Frame,
+    value: Value,
+    path: Path,
+  ): Interpolation<Value> =>
+    literal
+      ? { value, diagnostics: [] }
+      : interpolate(
+          value,
+          { variables, env, secrets, runtimeNames },
+          from,
+          path,
+        );
 
   const problemWith = (frame: Frame, name: string): string | undefined => {
     const active = frame.calls.map(({ flow }) => flow);
@@ -112,12 +133,7 @@ export function expandSteps(
       ),
     );
     const scope = { env, secrets, runtimeNames };
-    const sent = interpolate(
-      toText(given),
-      { ...scope, variables: frame.variables },
-      frame.source,
-      [...path, "with"],
-    );
+    const sent = resolve(frame, toText(given), [...path, "with"]);
     const filled = interpolate(
       toText(defaults),
       { ...scope, variables: options.variables },
@@ -168,12 +184,7 @@ export function expandSteps(
         visitUse(frame, step, path);
         continue;
       }
-      const resolved = interpolate(
-        step,
-        { variables: frame.variables, env, secrets, runtimeNames },
-        frame.source,
-        path,
-      );
+      const resolved = resolve(frame, step, path);
       const problem = options.checkStep(resolved.value);
       report(frame.calls, [
         ...resolved.diagnostics,
@@ -197,6 +208,12 @@ export function expandSteps(
     }
   };
 
-  visit({ source, steps, variables: options.variables, calls: [] });
+  visit({
+    source,
+    steps,
+    variables: options.variables,
+    calls: [],
+    literal: options.literal ?? false,
+  });
   return { steps: expanded, diagnostics };
 }

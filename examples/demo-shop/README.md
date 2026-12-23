@@ -26,4 +26,6 @@ node ../../packages/cli/dist/main.js run failing
 
 test ที่ติด tag `member` ใช้ [flows/login.flow.yaml](flows/login.flow.yaml) ร่วมกัน หน้า login ของร้านรับอีเมลอะไรก็ได้ คู่กับรหัสผ่าน `demo-shop`
 
+ไฟล์ `*.probe.ts` ใน `tests/` เป็น test ที่เขียนเป็น TypeScript run ด้วยคำสั่งเดียวกัน
+
 คำสั่งแรกต้องผ่านทุก step คำสั่งที่สองตั้งใจให้พังที่ step ที่ 5 เพื่อดูว่า error บอกอะไร ทั้งสองคำสั่งบอก path ของ `report.html` ในบรรทัดสุดท้าย เปิดดูด้วย browser ได้เลย ใส่ `--headed` ถ้าอยากเห็นหน้าต่าง browser

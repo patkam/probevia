@@ -1,8 +1,8 @@
 import { variableNamePattern } from "@probevia/schema";
 import type { Diagnostic } from "./diagnostics.js";
 import { looksSecret, type SecretRegistry } from "./secrets.js";
+import type { Path, Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
-import type { Path, YamlSource } from "./yaml-source.js";
 
 const placeholder = /\$?\$\{([^}]*)\}/g;
 const environmentName = /^env\.([A-Za-z_]\w*)$/;
@@ -59,7 +59,7 @@ function interpolateText(
 export function interpolate<Value>(
   value: Value,
   scope: VariableScope,
-  source: YamlSource,
+  source: Source,
   path: Path,
 ): Interpolation<Value> {
   const diagnostics: Diagnostic[] = [];

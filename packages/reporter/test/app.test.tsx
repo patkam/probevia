@@ -52,10 +52,16 @@ describe("a run with failures", () => {
   });
 
   it("shows a failure outside a step", () => {
-    const broken = test({ status: "failed", error: "no browser", steps: [] });
+    const broken = test({
+      status: "failed",
+      error: "no browser",
+      errorAt: { file: "tests/a.probe.ts", line: 3, column: 9 },
+      steps: [],
+    });
     render(<App results={results([broken])} />);
     expect(screen.getByText("พังนอก step")).toBeTruthy();
     expect(screen.getByText("no browser")).toBeTruthy();
+    expect(screen.getByText("tests/a.probe.ts:3:9")).toBeTruthy();
     expect(screen.getByText("ไม่มี step ที่ได้ run")).toBeTruthy();
   });
 });

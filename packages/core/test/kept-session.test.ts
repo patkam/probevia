@@ -69,7 +69,7 @@ async function runShop(
   const events: RunEvents = new EventEmitter();
   const expired: string[] = [];
   events.on("testEnd", () => afterTest(site));
-  events.on("sessionExpired", ({ file }) => expired.push(file));
+  events.on("sessionExpired", (flow) => expired.push(flow));
   const prepared = await prepareRun({ cwd, overrides: settings });
   const result = await run(prepared, driverOf(site), { events });
   return {

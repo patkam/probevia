@@ -39,6 +39,11 @@ function Outcome({ test }: { test: TestReport }) {
       <p className="mt-1 text-sm whitespace-pre-wrap wrap-anywhere">
         {test.error}
       </p>
+      {test.errorAt && (
+        <p className="mt-1 font-mono text-xs text-muted wrap-anywhere">
+          {test.errorAt.file}:{test.errorAt.line}:{test.errorAt.column}
+        </p>
+      )}
     </div>
   );
 }

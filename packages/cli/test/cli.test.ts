@@ -77,6 +77,18 @@ describe("exit code of run", () => {
     expect(printed()).toContain("\n  - press Enter (ข้าม)");
   });
 
+  it("shows the line of an error in a TypeScript test", async () => {
+    await mkdir(join(cwd, "tests"));
+    await writeFile(
+      join(cwd, "tests/a.probe.ts"),
+      'import { test } from "@probevia/test";\ntest("a", () => {\n  throw new Error("boom");\n});\n',
+    );
+    expect(await cli(["run"])).toBe(3);
+    expect(printed()).toContain("  - a tests/a.probe.ts");
+    expect(await cli(["run"], { driver: driver() })).toBe(1);
+    expect(printed()).toContain("\na\n  boom\n  tests/a.probe.ts:3:9\n✗ a");
+  });
+
   it("is 1 when the browser cannot open", async () => {
     await addTest("a", `name: a\n${open}`);
     const broken: Driver = {

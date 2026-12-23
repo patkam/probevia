@@ -52,6 +52,7 @@ beforeAll(async () => {
     },
   };
   session = await webDriver.open(options);
+  await step({ goto: "/warm-up" }, 20_000);
 }, 30_000);
 
 afterAll(async () => {

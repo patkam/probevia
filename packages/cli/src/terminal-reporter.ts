@@ -92,21 +92,21 @@ class Printer {
     }
   }
 
-  expired({ keptSession }: PreparedTest): void {
+  expired(flow: string): void {
     const { yellow } = this.#colors;
-    this.#context.out(
-      yellow(`  session เดิมของ ${keptSession?.flow} ใช้ไม่ได้แล้ว login ใหม่`),
-    );
+    this.#context.out(yellow(`  session เดิมของ ${flow} ใช้ไม่ได้แล้ว login ใหม่`));
   }
 
   endTest(result: TestResult): void {
-    const { steps, error, status, durationMs } = result;
+    const { cwd, out } = this.#context;
+    const { steps, error, errorAt, status, durationMs } = result;
     const { red, dim } = this.#colors;
     const reported = steps.some((step) => step.error !== undefined);
-    if (error && !reported) this.#context.out(`  ${red(error)}`);
+    if (error && !reported) out(`  ${red(error)}`);
+    if (errorAt) out(`  ${formatPosition(errorAt, cwd)}`);
     const mark = colorOf(this.#colors, status)(marks[status]);
     const title = this.#options.titleOf(result);
-    this.#context.out(`${mark} ${title} ${dim(`(${formatTime(durationMs)})`)}`);
+    out(`${mark} ${title} ${dim(`(${formatTime(durationMs)})`)}`);
   }
 
   dot({ status }: TestResult): void {
@@ -119,8 +119,8 @@ class Printer {
     const { skipped } = this.#options;
     const passed = tests.filter(({ status }) => status === "passed").length;
     const failed = tests.length - passed;
-    const files = new Set(tests.map(({ file }) => file)).size;
-    const unit = tests.length > files ? "รอบ" : "test";
+    const different = new Set(tests.map(({ file, name }) => `${file} ${name}`));
+    const unit = tests.length > different.size ? "รอบ" : "test";
     const total = tests.reduce((sum, { durationMs }) => sum + durationMs, 0);
     const counts = [
       green(`ผ่าน ${passed}`),
@@ -136,7 +136,7 @@ class Printer {
 function printPretty(events: RunEvents, printer: Printer): void {
   events.on("testStart", (test) => printer.title(test));
   events.on("stepEnd", (step) => printer.step(step));
-  events.on("sessionExpired", (test) => printer.expired(test));
+  events.on("sessionExpired", (flow) => printer.expired(flow));
   events.on("testEnd", (test) => printer.endTest(test));
   events.on("runEnd", (run) => printer.summary(run));
 }

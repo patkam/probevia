@@ -3,7 +3,7 @@
 Probevia ทดสอบเว็บแบบอัตโนมัติ มีสามทางเข้าบน engine และ test file ชุดเดียวกัน
 
 - **แอปสำหรับ QA:** สร้าง test ด้วยการ record ไม่ต้องเขียนโค้ด
-- **CLI สำหรับนักพัฒนา:** `probevia run` กับไฟล์ YAML
+- **CLI สำหรับนักพัฒนา:** `probevia run` กับไฟล์ YAML หรือ TypeScript
 - **MCP server สำหรับ AI:** ให้ AI สั่งเว็บและร่าง test ให้คนตรวจ
 
 > สถานะ: กำลังสร้างเวอร์ชันแรก ตอนนี้ `probevia run` เปิด browser บอกผลทีละ step และเขียน report HTML กับ JUnit XML ได้ ยังไม่มี video และหน้าจอแอป
@@ -36,6 +36,7 @@ pnpm probevia run my-shop/tests --config my-shop/probevia.config.yaml
 ## เอกสาร
 
 - [รูปแบบ test file](docs/test-file.md)
+- [test ที่เขียนเป็น TypeScript](docs/typescript.md)
 - [รูปแบบ config ของ project](docs/config.md)
 - [ผลการ run, report และ CI](docs/report.md)
 - [reusable steps](docs/reusable-steps.md)

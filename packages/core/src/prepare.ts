@@ -1,12 +1,20 @@
 import type { Browser, Settings, Step } from "@probevia/schema";
+import { CallSource } from "./call-site.js";
 import { loadProject, type ProjectContext } from "./config.js";
-import { type Diagnostic, mergeCallers, ProbeviaError } from "./diagnostics.js";
+import type { ProbeBody } from "./define-test.js";
+import {
+  type Diagnostic,
+  type FilePosition,
+  mergeCallers,
+  ProbeviaError,
+} from "./diagnostics.js";
 import { discoverTests } from "./discover.js";
-import { expandSteps, type StepOrigin } from "./expand.js";
+import { type ExpandedStep, expandSteps, type StepOrigin } from "./expand.js";
 import { type FlowLibrary, loadFlows } from "./flows.js";
 import { findKeptSession, type KeptSession } from "./kept-session.js";
+import type { Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
-import { type LoadedTest, loadTest } from "./test-loader.js";
+import { checkStep, type LoadedTest, loadTests } from "./test-loader.js";
 import { type EnvironmentVariables, interpolate, toText } from "./variables.js";
 
 const absoluteUrl = /^[a-z][a-z\d+.-]*:/i;
@@ -22,6 +30,17 @@ export interface PrepareOptions {
   processEnv?: EnvironmentVariables;
 }
 
+export interface ExpandedCall {
+  steps: ExpandedStep[];
+  keptSession?: KeptSession;
+}
+
+export interface PreparedScript {
+  body: ProbeBody;
+  variables: Readonly<Record<string, string>>;
+  expand(step: Step, position: FilePosition): ExpandedCall;
+}
+
 export interface PreparedTest {
   file: string;
   name: string;
@@ -31,6 +50,7 @@ export interface PreparedTest {
   steps: Step[];
   positions: StepOrigin[];
   keptSession?: KeptSession;
+  script?: PreparedScript;
 }
 
 export interface PreparedRun {
@@ -83,7 +103,7 @@ function prepareTest(
   library: FlowLibrary,
   browsers: readonly Browser[],
 ): { tests: PreparedTest[]; diagnostics: Diagnostic[] } {
-  const { file, source, test } = loaded;
+  const { file, source, test, body } = loaded;
   const { config, env, secrets } = project;
   const own = interpolate(
     toText(test.variables),
@@ -96,25 +116,43 @@ function prepareTest(
     project,
   );
   const needsFullUrl = baseUrl === undefined && targetDiagnostics.length === 0;
-  const expanded = expandSteps(source, test.steps, {
-    library,
-    variables: { ...config.variables, ...own.value },
-    env,
-    secrets,
-    checkStep: (step) =>
-      needsFullUrl && "goto" in step && !absoluteUrl.test(step.goto)
-        ? {
-            path: ["goto"],
-            message: "ไม่รู้ว่าเป็นเว็บไหน ใส่ target ใน test หรือใช้ URL เต็ม",
-          }
-        : undefined,
-  });
-  const keptSession = findKeptSession(
-    expanded.steps,
-    library,
-    config.settings.keepSession,
-    baseUrl,
-  );
+  const variables = { ...config.variables, ...own.value };
+  const expand = (from: Source, steps: readonly Step[], literal: boolean) => {
+    const expanded = expandSteps(from, steps, {
+      library,
+      variables,
+      env,
+      secrets,
+      literal,
+      checkStep: (step) =>
+        needsFullUrl && "goto" in step && !absoluteUrl.test(step.goto)
+          ? {
+              path: ["goto"],
+              message: "ไม่รู้ว่าเป็นเว็บไหน ใส่ target ใน test หรือใช้ URL เต็ม",
+            }
+          : undefined,
+    });
+    const keptSession = findKeptSession(
+      expanded.steps,
+      library,
+      config.settings.keepSession,
+      baseUrl,
+    );
+    return { ...expanded, ...(keptSession ? { keptSession } : {}) };
+  };
+  const { steps, keptSession, diagnostics } = expand(source, test.steps, false);
+  const script: PreparedScript | undefined = body && {
+    body,
+    variables,
+    expand: (step, position) => {
+      const from = new CallSource(position);
+      const problems = checkStep(from, step, 0);
+      if (problems.length > 0) throw new ProbeviaError(problems);
+      const { diagnostics: found, ...call } = expand(from, [step], true);
+      if (found.length > 0) throw new ProbeviaError(found);
+      return call;
+    },
+  };
   return {
     tests: browsers.map((browser) => ({
       file,
@@ -122,25 +160,22 @@ function prepareTest(
       tags: test.tags ?? [],
       browser,
       ...(baseUrl ? { baseUrl } : {}),
-      steps: expanded.steps.map(({ step }) => step),
-      positions: expanded.steps.map(({ origin }) => origin),
+      steps: steps.map(({ step }) => step),
+      positions: steps.map(({ origin }) => origin),
       ...(keptSession ? { keptSession } : {}),
+      ...(script ? { script } : {}),
     })),
-    diagnostics: [
-      ...own.diagnostics,
-      ...expanded.diagnostics,
-      ...targetDiagnostics,
-    ],
+    diagnostics: [...own.diagnostics, ...diagnostics, ...targetDiagnostics],
   };
 }
 
 async function loadAll(files: readonly string[]): Promise<LoadedTest[]> {
-  const results = await Promise.allSettled(files.map(loadTest));
+  const results = await Promise.allSettled(files.map(loadTests));
   const diagnostics: Diagnostic[] = [];
   const loaded: LoadedTest[] = [];
   for (const result of results) {
     if (result.status === "fulfilled") {
-      loaded.push(result.value);
+      loaded.push(...result.value);
     } else if (result.reason instanceof ProbeviaError) {
       diagnostics.push(...result.reason.diagnostics);
     } else {

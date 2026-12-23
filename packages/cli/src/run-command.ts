@@ -82,7 +82,7 @@ export async function runCommand(
   if (prepared.tests.length === 0) {
     masked.err(
       prepared.found === 0
-        ? "ไม่พบ test file (*.probe.yaml)"
+        ? "ไม่พบ test file (*.probe.yaml หรือ *.probe.ts)"
         : "ไม่มี test ที่ตรงกับเงื่อนไข",
     );
     return exitCodes.invalid;
@@ -91,7 +91,8 @@ export async function runCommand(
   if (!driver) {
     for (const test of prepared.tests) {
       const file = displayPath(test.file, cwd);
-      masked.out(`  - ${titleOf(test)} (${test.steps.length} step) ${file}`);
+      const steps = test.script ? "" : ` (${test.steps.length} step)`;
+      masked.out(`  - ${titleOf(test)}${steps} ${file}`);
     }
     masked.err("ไฟล์ถูกต้องทั้งหมด แต่ยังไม่ได้ run เพราะเวอร์ชันนี้ยังเปิด browser ไม่ได้");
     return exitCodes.notRun;

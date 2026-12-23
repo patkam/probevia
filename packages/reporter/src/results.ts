@@ -61,6 +61,14 @@ function toTest(result: TestResult, root: string, mask: Mask): TestReport {
     startedAt: result.startedAt.toISOString(),
     durationMs: wholeMs(result.durationMs),
     ...(result.error === undefined ? {} : { error: mask(result.error) }),
+    ...(result.errorAt === undefined
+      ? {}
+      : {
+          errorAt: {
+            ...result.errorAt,
+            file: displayPath(result.errorAt.file, root),
+          },
+        }),
     ...(result.session === undefined ? {} : { session: result.session }),
     steps: result.steps.map((step) => toStep(step, root, mask)),
   };

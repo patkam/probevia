@@ -1,5 +1,6 @@
 import type { EventEmitter } from "node:events";
 import type { Browser, SessionReport, Step } from "@probevia/schema";
+import type { FilePosition } from "./diagnostics.js";
 import type { StepOrigin } from "./expand.js";
 import type { PreparedTest } from "./prepare.js";
 import type { RunFolder } from "./run-folder.js";
@@ -35,6 +36,7 @@ export interface TestResult {
   steps: StepResult[];
   session?: SessionReport;
   error?: string;
+  errorAt?: FilePosition;
 }
 
 export interface RunResult {
@@ -50,7 +52,7 @@ export type RunEvents = EventEmitter<{
   runStart: [folder: RunFolder];
   testStart: [test: PreparedTest];
   stepEnd: [step: StepResult, test: PreparedTest];
-  sessionExpired: [test: PreparedTest];
+  sessionExpired: [flow: string, test: PreparedTest];
   testEnd: [result: TestResult];
   runEnd: [result: RunResult];
 }>;
