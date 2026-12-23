@@ -152,8 +152,13 @@ export async function run(
   const folder = await createRunFolder(resultsDir, startedAt);
   options.events?.emit("runStart", folder);
   const recordingDir = await mkdtemp(join(tmpdir(), "probevia-recording-"));
-  const removeRecordings = () =>
-    rmSync(recordingDir, { recursive: true, force: true });
+  const removeRecordings = () => {
+    try {
+      rmSync(recordingDir, { recursive: true, force: true, maxRetries: 3 });
+    } catch {
+      return;
+    }
+  };
   process.once("exit", removeRecordings);
   const warned = new Set<string>();
   const context: RunContext = {
