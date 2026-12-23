@@ -25,7 +25,7 @@
   "removeTitle": "Delete environment {{name}}",
   "removeHelp": "The URLs and variables of {{name}} are deleted from probevia.config.yaml.",
   "removeConfirm": "Delete environment",
-  "sameAsWebsite": "Same as the website ({{url}})",
+  "sameAsWebsite": "{{url}} (website)",
   "variables": "Variables",
   "variablesHelp": "Use them in steps as ${name}",
   "variableName": "New variable name for {{environment}}",

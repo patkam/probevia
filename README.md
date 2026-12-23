@@ -6,11 +6,11 @@ Probevia tests websites in Chromium, Firefox and WebKit. A test is a short YAML 
 
 There are three ways in, all on the same engine and the same test files:
 
-| For             | Use                                                                | State          |
-| --------------- | ------------------------------------------------------------------ | -------------- |
-| Developers      | The CLI: `probevia run` with YAML or TypeScript tests              | Works today    |
-| AI agents       | An MCP server that runs tests and drafts new ones for you to check | Being built    |
-| QA without code | A desktop app that records tests, for Windows and macOS            | Planned for v1 |
+| For             | Use                                                                | State       |
+| --------------- | ------------------------------------------------------------------ | ----------- |
+| Developers      | The CLI: `probevia run` with YAML or TypeScript tests              | Works today |
+| AI agents       | An MCP server that runs tests and drafts new ones for you to check | Being built |
+| QA without code | A desktop app that records tests, for Windows and macOS            | Being built |
 
 ![Report of a run in which one of three tests failed](docs/images/report-en.png)
 
@@ -124,6 +124,8 @@ pnpm lint
 pnpm typecheck
 pnpm test
 ```
+
+`pnpm tauri dev` opens the desktop app and also needs Rust. See the [app guide](docs/desktop-app.md) (Thai).
 
 `pnpm probevia` runs the CLI you just built. Read the [development guide](AGENTS.md) and the [design decisions](docs/adr) (both Thai) before a larger change, and open an issue to discuss it first.
 

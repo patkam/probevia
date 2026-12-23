@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const root = join(import.meta.dirname, "../../..");
 const require = createRequire(import.meta.url);
@@ -15,9 +15,11 @@ function run(script, scriptArgs, cwd) {
 }
 
 if (["dev", "build"].includes(args[0])) {
-  const turbo = createRequire(join(root, "package.json")).resolve("turbo");
+  const turbo = createRequire(join(root, "package.json")).resolve(
+    "turbo/package.json",
+  );
   run(
-    join(turbo, "../bin/turbo"),
+    join(dirname(turbo), "bin/turbo"),
     ["run", "build", "--filter=@probevia/engine-host"],
     root,
   );

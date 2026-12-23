@@ -6,11 +6,11 @@ Probevia ทดสอบเว็บแบบอัตโนมัติบน C
 
 มีสามทางเข้าบน engine และ test file ชุดเดียวกัน
 
-| สำหรับ         | ใช้                                                  | สถานะ         |
-| ------------- | --------------------------------------------------- | ------------- |
-| นักพัฒนา        | CLI: `probevia run` กับ test แบบ YAML หรือ TypeScript | ใช้ได้แล้ว       |
-| AI            | MCP server ให้ AI run test และร่าง test ใหม่ให้คนตรวจ   | กำลังสร้าง      |
-| QA ที่ไม่เขียนโค้ด | แอปบน Windows และ macOS ที่สร้าง test ด้วยการ record    | อยู่ในแผนของ v1 |
+| สำหรับ         | ใช้                                                  | สถานะ    |
+| ------------- | --------------------------------------------------- | -------- |
+| นักพัฒนา        | CLI: `probevia run` กับ test แบบ YAML หรือ TypeScript | ใช้ได้แล้ว  |
+| AI            | MCP server ให้ AI run test และร่าง test ใหม่ให้คนตรวจ   | กำลังสร้าง |
+| QA ที่ไม่เขียนโค้ด | แอปบน Windows และ macOS ที่สร้าง test ด้วยการ record    | กำลังสร้าง |
 
 ![report ของการ run ที่มี test พังหนึ่งจากสามตัว](docs/images/report-th.png)
 
@@ -120,6 +120,8 @@ pnpm lint
 pnpm typecheck
 pnpm test
 ```
+
+`pnpm tauri dev` เปิดแอป desktop ต้องมี Rust ด้วย ดู[คู่มือแอป](docs/desktop-app.md)
 
 `pnpm probevia` ใช้ CLI ที่เพิ่ง build ก่อนแก้เรื่องใหญ่ อ่าน[แนวทางการพัฒนา](AGENTS.md)กับ[การตัดสินใจด้านโครงสร้าง](docs/adr) และเปิด issue คุยกันก่อน
 

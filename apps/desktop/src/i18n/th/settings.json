@@ -25,7 +25,7 @@
   "removeTitle": "ลบ environment {{name}}",
   "removeHelp": "URL และตัวแปรของ {{name}} จะถูกลบจาก probevia.config.yaml",
   "removeConfirm": "ลบ environment",
-  "sameAsWebsite": "เหมือนเว็บเป้าหมาย ({{url}})",
+  "sameAsWebsite": "{{url}} (เว็บเป้าหมาย)",
   "variables": "ตัวแปร",
   "variablesHelp": "เรียกใน step ด้วย ${ชื่อ}",
   "variableName": "ชื่อตัวแปรใหม่ของ {{environment}}",

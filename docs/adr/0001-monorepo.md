@@ -17,5 +17,5 @@
 ## ผลที่ตามมา
 
 - เปลี่ยนรูปแบบไฟล์ที่เดียวแล้ว TypeScript เตือนทุกส่วนที่ใช้
-- package ที่ยังไม่ถึงคิวมีแค่ type จาก schema `apps/desktop` ยังไม่มี Tauri การ build ตอนนี้จึงไม่ต้องมี Rust
+- `pnpm build` สร้างเฉพาะหน้าเว็บของแอป จึงไม่ต้องมี Rust การสร้างตัวแอปใช้ `pnpm tauri build` ดู [ADR 0002](0002-desktop-app.md)
 - ทุก package ตั้ง `private: true` จนกว่าจะตัดสินใจเรื่อง publish ลง npm
