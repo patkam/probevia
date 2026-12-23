@@ -41,6 +41,8 @@ function wholeNumber(value: string): number {
   throw new InvalidArgumentError("ต้องเป็นจำนวนเต็มตั้งแต่ 0");
 }
 
+const allBrowsers = "all";
+
 function browserOption(): Option {
   return new Option("--browser <name>", "browser ที่ใช้").choices(
     browserSchema.options,
@@ -79,7 +81,12 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
         .choices(reporterNames)
         .default("pretty"),
     )
-    .addOption(browserOption())
+    .addOption(
+      new Option("--browser <name>", "browser ที่ใช้ all คือทุก browser").choices([
+        ...browserSchema.options,
+        allBrowsers,
+      ]),
+    )
     .action(async (path: string | undefined, flags: RunFlags) => {
       finish(await runCommand(path, flags, context));
     });
@@ -88,11 +95,20 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
     .description("ลง browser ที่ใช้ run test")
     .addArgument(
       new Argument("[browsers...]", "ไม่ใส่จะลง chromium")
-        .choices(browserSchema.options)
+        .choices([...browserSchema.options, allBrowsers])
         .default(["chromium"]),
     )
-    .action(async (browsers: Browser[]) => {
-      finish((await context.installBrowsers?.(browsers)) ?? exitCodes.notRun);
+    .option("--with-deps", "ลง library ของระบบที่ browser ต้องใช้ (Linux)")
+    .action(async (names: string[], flags: { withDeps?: boolean }) => {
+      const browsers = names.includes(allBrowsers)
+        ? browserSchema.options
+        : (names as Browser[]);
+      finish(
+        (await context.installBrowsers?.(
+          browsers,
+          flags.withDeps ? ["--with-deps"] : [],
+        )) ?? exitCodes.notRun,
+      );
     });
   program
     .command("init")

@@ -1,0 +1,56 @@
+name: examples
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - examples/**
+      - packages/driver-web/**
+      - .github/workflows/examples.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: examples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  demo-shop:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: pnpm build
+        run: pnpm build
+      - name: install every browser
+        run: pnpm probevia install-browsers all
+      - name: every example in every browser, then the ones that fail on purpose
+        run: |
+          node examples/demo-shop/server.mjs &
+          pnpm probevia run examples/demo-shop/tests --browser all --video always
+          code=0
+          pnpm probevia run examples/demo-shop/failing --tag demo-fail || code=$?
+          test "$code" = 1
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: probevia-results-${{ matrix.os }}
+          path: examples/demo-shop/probevia-results

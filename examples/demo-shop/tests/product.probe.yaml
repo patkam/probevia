@@ -1,0 +1,11 @@
+name: ดูรายละเอียดสินค้า
+tags: [smoke, product]
+target: shop-web
+steps:
+  - goto: "/search?q=${keyword}"
+  - click: { role: link, name: "หูฟังไร้สาย รุ่น A1" }
+  - expect: { url: { contains: "/products/a1" } }
+  - expect: { css: h2, text: "หูฟังไร้สาย รุ่น A1" }
+  - expect: { testId: price, text: "1290 บาท" }
+  - expect: { testId: detail, text: { contains: "30 ชั่วโมง" } }
+  - screenshot: หน้าสินค้า

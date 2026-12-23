@@ -1,14 +1,10 @@
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import {
-  type Browser,
-  configSchema,
-  type ProjectConfig,
-  type TestFile,
-  testFileSchema,
-} from "@probevia/schema";
-import { stringify } from "yaml";
-import { configFileName } from "./config.js";
+import { fileURLToPath } from "node:url";
+import type { Browser } from "@probevia/schema";
+import glob from "fast-glob";
+import { type Document, parseDocument, visit } from "yaml";
+import { configFileName, parseConfig } from "./config.js";
 import { ProbeviaError } from "./diagnostics.js";
 
 export const projectTemplates = ["web"] as const;
@@ -30,8 +26,14 @@ export interface CreateProjectResult {
   kept: string[];
 }
 
-const targetName = "web";
+const templatesFolder = fileURLToPath(new URL("../templates", import.meta.url));
 const ignoredPaths = [".env", ".env.*", "!.env.example", "probevia-results/"];
+
+const valuesOf = (options: CreateProjectOptions): Record<string, string> => ({
+  projectName: options.name,
+  baseUrl: options.url,
+  browser: options.browser ?? "chromium",
+});
 
 export function checkUrl(url: string): string | undefined {
   const parsed = URL.canParse(url) ? new URL(url) : undefined;
@@ -40,35 +42,67 @@ export function checkUrl(url: string): string | undefined {
     : `"${url}" ไม่ใช่ URL ต้องขึ้นต้นด้วย http:// หรือ https://`;
 }
 
-function buildConfig(options: CreateProjectOptions): ProjectConfig {
-  const entries = Object.entries(options.environments ?? {});
-  const environments = entries.length > 0 ? entries : [["dev", options.url]];
-  return configSchema.parse({
-    version: 1,
-    name: options.name,
-    targets: { [targetName]: { baseUrl: options.url } },
-    defaultEnv: environments[0]?.[0],
-    environments: Object.fromEntries(
-      environments.map(([name, baseUrl]) => [
-        name,
-        { targets: { [targetName]: { baseUrl } } },
-      ]),
-    ),
-    settings: { browser: options.browser ?? "chromium", timeout: "10s" },
-  });
+function fillText(text: string, values: Record<string, string>): string {
+  return text.replace(
+    /\{\{(\w+)\}\}/g,
+    (placeholder, name: string) => values[name] ?? placeholder,
+  );
 }
 
-function buildExampleTest(): TestFile {
-  return testFileSchema.parse({
-    name: "เปิดหน้าแรก",
-    tags: ["smoke"],
-    target: targetName,
-    steps: [
-      { goto: "/" },
-      { expect: { css: "body" } },
-      { screenshot: "หน้าแรก" },
-    ],
+function fillYaml(text: string, values: Record<string, string>): Document {
+  const document = parseDocument(text);
+  visit(document, {
+    Scalar: (_key, node) => {
+      if (typeof node.value !== "string") return;
+      const filled = fillText(node.value, values);
+      if (filled === node.value) return;
+      node.value = filled;
+      node.type = "PLAIN";
+    },
   });
+  return document;
+}
+
+function buildConfig(text: string, options: CreateProjectOptions): string {
+  const document = fillYaml(text, valuesOf(options));
+  const environments = Object.entries(options.environments ?? {});
+  if (environments.length > 0) {
+    const [targetName] = Object.keys(document.toJS().targets);
+    document.set("defaultEnv", environments[0]?.[0]);
+    document.set(
+      "environments",
+      document.createNode(
+        Object.fromEntries(
+          environments.map(([name, baseUrl]) => [
+            name,
+            { targets: { [targetName as string]: { baseUrl } } },
+          ]),
+        ),
+      ),
+    );
+  }
+  const config = document.toString();
+  parseConfig(configFileName, config);
+  return config;
+}
+
+async function readTemplate(
+  template: ProjectTemplate,
+  options: CreateProjectOptions,
+): Promise<[string, string][]> {
+  const folder = join(templatesFolder, template);
+  const paths = await glob("**/*", { cwd: folder, dot: true });
+  return Promise.all(
+    paths.sort().map(async (path): Promise<[string, string]> => {
+      const text = await readFile(join(folder, path), "utf8");
+      return [
+        path,
+        path === configFileName
+          ? buildConfig(text, options)
+          : fillText(text, valuesOf(options)),
+      ];
+    }),
+  );
 }
 
 async function exists(file: string): Promise<boolean> {
@@ -104,11 +138,7 @@ export async function createProject(
       message: "มี project อยู่แล้ว ใช้ --force ถ้าต้องการเขียนทับ",
     });
   }
-  const files: [string, string][] = [
-    [configFileName, stringify(buildConfig(options))],
-    ["tests/example.probe.yaml", stringify(buildExampleTest())],
-    [".env.example", "QA_EMAIL=\nQA_PASSWORD=\n"],
-  ];
+  const files = await readTemplate(options.template ?? "web", options);
   const result: CreateProjectResult = { created: [], kept: [] };
   for (const [path, content] of files) {
     const file = join(dir, path);

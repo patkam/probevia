@@ -57,7 +57,7 @@ YAML หนึ่งไฟล์มี test เดียว ถ้าอยา�
 
 ใช้ `chromium`, `firefox` และ `webkit` ได้ ห้ามซ้ำกัน test หนึ่งตัวที่ใส่สอง browser จะ run สองรอบและมีผลแยกกัน ทุก browser ในรายการต้องลงไว้ก่อนด้วย `probevia install-browsers`
 
-flag `--browser` ทับรายการนี้ทุก test เช่น `probevia run --browser chromium` จะ run ทุก test ใน chromium รอบเดียว
+flag `--browser` ทับรายการนี้ทุก test เช่น `probevia run --browser chromium` จะ run ทุก test ใน chromium รอบเดียว ส่วน `--browser all` run ทุก test ในทั้งสาม browser
 
 ## variable
 

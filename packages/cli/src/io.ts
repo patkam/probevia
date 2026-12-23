@@ -25,5 +25,8 @@ export interface CliContext {
   err(text: string): void;
   ask(defaults: { name: string }): Promise<InitAnswers | undefined>;
   driver?: Driver;
-  installBrowsers?(browsers: readonly Browser[]): Promise<number>;
+  installBrowsers?(
+    browsers: readonly Browser[],
+    extraArgs?: readonly string[],
+  ): Promise<number>;
 }
