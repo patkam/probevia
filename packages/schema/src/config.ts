@@ -47,6 +47,8 @@ export const settingsSchema = z.strictObject({
     .describe("จำนวนการ run ล่าสุดที่เก็บไว้ ที่เก่ากว่านั้นถูกลบ"),
 });
 
+const allowedDomain = /^(\*\.)?(\[[\da-f:.]+\]|[^\s/:*?#@[\]]+)(:\d+)?$/i;
+
 const targetsSchema = z.record(
   nonEmptyString,
   z.strictObject({
@@ -71,7 +73,21 @@ export const configSchema = z.strictObject({
   settings: settingsSchema.optional(),
   mcp: z
     .strictObject({
-      allowlist: z.array(nonEmptyString).describe("โดเมนที่ AI สั่งได้"),
+      allowlist: z
+        .array(
+          z
+            .string()
+            .regex(
+              allowedDomain,
+              "ต้องเป็นโดเมน เช่น shop.example.com, *.staging.example.com หรือ localhost:3000",
+            ),
+        )
+        .optional()
+        .describe("โดเมนที่ AI สั่งได้ ไม่ใส่คือโดเมนของ targets"),
+      allowAddTargets: z
+        .boolean()
+        .optional()
+        .describe("ให้เว็บเป้าหมายที่ AI เพิ่มเข้า allowlist ทันที"),
     })
     .optional(),
 });

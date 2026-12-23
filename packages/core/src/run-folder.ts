@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 
-const runFolderName = /^\d{8}-\d{6}-[0-9a-f]{6}$/;
+export const runFolderName = /^\d{8}-\d{6}-[0-9a-f]{6}$/;
 const longestFileName = 80;
 
 export interface RunFolder {

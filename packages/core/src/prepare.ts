@@ -18,6 +18,7 @@ import {
 } from "./expand.js";
 import { type FlowLibrary, loadFlows } from "./flows.js";
 import { findKeptSession, type KeptSession } from "./kept-session.js";
+import type { SecretRegistry } from "./secrets.js";
 import type { Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
 import {
@@ -33,6 +34,7 @@ const absoluteUrl = /^[a-z][a-z\d+.-]*:/i;
 export interface PrepareOptions {
   cwd: string;
   path?: string;
+  paths?: readonly string[];
   configPath?: string;
   envName?: string;
   tags?: readonly string[];
@@ -40,6 +42,7 @@ export interface PrepareOptions {
   browsers?: readonly Browser[];
   overrides?: Settings;
   processEnv?: EnvironmentVariables;
+  secrets?: SecretRegistry;
 }
 
 export interface ExpandedCall {
@@ -257,7 +260,11 @@ export async function prepareRun(
 ): Promise<PreparedRun> {
   const project = await loadProject(options);
   const { config } = project;
-  const files = await discoverTests(options.cwd, config.root, options.path);
+  const { paths = [options.path] } = options;
+  const discovered = await Promise.all(
+    paths.map((path) => discoverTests(options.cwd, config.root, path)),
+  );
+  const files = [...new Set(discovered.flat())];
   const loaded = await loadAll(files);
   const selected = loaded.filter((test) => matches(test, options));
   const included = selected.filter(

@@ -1,17 +1,17 @@
 version: 1
 name: "{{projectName}}"
 targets:
-  web:
+  "{{targetName}}":
     baseUrl: "{{baseUrl}}"
 defaultEnv: dev
 environments:
   dev:
     targets:
-      web:
+      "{{targetName}}":
         baseUrl: "{{baseUrl}}"
   staging:
     targets:
-      web:
+      "{{targetName}}":
         baseUrl: "{{baseUrl}}"
 settings:
   browser: "{{browser}}"

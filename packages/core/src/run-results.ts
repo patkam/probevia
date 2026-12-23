@@ -8,6 +8,7 @@ import type {
 } from "@probevia/schema";
 import type { HookName } from "./define-test.js";
 import type { FilePosition } from "./diagnostics.js";
+import type { RefuseNavigation } from "./driver.js";
 import type { StepOrigin } from "./expand.js";
 import type { PreparedTest } from "./prepare.js";
 import type { RunFolder } from "./run-folder.js";
@@ -95,6 +96,8 @@ export type RunEvents = EventEmitter<{
 }>;
 
 export interface RunOptions {
+  refuseNavigation?: RefuseNavigation;
+  refuseStep?(step: Step): string | undefined;
   headed?: boolean;
   events?: RunEvents;
 }

@@ -40,4 +40,6 @@ jobs:
       - name: driver tests
         run: pnpm --filter @probevia/driver-web exec vitest run --config ../../vitest.config.ts
       - name: demo shop
-        run: pnpm --filter probevia exec vitest run --config ../../vitest.config.ts demo-shop
+        run: pnpm --filter probevia exec vitest run --config ../../vitest.config.ts demo-shop mcp
+      - name: MCP server
+        run: pnpm --filter @probevia/mcp exec vitest run --config ../../vitest.config.ts

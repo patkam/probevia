@@ -29,7 +29,7 @@ settings:
 - **`targets`:** เว็บเป้าหมายและ `baseUrl` เริ่มต้น test อ้างด้วยชื่อ
 - **`environments`:** แต่ละชุดทับ `baseUrl` แยกตามชื่อเว็บ และมี `variables` กับ `settings` ของตัวเอง เว็บที่ไม่ได้ทับใช้ `baseUrl` เริ่มต้น
 - **`defaultEnv`:** ใช้เมื่อไม่ใส่ `--env` ถ้ามีหลาย environment ต้องมีอย่างใดอย่างหนึ่ง
-- **`mcp.allowlist`:** โดเมนที่ AI สั่งได้
+- **`mcp`:** สิ่งที่ AI ทำได้ผ่าน [MCP server](mcp.md) ดู [mcp](#mcp)
 
 ## settings
 
@@ -59,3 +59,17 @@ settings:
 ## ค่าลับ
 
 ใส่ใน `.env` หรือ `.env.<env>` ซึ่งไม่เข้า git แล้วเรียกด้วย `"${env.NAME}"` Probevia แทนค่าจากไฟล์เหล่านี้ด้วย `••••` ทุกครั้งที่พิมพ์ ยกเว้นค่าสั้นกว่า 4 ตัวอักษรที่ชื่อไม่ได้บอกว่าเป็นค่าลับ และเตือนเมื่อเจอค่าที่ดูเป็นค่าลับใน config
+
+## mcp
+
+```yaml
+mcp:
+  allowlist:
+    - shop.example.com
+    - localhost:3000
+    - "*.staging.example.com"
+  allowAddTargets: false
+```
+
+- **`allowlist`:** โดเมนที่ AI เปิดได้ ไม่ใส่จะเป็นโดเมนของเว็บเป้าหมายใน environment ที่ใช้ ถ้าใส่จะใช้เฉพาะรายการนี้ ไม่ใส่ port คือทุก port ส่วน `*.` คือ subdomain ทั้งหมดแต่ไม่รวมโดเมนหลัก
+- **`allowAddTargets`:** `true` ให้เว็บที่ AI เพิ่มด้วย `add_target` เปิดได้ทันที ค่าเริ่มต้นคือ `false`

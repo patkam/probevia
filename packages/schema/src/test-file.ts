@@ -11,6 +11,8 @@ export const variablesSchema = z.record(variableNameSchema, scalarSchema);
 
 export const testFileShape = {
   name: nonEmptyString.describe("ชื่อ test"),
+  createdBy: z.literal("mcp").optional().describe("test ที่ AI สร้างผ่าน MCP"),
+  needsReview: z.boolean().optional().describe("true คือยังรอคนตรวจ"),
   tags: z.array(nonEmptyString).optional().describe("ใช้เลือกด้วย --tag"),
   target: nonEmptyString
     .optional()

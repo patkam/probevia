@@ -15,6 +15,12 @@ export interface InitAnswers {
   browser: Browser;
 }
 
+export interface McpFlags {
+  project: string;
+  projectsDir?: string;
+  envName?: string;
+}
+
 export interface CliContext {
   cwd: string;
   processEnv: EnvironmentVariables;
@@ -25,6 +31,7 @@ export interface CliContext {
   err(text: string): void;
   ask(defaults: { name: string }): Promise<InitAnswers | undefined>;
   driver?: Driver;
+  serveMcp?(flags: McpFlags): Promise<void>;
   installBrowsers?(
     browsers: readonly Browser[],
     extraArgs?: readonly string[],
