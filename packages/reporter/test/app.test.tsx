@@ -264,3 +264,20 @@ describe("a run that passed", () => {
     ).toBeTruthy();
   });
 });
+
+it("keeps the rows of a table apart", async () => {
+  const row = { number: 1, label: "หูฟัง", file: "data/a.csv", line: 2 };
+  render(
+    <App
+      results={results([
+        test({ row }),
+        test({ row: { ...row, number: 2, label: "", line: 3 } }),
+      ])}
+    />,
+  );
+  expect(screen.getByText("data/a.csv:2")).toBeTruthy();
+  await userEvent.click(button(/แถวที่ 2/));
+  expect(screen.getByText("data/a.csv:3")).toBeTruthy();
+  await i18n.changeLanguage("en");
+  expect(button(/Row 1: หูฟัง/)).toBeTruthy();
+});

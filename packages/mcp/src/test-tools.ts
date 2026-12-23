@@ -236,6 +236,7 @@ async function summarize(
         ...(test.browserVersion === undefined
           ? {}
           : { browserVersion: test.browserVersion }),
+        ...(test.row ? { dataRow: test.row } : {}),
         status: test.status,
         durationMs: test.durationMs,
         ...(test.flaky ? { flaky: true } : {}),

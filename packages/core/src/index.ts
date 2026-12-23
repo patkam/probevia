@@ -4,6 +4,21 @@ export * from "./config.js";
 export * from "./convert-video.js";
 export * from "./create-project.js";
 export {
+  addDataRow,
+  type CellChange,
+  type DataRow,
+  type DataTable,
+  listDataFiles,
+  type OpenedData,
+  openData,
+  type RowPlace,
+  readDataTable,
+  removeDataRow,
+  rowTitle,
+  setDataCell,
+  toDataSource,
+} from "./data-table.js";
+export {
   afterEach,
   beforeEach,
   defineTest,

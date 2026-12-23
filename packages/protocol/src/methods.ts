@@ -3,6 +3,7 @@ import type { Step } from "@probevia/schema";
 import {
   browserSchema,
   configSchema,
+  dataSourceSchema,
   downloadableBrowserSchema,
   elementKinds,
   flowFileShape,
@@ -22,6 +23,7 @@ import type {
   RunResults,
   RunSummary,
   SavedSteps,
+  TestData,
   TestList,
   TestRun,
 } from "./project.js";
@@ -39,6 +41,9 @@ const editedSteps = z.array(
 );
 
 const flowParams = flowFileShape.params.unwrap();
+
+const dataFile = { path, data: dataSourceSchema, version: nonEmptyString };
+const dataRow = z.int().min(1);
 
 export const methodParams = {
   "engine.info": z.strictObject({}),
@@ -82,6 +87,24 @@ export const methodParams = {
     earlier: z.string().optional(),
   }),
   "test.markReviewed": z.strictObject({ path, file: nonEmptyString }),
+  "test.setData": z.strictObject({
+    path,
+    file: nonEmptyString,
+    data: dataSourceSchema.nullable(),
+  }),
+  "data.files": z.strictObject({ path }),
+  "data.open": z.strictObject({ path, data: dataSourceSchema }),
+  "data.setCell": z.strictObject({
+    ...dataFile,
+    row: dataRow,
+    column: nonEmptyString,
+    value: z.string(),
+  }),
+  "data.addRow": z.strictObject({
+    ...dataFile,
+    values: z.record(nonEmptyString, z.string()),
+  }),
+  "data.removeRow": z.strictObject({ ...dataFile, row: dataRow }),
   "step.yaml": z.strictObject({ step: stepSchema }),
   "flows.list": z.strictObject({ path }),
   "flow.open": z.strictObject({ path, file: nonEmptyString }),
@@ -149,6 +172,7 @@ export const methodParams = {
     file: nonEmptyString,
     name: z.string(),
     browser: browserSchema,
+    row: dataRow.optional(),
     limit: z.int().min(1).max(50),
   }),
   "browser.status": z.strictObject({ browser: browserSchema }),
@@ -172,6 +196,12 @@ export interface MethodResults {
   "test.open": OpenedTest;
   "test.save": SavedSteps;
   "test.markReviewed": null;
+  "test.setData": null;
+  "data.files": { files: string[] };
+  "data.open": TestData;
+  "data.setCell": TestData;
+  "data.addRow": TestData;
+  "data.removeRow": TestData;
   "step.yaml": { text: string };
   "flows.list": FlowSummary[];
   "flow.open": OpenedFlow;

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isCompleteStep, stepsIn } from "../../app/draft-model.js";
 import type { OpenDraft } from "../../app/drafts.js";
@@ -135,9 +136,11 @@ export function ReviewNotice({
 export function StepEditor({
   path,
   editor,
+  children,
 }: {
   path: string;
   editor: OpenDraft;
+  children?: ReactNode;
 }) {
   const { draft, unsaved, changedOutside, addSteps } = editor;
   const selected = draft.steps.find(({ id }) => id === draft.selected);
@@ -151,6 +154,7 @@ export function StepEditor({
           <StepList path={path} editor={editor} />
           <AddStep onAdd={(step) => addSteps([step])} />
           <BrowserButtons path={path} editor={editor} />
+          {children}
         </div>
         <div className="flex min-w-[300px] flex-[2_1_320px] flex-col gap-3.5">
           <PointingSession path={path} editor={editor} />

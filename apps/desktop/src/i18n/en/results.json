@@ -70,5 +70,7 @@
     "changed": "This step was edited after the run",
     "inFlow": "This step is in {{file}}. Change it there",
     "needsOther": "Cannot search by text, because this step checks a text or a value"
-  }
+  },
+  "usedRow": "Test data: {{row}}",
+  "checkRow": "Check row {{number}} of the test data"
 }

@@ -1,3 +1,4 @@
+import { rowTitle } from "@probevia/core";
 import type { Results, TestReport } from "@probevia/schema";
 import { create } from "xmlbuilder2";
 
@@ -23,11 +24,21 @@ function countsOf(tests: readonly TestReport[]) {
   };
 }
 
+const titleOf = ({ name, row }: TestReport) =>
+  row ? `${name} · ${rowTitle(row)}` : name;
+
 function placeOf(errorAt: TestReport["errorAt"]): string | undefined {
   return errorAt && `${errorAt.file}:${errorAt.line}:${errorAt.column}`;
 }
 
-function describeFailure({ file, steps, error, errorAt }: TestReport): string {
+function describeFailure(test: TestReport): string {
+  const { row } = test;
+  return row
+    ? `${describeProblem(test)}\nตรวจข้อมูลทดสอบแถวที่ ${row.number} ที่ ${row.file}:${row.line}`
+    : describeProblem(test);
+}
+
+function describeProblem({ file, steps, error, errorAt }: TestReport): string {
   const index = steps.findIndex(({ status }) => status === "failed");
   const step = steps[index];
   if (!step) {
@@ -79,7 +90,7 @@ export function toJunitXml(
     });
     for (const test of tests) {
       const testcase = suite.ele("testcase", {
-        name: `${test.name} [${test.browser}]`,
+        name: `${titleOf(test)} [${test.browser}]`,
         classname: file,
         time: seconds(test.durationMs),
       });

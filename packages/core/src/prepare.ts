@@ -1,5 +1,6 @@
 import {
   type Browser,
+  type DataSource,
   isEnabled,
   type Settings,
   type Step,
@@ -7,6 +8,13 @@ import {
 } from "@probevia/schema";
 import { CallSource } from "./call-site.js";
 import { loadProject, type ProjectContext } from "./config.js";
+import {
+  type DataRow,
+  type DataTable,
+  type RowPlace,
+  readDataTable,
+  toDataSource,
+} from "./data-table.js";
 import type { ProbeBody } from "./define-test.js";
 import {
   type Diagnostic,
@@ -24,7 +32,7 @@ import {
 } from "./expand.js";
 import { type FlowLibrary, loadFlows } from "./flows.js";
 import { findKeptSession, type KeptSession } from "./kept-session.js";
-import type { SecretRegistry } from "./secrets.js";
+import { looksSecret, type SecretRegistry } from "./secrets.js";
 import type { Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
 import {
@@ -33,7 +41,12 @@ import {
   loadTests,
   type StepField,
 } from "./test-loader.js";
-import { type EnvironmentVariables, interpolate, toText } from "./variables.js";
+import {
+  type EnvironmentVariables,
+  type Interpolation,
+  interpolate,
+  toText,
+} from "./variables.js";
 
 const absoluteUrl = /^[a-z][a-z\d+.-]*:/i;
 
@@ -76,6 +89,7 @@ export interface PreparedTest extends PreparedPart {
   name: string;
   tags: string[];
   browser: Browser;
+  row?: RowPlace;
   baseUrl?: string;
   beforeEach: PreparedPart[];
   afterEach: PreparedPart[];
@@ -125,11 +139,69 @@ function chooseTarget(
   return { ...(only ? { baseUrl: only.baseUrl } : {}), diagnostics: [] };
 }
 
+const placeOf = ({ values: _, ...place }: DataRow): RowPlace => place;
+
+function readRow(
+  row: DataRow | undefined,
+  variables: Readonly<Record<string, string>>,
+  { env, secrets }: ProjectContext,
+): Pick<Interpolation<Record<string, string>>, "value" | "diagnostics"> {
+  if (!row) return { value: {}, diagnostics: [] };
+  const { file, line, values } = row;
+  const source = new CallSource({ file, line, column: 1 });
+  const read = interpolate(
+    { ...values },
+    { variables, env, secrets },
+    source,
+    [],
+  );
+  for (const [name, value] of Object.entries(read.value)) {
+    if (looksSecret(name)) secrets.add(name, value);
+  }
+  return read;
+}
+
+type ReadTable = (data: DataSource) => Promise<DataTable>;
+
+function tableReader(root: string): ReadTable {
+  const tables = new Map<string, Promise<DataTable>>();
+  return (data) => {
+    const key = JSON.stringify([data.file, data.sheet]);
+    const table = tables.get(key) ?? readDataTable(root, data);
+    tables.set(key, table);
+    return table;
+  };
+}
+
+async function rowsOf(
+  { source, test: { data } }: LoadedTest,
+  readTable: ReadTable,
+): Promise<{ rows: (DataRow | undefined)[]; diagnostics: Diagnostic[] }> {
+  if (data === undefined) return { rows: [undefined], diagnostics: [] };
+  try {
+    const { rows } = await readTable(toDataSource(data));
+    if (rows.length > 0) return { rows, diagnostics: [] };
+    const message = "ไฟล์ข้อมูลทดสอบมีแต่ชื่อคอลัมน์ ต้องมีข้อมูลอย่างน้อย 1 แถว";
+    return { rows: [], diagnostics: [source.at(["data"], message)] };
+  } catch (error) {
+    if (!(error instanceof ProbeviaError)) throw error;
+    return {
+      rows: [],
+      diagnostics: error.diagnostics.map((problem) =>
+        problem.file === undefined
+          ? source.at(["data"], problem.message)
+          : problem,
+      ),
+    };
+  }
+}
+
 function prepareTest(
   loaded: LoadedTest,
   project: ProjectContext,
   library: FlowLibrary,
   browsers: readonly Browser[],
+  row?: DataRow,
 ): { tests: PreparedTest[]; diagnostics: Diagnostic[] } {
   const { file, source, test, body, hooks } = loaded;
   const { config, env, secrets } = project;
@@ -144,7 +216,8 @@ function prepareTest(
     project,
   );
   const needsFullUrl = baseUrl === undefined && targetDiagnostics.length === 0;
-  const variables = { ...config.variables, ...own.value };
+  const cells = readRow(row, { ...config.variables, ...own.value }, project);
+  const variables = { ...config.variables, ...own.value, ...cells.value };
   const runtimeNames = new Set<string>();
   const expand = (
     from: Source,
@@ -224,12 +297,18 @@ function prepareTest(
       name: test.name,
       tags: test.tags ?? [],
       browser,
+      ...(row ? { row: placeOf(row) } : {}),
       ...(baseUrl ? { baseUrl } : {}),
       ...main,
       beforeEach: before,
       afterEach: after,
     })),
-    diagnostics: [...own.diagnostics, ...diagnostics, ...targetDiagnostics],
+    diagnostics: [
+      ...own.diagnostics,
+      ...cells.diagnostics,
+      ...diagnostics,
+      ...targetDiagnostics,
+    ],
   };
 }
 
@@ -318,13 +397,23 @@ export async function prepareRun(
   checkKeepSession(project, library);
   const single = options.overrides?.browser;
   const forced = options.browsers ?? (single ? [single] : undefined);
-  const prepared = included.map((loadedTest) =>
-    prepareTest(
-      loadedTest,
-      project,
-      library,
-      forced ?? loadedTest.test.browsers ?? [config.settings.browser],
-    ),
+  const readTable = tableReader(config.root);
+  const prepared = await Promise.all(
+    included.map(async (loadedTest) => {
+      const { rows, diagnostics } = await rowsOf(loadedTest, readTable);
+      const browsers = forced ??
+        loadedTest.test.browsers ?? [config.settings.browser];
+      const perRow = rows.map((row) =>
+        prepareTest(loadedTest, project, library, browsers, row),
+      );
+      return {
+        tests: perRow.flatMap(({ tests }) => tests),
+        diagnostics: [
+          ...diagnostics,
+          ...perRow.flatMap((result) => result.diagnostics),
+        ],
+      };
+    }),
   );
   const diagnostics = mergeCallers(
     prepared.flatMap((result) => result.diagnostics),

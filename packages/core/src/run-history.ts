@@ -182,13 +182,18 @@ export interface TestIdentity {
   name: string;
 }
 
+export interface TestInRun extends TestIdentity {
+  browser: Browser;
+  row?: number | undefined;
+}
+
 export interface TestRun extends LastResult {
   stopped: boolean;
 }
 
 export function testHistory(
   resultsDir: string,
-  { file, name, browser }: TestIdentity & { browser: Browser },
+  { file, name, browser, row }: TestInRun,
   limit: number,
 ): Promise<TestRun[]> {
   return withHistory(resultsDir, (database) =>
@@ -197,15 +202,16 @@ export function testHistory(
         `SELECT t.run_id, t.status, t.started_at, t.stopped
          FROM test_results t JOIN runs r ON r.id = t.run_id
          WHERE t.file = ? AND t.name = ? AND t.browser = ?
+           AND t.row_number IS ?
          GROUP BY t.run_id
          ORDER BY r.started_at DESC, r.folder DESC LIMIT ?`,
       )
-      .all(file, name, browser, limit)
-      .map((row) => ({
-        runId: String(row.run_id),
-        status: row.status as Status,
-        startedAt: String(row.started_at),
-        stopped: row.stopped === 1,
+      .all(file, name, browser, row ?? null, limit)
+      .map((found) => ({
+        runId: String(found.run_id),
+        status: found.status as Status,
+        startedAt: String(found.started_at),
+        stopped: found.stopped === 1,
       })),
   );
 }

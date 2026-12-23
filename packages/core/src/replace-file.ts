@@ -31,12 +31,19 @@ export function readText(file: string): Promise<string> {
   return whenFree(() => readFile(file, "utf8"));
 }
 
-export async function replaceFile(file: string, text: string): Promise<void> {
+export function readBytes(file: string): Promise<Buffer> {
+  return whenFree(() => readFile(file));
+}
+
+export async function replaceFile(
+  file: string,
+  content: string | Uint8Array,
+): Promise<void> {
   const target = await realpath(file);
   const { mode } = await stat(target);
   const written = `${target}.${randomBytes(4).toString("hex")}.tmp`;
   try {
-    await writeFile(written, text, { flag: "wx", mode });
+    await writeFile(written, content, { flag: "wx", mode });
     await whenFree(() => rename(written, target));
   } catch (error) {
     await rm(written, { force: true });

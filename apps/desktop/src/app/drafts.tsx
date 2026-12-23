@@ -1,5 +1,5 @@
 import type { StepPhase } from "@probevia/protocol";
-import type { Scalar, Step } from "@probevia/schema";
+import type { DataSource, Scalar, Step } from "@probevia/schema";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -114,6 +114,7 @@ export interface OpenDraft {
   draft: Draft;
   opened: OpenedSteps;
   variables: readonly string[];
+  data?: DataSource;
   unsaved: boolean;
   changedOutside: boolean;
   flow?: FlowEditor;
@@ -264,6 +265,7 @@ export function useDraft(path: string, file: string): OpenedDraft {
       : "variables" in data
         ? data.variables
         : [],
+    ...("data" in data && data.data ? { data: data.data } : {}),
     unsaved: isUnsaved(draft),
     changedOutside: draft.version !== opened.version,
     ...(flow ? { flow } : {}),

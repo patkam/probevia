@@ -291,8 +291,8 @@ function canRestore(
   );
 }
 
-export function versionOf(text: string): string {
-  return createHash("sha256").update(text).digest("hex");
+export function versionOf(content: string | Uint8Array): string {
+  return createHash("sha256").update(content).digest("hex");
 }
 
 export class FileChangedError extends Error {}

@@ -37,7 +37,8 @@ pnpm probevia run examples/demo-shop/tests --browser all
 | ไฟล์ใน `tests/`                              | ตัวอย่างของ                                                  |
 | ------------------------------------------- | ---------------------------------------------------------- |
 | `search.probe.yaml`                         | ค้นหาสินค้า locator สำรอง และภาพที่ตั้งชื่อเอง                      |
-| `search-csv.probe.ts`                       | หนึ่ง test ต่อหนึ่งแถวใน [data/keywords.csv](data/keywords.csv) |
+| `search-data.probe.yaml`                    | หนึ่ง test ต่อหนึ่งแถวใน [data/keywords.csv](data/keywords.csv) |
+| `search-csv.probe.ts`                       | แบบเดียวกันที่อ่านไฟล์ด้วยโค้ด                                     |
 | `product.probe.yaml`                        | หน้ารายละเอียดสินค้า                                           |
 | `product-english.probe.yaml`                | หน้าร้านภาษาอังกฤษที่ `/en`                                     |
 | `price-filter.probe.yaml`                   | กรองผลค้นหาตามราคา                                          |
