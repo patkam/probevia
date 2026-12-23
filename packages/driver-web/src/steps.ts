@@ -17,6 +17,7 @@ import { explain } from "./errors.js";
 import { expectVisibility, runExpect } from "./expect.js";
 import { find, targetOf } from "./locate.js";
 import { StepClock } from "./poll.js";
+import { runStorage } from "./storage.js";
 
 type Act = (element: PageLocator, timeout: number) => Promise<unknown>;
 
@@ -62,6 +63,9 @@ export class StepRunner {
     if ("upload" in step) return this.#upload(step.upload, clock);
     if ("expect" in step) {
       return runExpect(page, step.expect, clock, this.#options.baseUrl);
+    }
+    if ("storage" in step) {
+      return runStorage(page, step.storage, clock, this.#options.baseUrl);
     }
     if ("wait" in step) {
       if (typeof step.wait === "string") {

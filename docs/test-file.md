@@ -79,7 +79,7 @@ flag `--browser` ทับรายการนี้ทุก test เช่น
 
 ชื่อปุ่มของ `press` ใช้ตาม Playwright เช่น `Control+A` หรือ `ControlOrMeta+A` ที่ใช้ Ctrl บน Windows และ Cmd บน macOS
 
-step `storage`, `shell`, `file` และ `use` ตรวจรูปแบบได้แล้ว แต่ยัง run ไม่ได้ test จะพังที่ step นั้นพร้อมบอกเหตุผล
+step `shell`, `file` และ `use` ตรวจรูปแบบได้แล้ว แต่ยัง run ไม่ได้ test จะพังที่ step นั้นพร้อมบอกเหตุผล
 
 `area` ของ `screenshot` คือ `page`, `fullPage` หรือ `element`
 
@@ -107,7 +107,13 @@ step `storage`, `shell`, `file` และ `use` ตรวจรูปแบบ�
 - storage: { type: sessionStorage, clear: true }
 ```
 
-การตั้ง cookie ใส่ `domain`, `path`, `httpOnly` และ `secure` ได้ ส่วน `expect` ใช้ `equals`, `contains` หรือ `exists`
+การตั้ง cookie ใส่ `domain`, `path`, `httpOnly` และ `secure` ได้ ถ้าไม่ใส่จะใช้ host ของเว็บและ path `/` ส่วน `expect` ใช้ `equals`, `contains` หรือ `exists` และรอจนค่าตรงหรือหมด timeout
+
+- ก่อน `goto` แรก step นี้ใช้กับเว็บใน `target` หน้าเว็บจึงอ่านค่าที่ตั้งไว้ได้ตั้งแต่โหลดครั้งแรก
+- หลัง `goto` ใช้กับเว็บที่เปิดอยู่ตอนนั้น
+- `clear` ของ `localStorage` และ `sessionStorage` ล้างเฉพาะเว็บนั้น ส่วน `clear` ของ `cookie` ล้าง cookie ทั้งหมดของ test
+- ค่าที่ตั้งไว้ไม่ติดไป test ถัดไป
+- ถ้าชื่อ `key` ดูเป็นค่าลับ เช่น `access_token` ผลการ run จะแสดง `••••` แทนค่า
 
 ## ให้ VS Code ช่วยเติมคำ
 

@@ -33,6 +33,33 @@ it.each<[string, Step]>([
   ['expect url contains "x"', { expect: { url: { contains: "x" } } }],
   ['screenshot "x"', { screenshot: "x" }],
   ['screenshot "x"', { screenshot: { name: "x" } }],
+  [
+    'storage set cookie "a" = "1"',
+    { storage: { type: "cookie", key: "a", value: "1", set: true } },
+  ],
+  [
+    'storage set localStorage "api_key" = "••••"',
+    {
+      storage: { type: "localStorage", key: "api_key", value: "1", set: true },
+    },
+  ],
+  [
+    'storage expect cookie "a" contains "1"',
+    { storage: { type: "cookie", key: "a", expect: { contains: "1" } } },
+  ],
+  [
+    'storage expect cookie "token" equals "••••"',
+    { storage: { type: "cookie", key: "token", expect: { equals: "1" } } },
+  ],
+  [
+    'storage expect cookie "a" exists false',
+    { storage: { type: "cookie", key: "a", expect: { exists: false } } },
+  ],
+  [
+    'storage remove sessionStorage "a"',
+    { storage: { type: "sessionStorage", key: "a", remove: true } },
+  ],
+  ["storage clear cookie", { storage: { type: "cookie", clear: true } }],
   ["use", { use: "login" }],
 ])("describes %s", (text, step) => {
   expect(describeStep(step)).toBe(text);

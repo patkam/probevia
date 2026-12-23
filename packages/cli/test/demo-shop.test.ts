@@ -58,8 +58,15 @@ async function screenshotsOf(test: string) {
   return readdir(join(cwd, dirname(report), `assets/01-${test}-chromium`));
 }
 
+it("skips the welcome message by setting localStorage first", async () => {
+  expect(await runDemo("tests/welcome.probe.yaml"), output.join("\n")).toBe(0);
+  expect(output.join("\n")).toContain(
+    '✓ storage set localStorage "welcome_seen" = "yes"',
+  );
+}, 30_000);
+
 it("runs the search example in a real browser", async () => {
-  expect(await runDemo(), output.join("\n")).toBe(0);
+  expect(await runDemo("tests/search.probe.yaml"), output.join("\n")).toBe(0);
   expect(output.filter((line) => line.startsWith("  ✓ "))).toHaveLength(7);
   expect(await screenshotsOf("search")).toEqual(["07-หลังค้นหา.png"]);
 }, 30_000);
