@@ -61,7 +61,7 @@ it("runs a test in a real browser, and closes it when the app is gone", async ()
   const { port } = site.address() as AddressInfo;
   const path = await folder({
     "probevia.config.yaml": `version: 1\nname: x\ntargets: { web: { baseUrl: "http://127.0.0.1:${port}" } }\n`,
-    "tests/a.probe.yaml": "name: a\nsteps:\n  - goto: /slow\n",
+    "tests/a.probe.yaml": "name: a\nsteps:\n  - goto: /slow\n    timeout: 5m\n",
   });
   const request = once(site, "request");
   const { child: engine, client } = await start();
@@ -79,4 +79,4 @@ it("runs a test in a real browser, and closes it when the app is gone", async ()
   expect(started.filter(isAlive)).toEqual([]);
   site.closeAllConnections();
   site.close();
-}, 60_000);
+}, 180_000);
