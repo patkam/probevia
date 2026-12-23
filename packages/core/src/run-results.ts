@@ -14,6 +14,12 @@ export interface Screenshot {
   automatic: boolean;
 }
 
+export interface SavedDownload {
+  name: string;
+  path: string;
+  size: number;
+}
+
 export interface StepResult {
   step: Step;
   phase?: HookName;
@@ -25,6 +31,7 @@ export interface StepResult {
   usedFallback?: string;
   screenshots: Screenshot[];
   screenshotError?: string;
+  downloads?: SavedDownload[];
 }
 
 export interface AttemptResult {

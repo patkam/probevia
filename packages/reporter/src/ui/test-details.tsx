@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatTime } from "./format.js";
 import { RunMedia } from "./run-media.js";
+import { StepDownloads } from "./step-downloads.js";
 import { StepTimeline } from "./step-timeline.js";
 
 interface TestDetailsProps {
@@ -115,6 +116,7 @@ export function TestDetails({ test, mode }: TestDetailsProps) {
           {step && (
             <>
               <RunMedia key={selected} step={step} mode={mode} />
+              <StepDownloads downloads={step.downloads} />
               {step.usedFallback !== undefined && (
                 <p className="text-xs text-failed-ink wrap-anywhere">
                   {t("usedFallback", { locator: step.usedFallback })}

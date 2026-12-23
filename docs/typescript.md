@@ -16,7 +16,7 @@ test("ราคาสินค้าทุกตัว", { tags: ["smoke"] }, as
 ```
 
 - **step:** `p` มี method ชื่อเดียวกับ [step ใน YAML](test-file.md#step) ทุกตัว ค่าแรกคือค่าของ step ค่าที่สองคือส่วนที่เหลือ เช่น `p.click({ text: "ส่ง" }, { timeout: "5s" })` และ `p.use("login", { with: { email } })`
-- **ข้อมูลของการ run:** `p.variables`, `p.env`, `p.browser` และ `p.baseUrl` ข้อความใน step ไม่ถูกแทนค่า `${name}` ให้ใช้ `p.variables.name` แทน
+- **ข้อมูลของการ run:** `p.variables`, `p.env`, `p.browser` และ `p.baseUrl` ข้อความใน step ไม่ถูกแทนค่า `${name}` ให้ใช้ `p.variables.name` แทน ค่าที่ได้ระหว่าง run ก็อยู่ที่นี่ เช่น `p.variables.lastDownload` หลัง `p.download("report.csv")`
 - **ค่าลับ:** ค่าจาก `p.env` ที่ชื่อดูเป็นค่าลับถูกแทนด้วย `••••` ในผลการ run
 - **ตัวเลือก:** `tags`, `target`, `env`, `browsers` และ `variables` ความหมายเดียวกับ YAML
 - **เมื่อ step พัง:** test พังทันที step หลังจากนั้นไม่ run แม้โค้ดจะดัก error ไว้

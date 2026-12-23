@@ -1,3 +1,4 @@
+import { basename, isAbsolute } from "node:path";
 import {
   type SimpleLocator,
   type Step,
@@ -97,6 +98,12 @@ export function describeStep(step: Step): string {
   if ("screenshot" in step) {
     const { screenshot } = step;
     return `screenshot "${typeof screenshot === "string" ? screenshot : screenshot.name}"`;
+  }
+  if ("download" in step) return `download "${step.download}"`;
+  if ("file" in step) {
+    const { path, expect } = step.file;
+    const shown = isAbsolute(path) ? basename(path) : path;
+    return `file "${shown}" ${describeValue(expect)}`;
   }
   if ("storage" in step) return `storage ${describeStorage(step.storage)}`;
   return name;

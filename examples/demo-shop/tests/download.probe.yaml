@@ -1,0 +1,9 @@
+name: ดาวน์โหลดรายการสินค้า
+tags: [download]
+steps:
+  - goto: /
+  - click: { role: link, name: "ดาวน์โหลดรายการสินค้า" }
+  - download: สินค้า.csv
+  - file:
+      path: ${lastDownload}
+      expect: { sizeMin: 50, sizeMax: 1000, contains: "ลำโพงพกพา,890" }

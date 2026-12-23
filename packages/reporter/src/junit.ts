@@ -48,7 +48,10 @@ function describeFailure({ file, steps, error, errorAt }: TestReport): string {
 
 function attachmentsOf(test: TestReport, runPath: string): string[] {
   return test.steps
-    .flatMap(({ screenshots }) => screenshots)
+    .flatMap(({ screenshots, downloads = [] }) => [
+      ...screenshots,
+      ...downloads,
+    ])
     .map(({ path }) => `[[ATTACHMENT|${runPath}/${path}]]`);
 }
 

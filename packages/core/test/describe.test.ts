@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { Step } from "@probevia/schema";
 import { expect, it } from "vitest";
 import { describeStep } from "../src/index.js";
@@ -60,6 +61,15 @@ it.each<[string, Step]>([
     { storage: { type: "sessionStorage", key: "a", remove: true } },
   ],
   ["storage clear cookie", { storage: { type: "cookie", clear: true } }],
+  ['download "a.csv"', { download: "a.csv" }],
+  [
+    'file "out/a.csv" exists true contains "x"',
+    { file: { path: "out/a.csv", expect: { exists: true, contains: "x" } } },
+  ],
+  [
+    'file "a.csv" sizeMin 1',
+    { file: { path: resolve("out/a.csv"), expect: { sizeMin: 1 } } },
+  ],
   ["use", { use: "login" }],
 ])("describes %s", (text, step) => {
   expect(describeStep(step)).toBe(text);

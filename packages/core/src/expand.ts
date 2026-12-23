@@ -21,9 +21,14 @@ export interface StepOrigin extends FilePosition {
   calls: FlowCall[];
 }
 
+export type SavedValues = Readonly<Record<string, string>>;
+
+export type CompleteStep = (saved: SavedValues) => Step;
+
 export interface ExpandedStep {
   step: Step;
   origin: StepOrigin;
+  complete?: CompleteStep;
 }
 
 export interface ExpandOptions {
@@ -37,19 +42,35 @@ export interface ExpandOptions {
   checkStep(step: Step): { path: Path; message: string } | undefined;
 }
 
-interface Frame {
+type Values = Readonly<Record<string, string>>;
+
+interface FrameScope {
+  variables: Values;
+  isRuntime(name: string): boolean;
+  valuesAt(saved: SavedValues): Values;
+}
+
+interface Reader extends FrameScope {
   source: Source;
-  steps: readonly Step[];
-  variables: Readonly<Record<string, string>>;
-  calls: FlowCall[];
-  field: StepField;
-  timeout?: string;
   literal?: boolean;
 }
 
-function savedName(step: Step): string | undefined {
+interface Frame extends Reader {
+  steps: readonly Step[];
+  calls: FlowCall[];
+  field: StepField;
+  timeout?: string;
+}
+
+export const lastDownloadName = "lastDownload";
+
+export function savedName(step: Step): string | undefined {
+  if ("download" in step) return lastDownloadName;
   return "shell" in step ? step.shell.saveAs : undefined;
 }
+
+const explainMissing = (name: string) =>
+  `variable "${name}" ยังไม่มีค่า เพราะ step ที่เก็บค่านี้ไม่ได้ run`;
 
 export function expandSteps(
   source: Source,
@@ -76,19 +97,40 @@ export function expandSteps(
     );
   };
 
+  const root: FrameScope = {
+    variables: options.variables,
+    isRuntime: (name) => runtimeNames.has(name),
+    valuesAt: (saved) => ({ ...options.variables, ...saved }),
+  };
+
   const resolve = <Value>(
-    { literal, variables, source: from }: Frame,
+    { literal, variables, isRuntime, source: from }: Reader,
     value: Value,
     path: Path,
   ): Interpolation<Value> =>
     literal
-      ? { value, diagnostics: [] }
-      : interpolate(
-          value,
-          { variables, env, secrets, runtimeNames },
-          from,
-          path,
-        );
+      ? { value, diagnostics: [], usesRuntime: false }
+      : interpolate(value, { variables, isRuntime, env, secrets }, from, path);
+
+  const resolveNow = <Value>(
+    { source: from, valuesAt }: Reader,
+    value: Value,
+    path: Path,
+    saved: SavedValues,
+  ): Value => {
+    const variables = valuesAt(saved);
+    const { value: resolved, diagnostics: problems } = interpolate(
+      value,
+      { variables, env, secrets, explainMissing },
+      from,
+      path,
+    );
+    if (problems.length > 0) {
+      const messages = problems.map(({ message }) => message);
+      throw new Error([...new Set(messages)].join("\n"));
+    }
+    return resolved;
+  };
 
   const problemWith = (frame: Frame, name: string): string | undefined => {
     const active = frame.calls.map(({ flow }) => flow);
@@ -109,7 +151,7 @@ export function expandSteps(
     path: Path,
     { source: flowSource, flow }: LoadedFlow,
     calls: readonly FlowCall[],
-  ): Record<string, string> => {
+  ): FrameScope => {
     const params = flow.params ?? {};
     const names = Object.keys(params);
     const unknown = Object.keys(given)
@@ -129,27 +171,46 @@ export function expandSteps(
         `reusable steps "${use}" ต้องได้ค่า "${name}" ให้ใส่ใน with`,
       ),
     );
-    const defaults = Object.fromEntries(
-      Object.entries(params).flatMap(([name, value]) =>
-        value === null || Object.hasOwn(given, name) ? [] : [[name, value]],
-      ),
+    report(frame.calls, [...unknown, ...missingDiagnostics]);
+    const values: Record<string, string> = Object.fromEntries(
+      missing.map((name) => [name, ""]),
     );
-    const scope = { env, secrets, runtimeNames };
-    const sent = resolve(frame, toText(given), [...path, "with"]);
-    const filled = interpolate(
-      toText(defaults),
-      { ...scope, variables: options.variables },
-      flowSource,
-      ["params"],
-    );
-    report(frame.calls, [
-      ...unknown,
-      ...missingDiagnostics,
-      ...sent.diagnostics,
-    ]);
-    report(calls, filled.diagnostics);
-    const blanks = Object.fromEntries(missing.map((name) => [name, ""]));
-    return { ...blanks, ...filled.value, ...sent.value };
+    const later = new Map<string, (saved: SavedValues) => string>();
+    const defaultsReader: Reader = { ...root, source: flowSource };
+    const fill = (
+      from: Reader,
+      callers: readonly FlowCall[],
+      name: string,
+      value: string,
+      valuePath: Path,
+    ) => {
+      const resolved = resolve(from, value, valuePath);
+      report(callers, resolved.diagnostics);
+      values[name] = resolved.value;
+      if (resolved.usesRuntime) {
+        later.set(name, (saved) => resolveNow(from, value, valuePath, saved));
+      }
+    };
+    for (const [name, value] of Object.entries(params)) {
+      if (value === null || Object.hasOwn(given, name)) continue;
+      fill(defaultsReader, calls, name, String(value), ["params", name]);
+    }
+    for (const [name, value] of Object.entries(toText(given))) {
+      fill(frame, frame.calls, name, value, [...path, "with", name]);
+    }
+    return {
+      variables: { ...options.variables, ...values },
+      isRuntime: (name) =>
+        later.has(name) ||
+        (!Object.hasOwn(values, name) && runtimeNames.has(name)),
+      valuesAt: (saved) => ({
+        ...root.valuesAt(saved),
+        ...values,
+        ...Object.fromEntries(
+          [...later].map(([name, resolveLater]) => [name, resolveLater(saved)]),
+        ),
+      }),
+    };
   };
 
   const visitUse = (frame: Frame, step: StepOf<"use">, path: Path) => {
@@ -168,13 +229,13 @@ export function expandSteps(
     const calls = [...frame.calls, call];
     report(calls, broken);
     if (!loaded) return;
-    const params = paramsOf(frame, step, path, loaded, calls);
+    const scope = paramsOf(frame, step, path, loaded, calls);
     const timeout = step.timeout ?? frame.timeout;
     visit({
+      ...scope,
       source: loaded.source,
       steps: loaded.flow.steps,
       field: "steps",
-      variables: { ...options.variables, ...params },
       calls,
       ...(timeout === undefined ? {} : { timeout }),
     });
@@ -197,11 +258,18 @@ export function expandSteps(
       ]);
       const saved = savedName(step);
       if (saved !== undefined) runtimeNames.add(saved);
+      const withTimeout = (value: Step): Step =>
+        frame.timeout === undefined
+          ? value
+          : { timeout: frame.timeout, ...value };
       expanded.push({
-        step:
-          frame.timeout === undefined
-            ? resolved.value
-            : { timeout: frame.timeout, ...resolved.value },
+        step: withTimeout(resolved.value),
+        ...(resolved.usesRuntime
+          ? {
+              complete: (values) =>
+                withTimeout(resolveNow(frame, step, path, values)),
+            }
+          : {}),
         origin: {
           file: frame.source.file,
           ...frame.source.positionOf(path),
@@ -214,7 +282,7 @@ export function expandSteps(
   visit({
     source,
     steps,
-    variables: options.variables,
+    ...root,
     calls: [],
     field: options.field ?? "steps",
     literal: options.literal ?? false,

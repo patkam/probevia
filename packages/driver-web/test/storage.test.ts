@@ -53,6 +53,7 @@ async function runIn(target: DriverSession, step: Step, timeoutMs = 2000) {
     signal: AbortSignal.timeout(timeoutMs),
     usedFallback: () => {},
     attachScreenshot: async () => {},
+    saveDownload: async () => {},
   });
 }
 

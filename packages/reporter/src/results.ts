@@ -56,6 +56,14 @@ function toStep(result: StepResult, root: string, mask: Mask): StepReport {
     ...(screenshotError === undefined
       ? {}
       : { screenshotError: mask(screenshotError) }),
+    ...(result.downloads === undefined
+      ? {}
+      : {
+          downloads: result.downloads.map((file) => ({
+            ...file,
+            name: mask(file.name),
+          })),
+        }),
   };
 }
 
