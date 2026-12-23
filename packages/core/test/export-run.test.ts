@@ -1,7 +1,6 @@
 import { execFile } from "node:child_process";
 import {
   access,
-  copyFile,
   mkdir,
   readdir,
   readFile,
@@ -105,9 +104,11 @@ async function finishedRun() {
 async function unpack(zip: string, into: string) {
   await mkdir(into);
   if (process.platform === "win32") {
-    const plainName = `${into}.zip`;
-    await copyFile(zip, plainName);
-    await run("tar", ["-xf", plainName, "-C", into]);
+    const command =
+      "Expand-Archive -LiteralPath $env:FROM_ZIP -DestinationPath $env:INTO";
+    await run("powershell", ["-NoProfile", "-Command", command], {
+      env: { ...process.env, FROM_ZIP: zip, INTO: into },
+    });
   } else await run("unzip", ["-q", zip, "-d", into]);
   const entries = await readdir(into, { recursive: true });
   return entries.map((name) => name.replaceAll("\\", "/")).sort();
