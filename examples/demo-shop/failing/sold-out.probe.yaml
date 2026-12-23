@@ -1,0 +1,10 @@
+name: ใส่สินค้าที่หมดลงตะกร้า
+tags: [cart]
+target: shop-web
+steps:
+  - goto: /
+  - type: { into: { testId: search-input }, text: "ลำโพง" }
+  - click: { role: button, name: "ค้นหา" }
+  - click: { role: button, name: "ใส่ตะกร้า" }
+  - expect: { role: status, text: "ใส่ตะกร้าแล้ว" }
+  - screenshot: ใส่ตะกร้าแล้ว

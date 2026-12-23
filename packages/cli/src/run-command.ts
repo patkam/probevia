@@ -7,7 +7,7 @@ import {
   run,
 } from "@probevia/core";
 import { writeReports } from "@probevia/reporter";
-import type { Browser } from "@probevia/schema";
+import type { Browser, CaptureMode } from "@probevia/schema";
 import { type CliContext, exitCodes } from "./io.js";
 import {
   createTerminalReporter,
@@ -27,6 +27,7 @@ export interface RunFlags {
   reporter: ReporterName;
   freshSession?: boolean;
   retries?: number;
+  video?: CaptureMode;
 }
 
 function describeSelection(prepared: PreparedRun): string {
@@ -61,6 +62,7 @@ export async function runCommand(
       browser: flags.browser,
       timeout: flags.timeout,
       retries: flags.retries,
+      capture: { video: flags.video },
       ...(flags.freshSession ? { keepSession: false } : {}),
     },
   });

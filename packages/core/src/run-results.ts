@@ -1,5 +1,11 @@
 import type { EventEmitter } from "node:events";
-import type { Browser, SessionReport, Step } from "@probevia/schema";
+import type {
+  Browser,
+  NetworkReport,
+  SessionReport,
+  Step,
+  StepStorage,
+} from "@probevia/schema";
 import type { HookName } from "./define-test.js";
 import type { FilePosition } from "./diagnostics.js";
 import type { StepOrigin } from "./expand.js";
@@ -26,6 +32,9 @@ export interface StepResult {
   position: StepOrigin;
   status: StepStatus;
   durationMs: number;
+  startedAt?: number;
+  videoTimeMs?: number;
+  storage?: StepStorage;
   reusedSession?: true;
   error?: string;
   usedFallback?: string;
@@ -42,7 +51,14 @@ export interface AttemptResult {
   errorAt?: FilePosition;
 }
 
-export interface TestResult {
+export interface TestRecording {
+  video?: string;
+  videoError?: string;
+  network?: NetworkReport;
+  networkError?: string;
+}
+
+export interface TestResult extends TestRecording {
   file: string;
   name: string;
   tags: string[];
@@ -74,6 +90,7 @@ export type RunEvents = EventEmitter<{
   sessionExpired: [flow: string, test: PreparedTest];
   testRetry: [failed: AttemptResult, attempt: number, attempts: number];
   testEnd: [result: TestResult];
+  warning: [message: string];
   runEnd: [result: RunResult];
 }>;
 

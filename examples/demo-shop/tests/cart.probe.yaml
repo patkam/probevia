@@ -1,0 +1,9 @@
+name: ใส่สินค้าลงตะกร้า
+tags: [cart]
+target: shop-web
+steps:
+  - goto: "/search?q=${keyword}"
+  - click:
+      css: '[data-testid="product-card"]:first-child button'
+  - expect: { role: status, text: "ใส่ตะกร้าแล้ว" }
+  - storage: { type: localStorage, key: cart_id, expect: { exists: true } }

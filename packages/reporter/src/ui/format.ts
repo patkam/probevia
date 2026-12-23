@@ -2,12 +2,19 @@ export function formatTime(ms: number): string {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
+export function formatVideoTime(ms: number): string {
+  const hundredths = Math.floor(ms / 10);
+  const seconds = (hundredths % 6000) / 100;
+  return `${Math.floor(hundredths / 6000)}:${seconds.toFixed(2).padStart(5, "0")}`;
+}
+
 export function formatSize(bytes: number): string {
+  if (bytes < 0) return "–";
   if (bytes < 1024) return `${bytes} B`;
-  const inKb = bytes / 1024;
-  return inKb < 1024
-    ? `${inKb.toFixed(1)} KB`
-    : `${(inKb / 1024).toFixed(1)} MB`;
+  const kilobytes = bytes / 1024;
+  return kilobytes < 1024
+    ? `${kilobytes.toFixed(1)} KB`
+    : `${(kilobytes / 1024).toFixed(1)} MB`;
 }
 
 export function formatDate(iso: string, language: string): string {

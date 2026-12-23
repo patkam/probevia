@@ -3,6 +3,34 @@ import type { ResolvedConfig } from "./config.js";
 
 export type SessionState = unknown;
 
+export interface RecordingOptions {
+  dir: string;
+  video: boolean;
+  network: boolean;
+}
+
+export interface SessionRecording {
+  video?: { file: string; startedAt: number };
+  videoError?: string;
+  har?: string;
+  networkError?: string;
+}
+
+export interface StoredCookie {
+  name: string;
+  value: string;
+  domain: string;
+  path: string;
+  httpOnly: boolean;
+}
+
+export interface StorageSnapshot {
+  origin: string;
+  localStorage?: Record<string, string>;
+  sessionStorage?: Record<string, string>;
+  cookies: StoredCookie[];
+}
+
 export interface SessionOptions {
   config: ResolvedConfig;
   testFile: string;
@@ -10,6 +38,7 @@ export interface SessionOptions {
   baseUrl?: string;
   headed?: boolean;
   state?: SessionState;
+  recording?: RecordingOptions;
 }
 
 export interface StepContext {
@@ -32,6 +61,8 @@ export interface DriverSession {
   execute(step: Step, context: StepContext): Promise<void>;
   screenshot(options: ScreenshotOptions): Promise<Uint8Array>;
   saveState?(): Promise<SessionState>;
+  readStorage?(): Promise<StorageSnapshot | undefined>;
+  stopRecording?(): Promise<SessionRecording>;
   close(): Promise<void>;
 }
 

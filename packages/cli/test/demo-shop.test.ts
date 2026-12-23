@@ -59,10 +59,11 @@ const runDemo = (...args: string[]) =>
 
 const reportPath = () => output.at(-1)?.replace("report: ", "") ?? "";
 
-async function screenshotsOf(test: string) {
-  return readdir(
+async function assetsOf(test: string) {
+  const files = await readdir(
     join(cwd, dirname(reportPath()), `assets/01-${test}-${browser}`),
   );
+  return files.sort();
 }
 
 it("skips the welcome message by setting localStorage first", async () => {
@@ -75,7 +76,11 @@ it("skips the welcome message by setting localStorage first", async () => {
 it("runs the search example in a real browser", async () => {
   expect(await runDemo("tests/search.probe.yaml"), output.join("\n")).toBe(0);
   expect(output.filter((line) => line.startsWith("  ✓ "))).toHaveLength(7);
-  expect(await screenshotsOf("search")).toEqual(["07-หลังค้นหา.png"]);
+  expect(await assetsOf("search")).toEqual([
+    "07-หลังค้นหา.png",
+    "network.har",
+    "network.js",
+  ]);
 }, 30_000);
 
 it("gives a test in TypeScript the same results as in YAML", async () => {
@@ -120,13 +125,18 @@ it("downloads a file, checks it and keeps it with the report", async () => {
 }, 30_000);
 
 it("points at the broken step and skips the rest", async () => {
-  expect(await runDemo("failing", "--timeout", "2s")).toBe(1);
+  expect(await runDemo("failing/search.probe.yaml", "--timeout", "2s")).toBe(1);
   const text = output.join("\n");
   expect(text).toContain(
     'คาดว่ามีคำว่า "สายชาร์จ" แต่เจอ "หูฟังไร้สาย รุ่น A1" (รอ 2000 ms)\n      failing/search.probe.yaml:15:5',
   );
   expect(output.filter((line) => line.endsWith("(ข้าม)"))).toHaveLength(2);
-  expect(await screenshotsOf("search")).toEqual(["05-failed.png"]);
+  expect(await assetsOf("search")).toEqual([
+    "05-failed.png",
+    "network.har",
+    "network.js",
+    "video.mp4",
+  ]);
 }, 30_000);
 
 it("changes three tests by editing the flow they share", async () => {
@@ -153,3 +163,52 @@ it("changes three tests by editing the flow they share", async () => {
     );
   }
 }, 60_000);
+
+async function readResults() {
+  const file = join(cwd, dirname(reportPath()), "results.json");
+  return resultsSchema.parse(JSON.parse(await readFile(file, "utf8")));
+}
+
+it("shows that the cart id was stored at step 2", async () => {
+  expect(await runDemo("tests/cart.probe.yaml", "--video", "always")).toBe(0);
+  const { capture, tests } = await readResults();
+  expect(capture.video).toBe("always");
+  const [test] = tests;
+  expect(test?.steps.map(({ storage }) => storage?.changes.length)).toEqual([
+    0, 1, 0, 0,
+  ]);
+  expect(test?.steps[1]?.storage?.changes[0]).toMatchObject({
+    type: "localStorage",
+    key: "cart_id",
+    change: "added",
+  });
+  expect(await assetsOf("cart")).toEqual([
+    "network.har",
+    "network.js",
+    "video.mp4",
+  ]);
+}, 30_000);
+
+it("never writes a password from .env to the HAR or the report", async () => {
+  const flowFile = join(cwd, "flows/login.flow.yaml");
+  const original = await readFile(flowFile, "utf8");
+  await writeFile(join(cwd, ".env"), "SHOP_LOGIN=demo-shop\n");
+  await writeFile(
+    flowFile,
+    original.replace(
+      /password: .*demo-shop.*/,
+      'password: "${env.SHOP_LOGIN}"',
+    ),
+  );
+  expect(await runDemo("tests/account.probe.yaml"), output.join("\n")).toBe(0);
+  const folder = join(cwd, dirname(reportPath()));
+  const files = await readdir(folder, { recursive: true });
+  const texts = files.filter((name) => /\.(har|js|json|html|xml)$/.test(name));
+  expect(texts).toHaveLength(5);
+  for (const name of texts) {
+    const text = await readFile(join(folder, name), "utf8");
+    expect(text.includes("demo-shop"), name).toBe(false);
+  }
+  await rm(join(cwd, ".env"));
+  await writeFile(flowFile, original);
+}, 30_000);

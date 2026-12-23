@@ -1,4 +1,5 @@
 export * from "./config.js";
+export * from "./convert-video.js";
 export * from "./create-project.js";
 export {
   afterEach,
@@ -24,6 +25,11 @@ export * from "./prepare.js";
 export * from "./run.js";
 export { safeFileName } from "./run-folder.js";
 export * from "./run-results.js";
-export * from "./secrets.js";
+export {
+  hideIfSecret,
+  looksSecret,
+  SecretRegistry,
+} from "./secrets.js";
 export * from "./test-loader.js";
 export type { EnvironmentVariables } from "./variables.js";
+export { withinTime } from "./within-time.js";

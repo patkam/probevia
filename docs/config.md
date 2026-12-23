@@ -38,9 +38,10 @@ settings:
 | `retries`             | จำนวนเต็มตั้งแต่ 0                         | `0`                |
 | `capture.screenshots` | `off`, `every-step`, `on-failure`      | `on-failure`       |
 | `capture.video`       | `off`, `always`, `on-failure`          | `on-failure`       |
-| `capture.resolution`  | เช่น `1280x720`                         | `1280x720`         |
+| `capture.resolution`  | เลขคู่เช่น `1280x720` หรือ `window`        | `1280x720`         |
 | `capture.frameRate`   | 1 ถึง 60                                | `25`               |
 | `network`             | `true`, `false`                        | `true`             |
+| `storage`             | `true`, `false`                        | `true`             |
 | `keepSession`         | `false` หรือรายการชื่อ flow เช่น `[login]` | `[]`               |
 | `resultsDir`          | path จากราก project                    | `probevia-results` |
 | `keepRuns`            | จำนวนการ run ล่าสุดที่เก็บไว้ ตั้งแต่ 1         | `50`               |
@@ -51,7 +52,7 @@ settings:
 
 `browsers` ใน test file ใช้แทน `browser` ของ settings เฉพาะ test นั้น แต่ `--browser` ทับทั้งสองอย่าง
 
-`network` และ `capture` นอกจาก `screenshots` อ่านและตรวจค่าแล้ว แต่ยังไม่มีผลตอน run
+`--video off|always|on-failure` ใช้แทน `capture.video` เฉพาะการ run นั้น ผลของ `capture`, `network` และ `storage` อยู่ใน [ผลการ run](report.md#video)
 
 ## ค่าลับ
 
