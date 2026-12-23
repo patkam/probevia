@@ -23,12 +23,33 @@ export interface RecordedPage {
   finish(): Promise<SessionRecording>;
 }
 
+async function watchFirstFrame(page: Page): Promise<() => number> {
+  let startedAt: number | undefined;
+  const openedAt = Date.now();
+  try {
+    await page.screencast.start({
+      size: windowSize,
+      onFrame: ({ timestamp }) => {
+        if (startedAt !== undefined) return;
+        startedAt = timestamp;
+        page.screencast.stop().catch(() => {});
+      },
+    });
+  } catch {
+    return () => openedAt;
+  }
+  return () => startedAt ?? openedAt;
+}
+
 async function openPage(browser: Browser, options: BrowserContextOptions) {
   const context = await browser.newContext(options);
   try {
     const downloads = new Downloads(context);
     const page = await context.newPage();
-    return { context, downloads, page, startedAt: Date.now() };
+    const videoStart = options.recordVideo
+      ? await watchFirstFrame(page)
+      : undefined;
+    return { context, downloads, page, videoStart };
   } catch (error) {
     await Promise.allSettled([context.close()]);
     throw error;
@@ -62,11 +83,10 @@ export async function openRecordedPage(
       videoError = explain(error);
     }
   }
-  const filmed = opened !== undefined;
-  const { context, downloads, page, startedAt } =
+  const { context, downloads, page, videoStart } =
     opened ?? (await openPage(browser, withHar));
   const finish = async (): Promise<SessionRecording> => {
-    const video = filmed ? page.video() : null;
+    const video = videoStart ? page.video() : null;
     try {
       await withinTime(closeTimeoutMs, () => context.close());
     } catch (error) {
@@ -77,7 +97,9 @@ export async function openRecordedPage(
       };
     }
     return {
-      ...(video ? { video: { file: await video.path(), startedAt } } : {}),
+      ...(video && videoStart
+        ? { video: { file: await video.path(), startedAt: videoStart() } }
+        : {}),
       ...(videoError === undefined ? {} : { videoError }),
       ...(har ? { har } : {}),
     };

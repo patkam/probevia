@@ -12,7 +12,7 @@ import {
   type SessionOptions,
 } from "@probevia/core";
 import type { Har, Step } from "@probevia/schema";
-import { chromium, firefox, webkit } from "playwright-core";
+import { chromium, firefox, type Page, webkit } from "playwright-core";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { webDriver } from "../src/index.js";
 import { testedBrowser } from "./tested-browser.js";
@@ -129,6 +129,53 @@ it("films the test, with times that match the clock within half a second", async
   );
   expect(redAfter).toBeLessThan(60);
   expect(blueAfter).toBeGreaterThan(200);
+}, 30_000);
+
+async function videoStartWith(start: Page["screencast"]["start"]) {
+  const browser = await browserType.launch();
+  const newContext = browser.newContext.bind(browser);
+  vi.spyOn(browser, "newContext").mockImplementation(async (options) => {
+    const context = await newContext(options);
+    const newPage = context.newPage.bind(context);
+    vi.spyOn(context, "newPage").mockImplementation(async () => {
+      const page = await newPage();
+      vi.spyOn(page.screencast, "start").mockImplementation(start);
+      return page;
+    });
+    return context;
+  });
+  vi.spyOn(browserType, "launch").mockResolvedValue(browser);
+  const before = Date.now();
+  const { session, step } = await open({ video: true });
+  const after = Date.now();
+  await step({ goto: "/" });
+  const { video } = (await session.stopRecording?.()) ?? {};
+  await session.close();
+  return { before, after, startedAt: video?.startedAt };
+}
+
+it("counts video time from the first frame, however late it comes", async () => {
+  const late = Date.now() + 60_000;
+  const { startedAt } = await videoStartWith(async (options) => {
+    for (const timestamp of [late, late + 40]) {
+      options?.onFrame?.({
+        data: Buffer.alloc(0),
+        timestamp,
+        viewportWidth: 1280,
+        viewportHeight: 720,
+      });
+    }
+    return { dispose: async () => {}, [Symbol.asyncDispose]: async () => {} };
+  });
+  expect(startedAt).toBe(late);
+}, 30_000);
+
+it("counts video time from the opening of the page when frames cannot be watched", async () => {
+  const { before, after, startedAt } = await videoStartWith(async () => {
+    throw new Error("Screencast is already started");
+  });
+  expect(startedAt).toBeGreaterThanOrEqual(before);
+  expect(startedAt).toBeLessThanOrEqual(after);
 }, 30_000);
 
 it("records requests with their bodies in a HAR", async () => {
