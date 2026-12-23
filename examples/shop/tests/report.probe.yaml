@@ -1,0 +1,13 @@
+name: ผู้ดูแลดาวน์โหลดรายงาน
+target: admin-web
+tags: [admin]
+steps:
+  - use: login
+    with:
+      email: ${env.QA_EMAIL}
+      password: ${env.QA_PASSWORD}
+  - goto: /reports
+  - click: { role: link, name: "ดาวน์โหลด CSV" }
+  - file:
+      path: assets/downloads/report.csv
+      expect: { exists: true, sizeMin: 1, contains: "order_id" }

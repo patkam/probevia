@@ -1,0 +1,171 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Driver } from "@probevia/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type CliContext, execute } from "../src/index.js";
+
+let cwd: string;
+let output: string[];
+
+beforeEach(async () => {
+  cwd = await mkdtemp(join(tmpdir(), "probevia-cli-"));
+  output = [];
+});
+
+afterEach(() => rm(cwd, { recursive: true, force: true }));
+
+function cli(args: string[], extra: Partial<CliContext> = {}) {
+  return execute(args, {
+    cwd,
+    processEnv: {},
+    interactive: false,
+    out: (text) => output.push(text),
+    err: (text) => output.push(text),
+    ask: async () => undefined,
+    ...extra,
+  });
+}
+
+const printed = () => output.join("\n");
+
+const driver = (error?: string): Driver => ({
+  open: async () => ({
+    execute: async () => {
+      if (error) throw new Error(error);
+    },
+    close: async () => {},
+  }),
+});
+
+async function addTest(name: string, content: string) {
+  await mkdir(join(cwd, "tests"), { recursive: true });
+  await writeFile(join(cwd, "tests", `${name}.probe.yaml`), content);
+}
+
+const open = "steps:\n  - goto: https://example.com\n";
+
+describe("exit code of run", () => {
+  it("is 0 when every test passes", async () => {
+    await addTest("a", `name: a\n${open}`);
+    expect(await cli(["run"], { driver: driver() })).toBe(0);
+    expect(printed()).toContain("✓ a");
+  });
+
+  it("is 1 when a test fails, without printing secrets", async () => {
+    await writeFile(join(cwd, ".env"), "QA_PASSWORD=pa55word\n");
+    await addTest("a", `name: a\n${open}`);
+    const code = await cli(["run"], { driver: driver("pa55word rejected") });
+    expect(code).toBe(1);
+    expect(printed()).toContain("✗ a\n    •••• rejected");
+  });
+
+  it("is 2 when a file is wrong, and shows the line", async () => {
+    await addTest("a", "name: a\nsteps:\n  - clik: b\n");
+    expect(await cli(["run"], { driver: driver() })).toBe(2);
+    expect(printed()).toContain("tests/a.probe.yaml:3:5 step");
+  });
+
+  it("is 2 when nothing matches", async () => {
+    expect(await cli(["run"])).toBe(2);
+    expect(printed()).toContain("ไม่พบ test file");
+    await addTest("a", `name: a\n${open}`);
+    expect(await cli(["run", "--grep", "zzz"])).toBe(2);
+    expect(printed()).toContain("เลือก 0 จาก 1 test\nไม่มี test ที่ตรงกับเงื่อนไข");
+  });
+
+  it("is 3, not 0, while there is no browser driver", async () => {
+    await addTest("a", `name: a\ntags: [x]\n${open}`);
+    await addTest("b", `name: b\ntags: [y]\n${open}`);
+    await addTest("c", `name: c\nenv: [prod]\n${open}`);
+    expect(await cli(["run", "--tag", "x", "--tag", "y"])).toBe(3);
+    expect(printed()).toContain("เลือก 2 จาก 3 test");
+    expect(printed()).toContain("ยังไม่ได้ run");
+    await cli(["run"]);
+    expect(printed()).toContain("ข้าม 1 test");
+  });
+
+  it("is 2 for a flag that does not exist or has a bad value", async () => {
+    expect(await cli(["run", "--nope"])).toBe(2);
+    expect(await cli(["run", "--timeout", "5"])).toBe(2);
+    expect(await cli(["run", "--browser", "ie"])).toBe(2);
+  });
+});
+
+it("prints help and version", async () => {
+  expect(await cli(["--help"])).toBe(0);
+  expect(await cli(["--version"])).toBe(0);
+  expect(printed()).toContain("init");
+  expect(output.at(-1)).toMatch(/^\d+\.\d+\.\d+/);
+});
+
+it("does not hide unexpected errors", async () => {
+  const ask = async () => {
+    throw new TypeError("bug");
+  };
+  await expect(cli(["init"], { interactive: true, ask })).rejects.toThrow(
+    "bug",
+  );
+});
+
+describe("init", () => {
+  it("asks nothing with flags, and the result can be checked", async () => {
+    const flags = ["--env", "dev=https://dev.example.com", "--timeout", "20s"];
+    expect(
+      await cli([
+        "init",
+        "--name",
+        "shop",
+        "--url",
+        "https://example.com",
+        ...flags.slice(0, 2),
+        "--env",
+        "staging=https://staging.example.com",
+        "--browser",
+        "firefox",
+        "--template",
+        "web",
+      ]),
+    ).toBe(0);
+    expect(await cli(["run", "--env", "staging", ...flags.slice(2)])).toBe(3);
+    expect(printed()).toContain("shop · environment staging · firefox");
+    expect(await cli(["init", "--yes"])).toBe(2);
+    expect(await cli(["init", "--yes", "--force"])).toBe(0);
+    expect(printed()).toContain("คงไว้ .gitignore");
+  });
+
+  it("creates the project in a named folder", async () => {
+    expect(await cli(["init", "shop", "--yes"])).toBe(0);
+    const config = await readFile(
+      join(cwd, "shop/probevia.config.yaml"),
+      "utf8",
+    );
+    expect(config).toContain("name: shop");
+    expect(config).toContain("http://localhost:3000");
+  });
+
+  it("uses the answers in a terminal, and stops when cancelled", async () => {
+    const answers = {
+      name: "asked",
+      url: "https://example.com",
+      environments: {},
+      browser: "webkit" as const,
+    };
+    expect(await cli(["init"], { interactive: true })).toBe(1);
+    const ask = async () => answers;
+    expect(await cli(["init"], { interactive: true, ask })).toBe(0);
+    expect(printed()).toContain('สร้าง project "asked" แล้ว');
+  });
+
+  it("refuses to guess outside a terminal", async () => {
+    expect(await cli(["init"])).toBe(2);
+    expect(printed()).toContain("--url");
+  });
+
+  it("explains a wrong --env", async () => {
+    expect(await cli(["init", "--env", "dev"])).toBe(2);
+    expect(await cli(["init", "--env", "dev=example"])).toBe(2);
+    expect(printed()).toContain("dev=https://dev.example.com");
+    expect(printed()).toContain('"example" ไม่ใช่ URL');
+  });
+});

@@ -1,0 +1,17 @@
+name: ส่งฟอร์มติดต่อ
+target: shop-web
+tags: [form]
+variables:
+  topic: สอบถามสินค้า
+steps:
+  - goto: /contact
+  - type: { into: { label: "อีเมล" }, text: "qa@example.com" }
+  - type: { into: { label: "ข้อความ" }, text: "ทดสอบจาก Probevia" }
+  - select: { from: { label: "หัวข้อ" }, option: "${topic}" }
+  - upload: { into: { label: "ไฟล์แนบ" }, files: assets/note.txt }
+  - expect: { label: "อีเมล", value: "qa@example.com" }
+  - hover: { role: button, name: "ส่ง" }
+  - click: { role: button, name: "ส่ง" }
+    timeout: 15s
+  - screenshot: { name: "หลังกดส่ง", area: fullPage }
+  - expect: { text: "ขอบคุณ" }

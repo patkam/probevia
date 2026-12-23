@@ -1,0 +1,52 @@
+# รูปแบบ probevia.config.yaml
+
+ไฟล์นี้อยู่ที่ราก project เก็บใน git ได้ CLI หาไฟล์จากโฟลเดอร์ปัจจุบันขึ้นไปจนเจอ ตัวอย่างเต็มอยู่ใน [examples/shop](../examples/shop/probevia.config.yaml)
+
+```yaml
+version: 1
+name: ร้านตัวอย่าง
+targets:
+  shop-web:
+    baseUrl: https://shop.example.com
+defaultEnv: dev
+environments:
+  dev:
+    targets:
+      shop-web:
+        baseUrl: https://dev.shop.example.com
+    variables:
+      keyword: หูฟัง
+  staging:
+    settings:
+      timeout: 20s
+settings:
+  browser: chromium
+  timeout: 10s
+```
+
+- **`targets`:** เว็บเป้าหมายและ `baseUrl` เริ่มต้น test อ้างด้วยชื่อ
+- **`environments`:** แต่ละชุดทับ `baseUrl` แยกตามชื่อเว็บ และมี `variables` กับ `settings` ของตัวเอง เว็บที่ไม่ได้ทับใช้ `baseUrl` เริ่มต้น
+- **`defaultEnv`:** ใช้เมื่อไม่ใส่ `--env` ถ้ามีหลาย environment ต้องมีอย่างใดอย่างหนึ่ง
+- **`mcp.allowlist`:** โดเมนที่ AI สั่งได้
+
+## settings
+
+| field                 | ค่าที่ใช้ได้                           | ค่าเริ่มต้น            |
+| --------------------- | --------------------------------- | ------------------ |
+| `browser`             | `chromium`, `firefox`, `webkit`   | `chromium`         |
+| `timeout`             | เวลาต่อ step เช่น `5s`              | `10s`              |
+| `retries`             | จำนวนเต็มตั้งแต่ 0                    | `0`                |
+| `capture.screenshots` | `off`, `every-step`, `on-failure` | `on-failure`       |
+| `capture.video`       | `off`, `always`, `on-failure`     | `on-failure`       |
+| `capture.resolution`  | เช่น `1280x720`                    | `1280x720`         |
+| `capture.frameRate`   | 1 ถึง 60                           | `25`               |
+| `network`             | `true`, `false`                   | `true`             |
+| `resultsDir`          | path จากราก project               | `probevia-results` |
+
+ลำดับความสำคัญ: flag ของ CLI, `settings` ของ environment, `settings` ของ project แล้วจึงค่าเริ่มต้น
+
+`retries`, `capture`, `network` และ `resultsDir` อ่านและตรวจค่าแล้ว แต่ยังไม่มีผลจนกว่าจะมีตัวสั่ง browser
+
+## ค่าลับ
+
+ใส่ใน `.env` หรือ `.env.<env>` ซึ่งไม่เข้า git แล้วเรียกด้วย `"${env.NAME}"` Probevia แทนค่าจากไฟล์เหล่านี้ด้วย `••••` ทุกครั้งที่พิมพ์ ยกเว้นค่าสั้นกว่า 4 ตัวอักษรที่ชื่อไม่ได้บอกว่าเป็นค่าลับ และเตือนเมื่อเจอค่าที่ดูเป็นค่าลับใน config

@@ -1,0 +1,201 @@
+import { z } from "zod";
+import { durationSchema, nonEmptyString } from "./common.js";
+import { fallbackSchema, locatorSchema, locatorShapes } from "./locator.js";
+
+const textMatcher = z.union([
+  z.string(),
+  z.strictObject({ equals: z.string() }),
+  z.strictObject({ contains: nonEmptyString }),
+]);
+
+const urlMatcher = z.union([
+  nonEmptyString,
+  z.strictObject({ equals: nonEmptyString }),
+  z.strictObject({ contains: nonEmptyString }),
+  z.strictObject({ matches: nonEmptyString.describe("regular expression") }),
+]);
+
+const countMatcher = z.union([
+  z.int().min(0),
+  z
+    .strictObject({
+      min: z.int().min(0).optional(),
+      max: z.int().min(0).optional(),
+    })
+    .refine((count) => count.min !== undefined || count.max !== undefined, {
+      message: "ต้องมี min หรือ max",
+    }),
+]);
+
+const presence = {
+  visible: z.literal(true).optional(),
+  hidden: z.literal(true).optional(),
+  count: countMatcher.optional(),
+  fallback: fallbackSchema,
+};
+
+const elementChecks = {
+  ...presence,
+  text: textMatcher.optional(),
+  value: textMatcher.optional(),
+};
+
+export const expectSchema = z.union([
+  z.strictObject({ url: urlMatcher }),
+  z.strictObject({ ...locatorShapes.text, ...presence }),
+  z.strictObject({ ...locatorShapes.role, ...elementChecks }),
+  z.strictObject({ ...locatorShapes.label, ...elementChecks }),
+  z.strictObject({ ...locatorShapes.placeholder, ...elementChecks }),
+  z.strictObject({ ...locatorShapes.testId, ...elementChecks }),
+  z.strictObject({ ...locatorShapes.css, ...elementChecks }),
+]);
+
+const storageType = z.enum(["localStorage", "sessionStorage", "cookie"]);
+
+const storageSchema = z.union([
+  z.strictObject({
+    type: storageType,
+    key: nonEmptyString,
+    value: z.string(),
+    set: z.literal(true),
+    domain: nonEmptyString.optional(),
+    path: nonEmptyString.optional(),
+    httpOnly: z.boolean().optional(),
+    secure: z.boolean().optional(),
+  }),
+  z.strictObject({
+    type: storageType,
+    key: nonEmptyString,
+    expect: z.union([
+      z.strictObject({ equals: z.string() }),
+      z.strictObject({ contains: nonEmptyString }),
+      z.strictObject({ exists: z.boolean() }),
+    ]),
+  }),
+  z.strictObject({
+    type: storageType,
+    key: nonEmptyString,
+    remove: z.literal(true),
+  }),
+  z.strictObject({ type: storageType, clear: z.literal(true) }),
+]);
+
+const keySchema = nonEmptyString.regex(
+  /^(?!(?:.*\+)?(?:[Cc]trl|CTRL|[Cc]md|CMD|[Cc]ommand|[Oo]ption|[Ww]in)(?:\+|$))/,
+  "ใช้ชื่อปุ่ม Control, Meta, Alt หรือ ControlOrMeta (Ctrl บน Windows และ Cmd บน macOS)",
+);
+
+const oneOrMany = z.union([nonEmptyString, z.array(nonEmptyString).min(1)]);
+
+export const stepActionSchemas = {
+  goto: nonEmptyString.describe("เปิดหน้าเว็บ ใส่ path หรือ URL เต็ม"),
+  click: locatorSchema.describe("คลิก element"),
+  type: z
+    .strictObject({ into: locatorSchema, text: z.string() })
+    .describe("พิมพ์ข้อความลงในช่อง"),
+  press: z
+    .union([
+      keySchema,
+      z.strictObject({ key: keySchema, into: locatorSchema.optional() }),
+    ])
+    .describe("กดปุ่มคีย์บอร์ด เช่น Enter หรือ Control+A"),
+  select: z
+    .strictObject({ from: locatorSchema, option: oneOrMany })
+    .describe("เลือกค่าใน dropdown"),
+  hover: locatorSchema.describe("เลื่อนเมาส์ไปที่ element"),
+  upload: z
+    .strictObject({ into: locatorSchema, files: oneOrMany })
+    .describe("เลือกไฟล์ลงในช่อง upload"),
+  expect: expectSchema.describe("ตรวจผลบนหน้าเว็บ"),
+  wait: z
+    .union([
+      durationSchema,
+      z.strictObject({
+        for: locatorSchema,
+        state: z.enum(["visible", "hidden"]).optional(),
+      }),
+    ])
+    .describe("รอตามเวลา หรือรอ element"),
+  screenshot: z
+    .union([
+      nonEmptyString,
+      z.strictObject({
+        name: nonEmptyString,
+        area: z.enum(["page", "fullPage"]).optional(),
+      }),
+      z.strictObject({
+        name: nonEmptyString,
+        area: z.literal("element"),
+        element: locatorSchema,
+      }),
+    ])
+    .describe("ถ่ายภาพหน้าเว็บ"),
+  storage: storageSchema.describe(
+    "ตั้งค่า ตรวจค่า หรือลบค่าใน localStorage, sessionStorage และ cookie",
+  ),
+  use: nonEmptyString.describe("เรียก reusable steps ด้วยชื่อ"),
+  file: z
+    .strictObject({
+      path: nonEmptyString,
+      expect: z.strictObject({
+        exists: z.boolean().optional(),
+        sizeMin: z.int().min(0).optional(),
+        sizeMax: z.int().min(0).optional(),
+        contains: nonEmptyString.optional(),
+        sha256: nonEmptyString.optional(),
+      }),
+    })
+    .describe("ตรวจไฟล์ เช่น ไฟล์ที่ดาวน์โหลด"),
+  shell: z
+    .strictObject({
+      run: nonEmptyString,
+      cwd: nonEmptyString.optional(),
+      expectExitCode: z.int().min(0).optional(),
+      saveAs: z
+        .string()
+        .regex(/^[A-Za-z_]\w*$/, "ใช้ได้เฉพาะ A-Z, a-z, 0-9 และ _")
+        .optional(),
+    })
+    .describe("run คำสั่ง shell"),
+} as const;
+
+export type StepName = keyof typeof stepActionSchemas;
+
+export type StepActions = {
+  [Name in StepName]: z.infer<(typeof stepActionSchemas)[Name]>;
+};
+
+export const stepNames = Object.keys(stepActionSchemas) as StepName[];
+
+export const stepTimeoutSchema = durationSchema
+  .optional()
+  .describe("เวลารอสูงสุดของ step นี้ เช่น 5s");
+
+export const useWithSchema = z
+  .record(z.string(), z.string())
+  .optional()
+  .describe("ค่าที่ส่งให้ reusable steps");
+
+type StepOptions<Name extends StepName> = {
+  timeout?: string;
+} & (Name extends "use" ? { with?: Record<string, string> } : unknown);
+
+export type StepOf<Name extends StepName> = {
+  [Key in Name]: StepActions[Name];
+} & StepOptions<Name>;
+
+export type Step = { [Name in StepName]: StepOf<Name> }[StepName];
+
+const stepObjects = stepNames.map((name) =>
+  z.strictObject({
+    [name]: stepActionSchemas[name],
+    timeout: stepTimeoutSchema,
+    ...(name === "use" ? { with: useWithSchema } : {}),
+  }),
+);
+
+export const stepSchema = z.union(stepObjects) as unknown as z.ZodType<Step>;
+
+export function stepNameOf(step: Step): StepName {
+  return stepNames.find((name) => name in step) as StepName;
+}
