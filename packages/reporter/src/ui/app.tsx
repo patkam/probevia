@@ -114,11 +114,7 @@ export function App({ results }: { results: Results }) {
           </ul>
         </nav>
         {test && (
-          <TestDetails
-            key={selected}
-            test={test}
-            mode={results.capture.screenshots}
-          />
+          <TestDetails key={selected} test={test} capture={results.capture} />
         )}
       </div>
     </main>

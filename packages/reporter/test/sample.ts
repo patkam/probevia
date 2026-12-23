@@ -125,7 +125,12 @@ export const results = (
     : "failed",
   startedAt: "2026-12-23T07:10:23.000Z",
   durationMs: 2500,
-  capture: { screenshots: "on-failure" },
+  capture: {
+    screenshots: "on-failure",
+    video: "on-failure",
+    network: true,
+    storage: true,
+  },
   tests,
   ...extra,
 });

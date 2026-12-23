@@ -2,7 +2,7 @@ import type { StepReport } from "@probevia/schema";
 import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatTime } from "./format.js";
+import { formatTime, formatVideoTime } from "./format.js";
 import { StatusIcon } from "./status-icon.js";
 import { buildSections, type StepGroup, type StepNode } from "./step-tree.js";
 
@@ -11,7 +11,11 @@ interface Selection {
   onSelect(index: number): void;
 }
 
-interface StepTimelineProps extends Selection {
+interface StepsView extends Selection {
+  videoTimes: boolean;
+}
+
+interface StepTimelineProps extends StepsView {
   steps: readonly StepReport[];
 }
 
@@ -23,7 +27,25 @@ function Duration({ ms }: { ms: number }) {
   );
 }
 
-function GroupItem({ group, ...selection }: { group: StepGroup } & Selection) {
+function StepTime({
+  step,
+  videoTimes,
+}: {
+  step: StepReport;
+  videoTimes: boolean;
+}) {
+  if (step.status === "skipped") return null;
+  if (!videoTimes || step.videoTimeMs === undefined) {
+    return <Duration ms={step.durationMs} />;
+  }
+  return (
+    <span className="shrink-0 font-mono text-xs leading-5 text-muted">
+      {formatVideoTime(step.videoTimeMs)}
+    </span>
+  );
+}
+
+function GroupItem({ group, ...selection }: { group: StepGroup } & StepsView) {
   const { t } = useTranslation();
   const { call, first, last, status, durationMs, children } = group;
   const [open, setOpen] = useState(
@@ -60,7 +82,7 @@ function GroupItem({ group, ...selection }: { group: StepGroup } & Selection) {
   );
 }
 
-function Nodes({ nodes, ...selection }: { nodes: StepNode[] } & Selection) {
+function Nodes({ nodes, ...selection }: { nodes: StepNode[] } & StepsView) {
   return nodes.map((node) => {
     if (node.kind === "group") {
       return <GroupItem key={node.key} group={node} {...selection} />;
@@ -80,7 +102,7 @@ function Nodes({ nodes, ...selection }: { nodes: StepNode[] } & Selection) {
           >
             {index + 1}. {step.description}
           </span>
-          {step.status !== "skipped" && <Duration ms={step.durationMs} />}
+          <StepTime step={step} videoTimes={selection.videoTimes} />
         </button>
       </li>
     );
