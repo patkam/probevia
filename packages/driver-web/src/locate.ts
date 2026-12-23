@@ -1,6 +1,10 @@
 import { describeLocator } from "@probevia/core";
 import type { SimpleLocator } from "@probevia/schema";
-import type { Page, Locator as PageLocator } from "playwright-core";
+import type {
+  FrameLocator,
+  Page,
+  Locator as PageLocator,
+} from "playwright-core";
 import type { StepClock } from "./poll.js";
 
 type Role = Parameters<Page["getByRole"]>[0];
@@ -15,20 +19,30 @@ export interface Target {
   fallback: Candidate[];
 }
 
+export function framesOf({ frame = [] }: SimpleLocator): string[] {
+  return typeof frame === "string" ? [frame] : frame;
+}
+
 export function toPageLocator(page: Page, locator: SimpleLocator): PageLocator {
+  const place = framesOf(locator).reduce<Page | FrameLocator>(
+    (outer, selector) => outer.frameLocator(selector),
+    page,
+  );
   if ("role" in locator) {
     const { role, name, exact } = locator;
-    return page.getByRole(role as Role, { name, exact });
+    return place.getByRole(role as Role, { name, exact });
   }
   if ("label" in locator) {
-    return page.getByLabel(locator.label, { exact: locator.exact });
+    return place.getByLabel(locator.label, { exact: locator.exact });
   }
   if ("placeholder" in locator) {
-    return page.getByPlaceholder(locator.placeholder, { exact: locator.exact });
+    return place.getByPlaceholder(locator.placeholder, {
+      exact: locator.exact,
+    });
   }
-  if ("testId" in locator) return page.getByTestId(locator.testId);
-  if ("css" in locator) return page.locator(`css=${locator.css}`);
-  return page.getByText(locator.text, { exact: locator.exact });
+  if ("testId" in locator) return place.getByTestId(locator.testId);
+  if ("css" in locator) return place.locator(`css=${locator.css}`);
+  return place.getByText(locator.text, { exact: locator.exact });
 }
 
 export function targetOf(

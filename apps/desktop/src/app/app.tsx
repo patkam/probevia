@@ -7,6 +7,7 @@ import { Layout } from "./layout.js";
 import { NavigationProvider } from "./navigation.js";
 import { type Platform, PlatformContext } from "./platform.js";
 import { ProjectWatch } from "./project-watch.js";
+import { RecordingProvider } from "./recording.js";
 import type { SavedState } from "./saved-state.js";
 
 export function App({
@@ -35,10 +36,12 @@ export function App({
         <AppStateProvider initial={saved}>
           <EngineProvider>
             <CurrentRunProvider>
-              <NavigationProvider>
-                <ProjectWatch />
-                <Layout />
-              </NavigationProvider>
+              <RecordingProvider>
+                <NavigationProvider>
+                  <ProjectWatch />
+                  <Layout />
+                </NavigationProvider>
+              </RecordingProvider>
             </CurrentRunProvider>
           </EngineProvider>
         </AppStateProvider>

@@ -9,6 +9,13 @@ import type {
   RefuseNavigation,
   SnapshotOptions,
 } from "./driver.js";
+import {
+  escapeLocator,
+  passwordVariable,
+  unescapeText,
+  withFallback,
+  writeLocators,
+} from "./literal-text.js";
 import { timeoutFor } from "./test-attempt.js";
 import { checkStep } from "./test-loader.js";
 import { interpolate } from "./variables.js";
@@ -16,7 +23,6 @@ import { withinTime } from "./within-time.js";
 
 const environmentVariable = /\$\{env\.([A-Za-z_]\w*)\}/g;
 const placeholder = "${";
-const passwordVariable = "${env.QA_PASSWORD}";
 const mostFallbacks = 2;
 const snapshotTimeoutMs = 15_000;
 
@@ -155,37 +161,19 @@ export class LiveSession {
     if (JSON.stringify(written).includes(placeholder)) return written;
     const found =
       (await this.#session.suggestLocators?.(actual, timeoutMs)) ?? [];
-    const { secrets } = this.#options.project;
-    const [primary = written, ...others] = found
-      .map((locator) => ({ locator, text: JSON.stringify(locator) }))
-      .filter(({ text }) => secrets.mask(text) === text)
-      .map(({ locator }) => locator);
-    const fallback = others.slice(0, mostFallbacks);
-    return {
-      ...escapePlaceholders(primary),
-      ...(fallback.length > 0
-        ? { fallback: fallback.map(escapePlaceholders) }
-        : {}),
-    };
+    const [primary = escapeLocator(written), ...others] = writeLocators(
+      found,
+      this.#options.project,
+    );
+    return withFallback([primary, ...others], mostFallbacks);
   }
 
   #withoutPassword(step: Step, password: string | undefined): Step {
     if (password === undefined || !("type" in step)) return step;
-    if (step.type.text.replaceAll("$${", () => placeholder) !== password) {
+    if (unescapeText(step.type.text) !== password) {
       return step;
     }
     this.#hidPassword = true;
     return { ...step, type: { ...step.type, text: passwordVariable } };
   }
-}
-
-function escapePlaceholders(locator: SimpleLocator): SimpleLocator {
-  return Object.fromEntries(
-    Object.entries(locator).map(([key, value]) => [
-      key,
-      typeof value === "string"
-        ? value.replaceAll(placeholder, () => `$${placeholder}`)
-        : value,
-    ]),
-  ) as SimpleLocator;
 }

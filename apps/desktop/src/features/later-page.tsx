@@ -4,7 +4,7 @@ import { Button } from "../components/ui/button.js";
 import { EmptyCard } from "../components/ui/card.js";
 import { PageHeader } from "../components/ui/page-header.js";
 
-export function LaterPage({ name }: { name: "recorder" | "reusableSteps" }) {
+export function LaterPage({ name }: { name: "reusableSteps" }) {
   const { t } = useTranslation(["later", "layout"]);
   const { go } = useNavigation();
   return (

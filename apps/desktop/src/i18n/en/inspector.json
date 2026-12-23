@@ -1,0 +1,61 @@
+{
+  "mode": "Inspector · pointing",
+  "pointHelp": "Move the mouse over what you want in the browser, then click it. Press Esc to cancel.",
+  "nothingPointed": "Nothing pointed at yet",
+  "tag": "{{kind}} · {{name}}",
+  "kind": {
+    "button": "button",
+    "link": "link",
+    "field": "field",
+    "select": "list",
+    "checkbox": "checkbox",
+    "radio": "option",
+    "heading": "heading",
+    "image": "image",
+    "item": "item",
+    "text": "text",
+    "element": "element"
+  },
+  "close": "Close this panel",
+  "property": {
+    "kind": "Type",
+    "name": "Name people see",
+    "text": "Text",
+    "value": "Value in the field",
+    "visible": "Visible on screen",
+    "enabled": "Can be used"
+  },
+  "yes": "Yes",
+  "no": "No",
+  "empty": "None",
+  "locator": "How to find it",
+  "changeLocator": "Change how to find it",
+  "way": "Find by",
+  "wayName": {
+    "role": "role",
+    "label": "label",
+    "placeholder": "placeholder",
+    "text": "text",
+    "testId": "test id",
+    "css": "CSS"
+  },
+  "wayValue": "Value to look for",
+  "roleName": "Name of the role",
+  "try": "Try it",
+  "found": {
+    "none": "Not found on this page",
+    "one": "Found 1 on this page, good to use",
+    "many": "Found {{count}}, choose a more specific one"
+  },
+  "better": "More specific",
+  "use": "Use {{locator}}",
+  "spares": "Spares, used when the main one is not found",
+  "add": "Add as a step",
+  "addClick": "Click this {{kind}}",
+  "addVisible": "Check that this {{kind}} is visible",
+  "addText": "Check the text",
+  "addValue": "Check the value",
+  "expectedText": "Expected text",
+  "expectedValue": "Expected value",
+  "textNeedsOther": "The text cannot be checked, because this element can only be found by its text. Give it a data-testid, or find it by CSS."
+}

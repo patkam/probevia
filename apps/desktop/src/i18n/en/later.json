@@ -1,6 +1,4 @@
 {
-  "recorder": "Recording is not in this version of the app yet",
-  "recorderHelp": "For now there are two ways to make a test: write a .probe.yaml file in the tests/ folder, or let an AI draft it with probevia mcp. New tests show up on the Tests page by themselves.",
   "reusableSteps": "Managing reusable steps is not in this version of the app yet",
   "reusableStepsHelp": "Reusable steps are .flow.yaml files in the flows/ folder. Tests that use them run as usual.",
   "seeTests": "Go to Tests"

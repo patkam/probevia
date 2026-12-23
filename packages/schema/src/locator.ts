@@ -3,20 +3,27 @@ import { nonEmptyString } from "./common.js";
 
 const exact = z.boolean().optional().describe("ต้องตรงทั้งคำ");
 
+const frame = z
+  .union([nonEmptyString, z.array(nonEmptyString).min(1)])
+  .optional()
+  .describe("CSS selector ของ iframe ที่ element อยู่ ซ้อนกันได้โดยใส่เป็นรายการ");
+
 export const locatorShapes = {
   role: {
     role: nonEmptyString.describe("ARIA role เช่น button, link, textbox"),
     name: nonEmptyString.optional().describe("ชื่อที่ผู้ใช้เห็น"),
     exact,
+    frame,
   },
-  text: { text: nonEmptyString.describe("ข้อความบนหน้าเว็บ"), exact },
-  label: { label: nonEmptyString.describe("label ของช่องกรอก"), exact },
+  text: { text: nonEmptyString.describe("ข้อความบนหน้าเว็บ"), exact, frame },
+  label: { label: nonEmptyString.describe("label ของช่องกรอก"), exact, frame },
   placeholder: {
     placeholder: nonEmptyString.describe("placeholder ของช่องกรอก"),
     exact,
+    frame,
   },
-  testId: { testId: nonEmptyString.describe("ค่า data-testid") },
-  css: { css: nonEmptyString.describe("CSS selector") },
+  testId: { testId: nonEmptyString.describe("ค่า data-testid"), frame },
+  css: { css: nonEmptyString.describe("CSS selector"), frame },
 } as const;
 
 export const simpleLocatorSchema = z.union([
