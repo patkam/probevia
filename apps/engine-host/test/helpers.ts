@@ -111,3 +111,12 @@ export async function engine(
   cleanups.push(() => server.close());
   return { server, ...(await connect(server.port)) };
 }
+
+export async function seenChange(
+  next: (type: "projectChanged") => Promise<EngineEvent>,
+  change: () => Promise<void>,
+): Promise<EngineEvent> {
+  await change();
+  const timer = setInterval(change, 1000);
+  return next("projectChanged").finally(() => clearInterval(timer));
+}

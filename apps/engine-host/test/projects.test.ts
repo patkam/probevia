@@ -2,7 +2,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createProject, loadProject } from "@probevia/core";
 import { describe, expect, it } from "vitest";
-import { engine, folder, shop, writeFiles } from "./helpers.js";
+import { engine, folder, seenChange, shop, writeFiles } from "./helpers.js";
 
 async function contents(dir: string) {
   const names = await readdir(dir, { recursive: true, withFileTypes: true });
@@ -267,12 +267,10 @@ describe("watching", () => {
     await writeFile(join(path, "notes.txt"), "ignored");
     const change = () =>
       writeFile(join(path, "tests", "new.probe.yaml"), "name: x");
-    await change();
-    const timer = setInterval(change, 1000);
-    const event = await next("projectChanged").finally(() =>
-      clearInterval(timer),
-    );
-    expect(event).toEqual({ type: "projectChanged", path });
+    expect(await seenChange(next, change)).toEqual({
+      type: "projectChanged",
+      path,
+    });
   });
 
   it("stops when told, and accepts a folder that is gone", async () => {
