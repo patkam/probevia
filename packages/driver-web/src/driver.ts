@@ -4,7 +4,7 @@ import {
   parseDuration,
   type SessionOptions,
 } from "@probevia/core";
-import type { Browser as BrowserName } from "@probevia/schema";
+import type { Browser as BrowserName, Step } from "@probevia/schema";
 import {
   type Browser,
   chromium,
@@ -42,6 +42,12 @@ async function settle(page: Page, timeout: number): Promise<void> {
   await page.waitForLoadState("networkidle", { timeout }).catch(() => {});
 }
 
+function oftenLoadsData(step: Step): boolean {
+  return (
+    "click" in step || "press" in step || "select" in step || "upload" in step
+  );
+}
+
 async function open(options: SessionOptions): Promise<DriverSession> {
   const browser = await launch(options.browser, options.headed ?? false);
   try {
@@ -57,7 +63,10 @@ async function open(options: SessionOptions): Promise<DriverSession> {
     }
     const runner = new StepRunner(page, options);
     return {
-      execute: (step, stepContext) => runner.execute(step, stepContext),
+      execute: async (step, stepContext) => {
+        await runner.execute(step, stepContext);
+        if (oftenLoadsData(step)) activity.expectRequests();
+      },
       screenshot: async ({ timeoutMs, settleMs }) => {
         await activity.settle(settleMs);
         return page.screenshot({ timeout: timeoutMs });

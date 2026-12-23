@@ -20,6 +20,10 @@ export class PageActivity {
     page.on("requestfailed", done);
   }
 
+  expectRequests(): void {
+    this.#changedAt = performance.now();
+  }
+
   async settle(timeoutMs: number): Promise<void> {
     const deadline = performance.now() + timeoutMs;
     while (!this.#isQuiet() && performance.now() < deadline) {
