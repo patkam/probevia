@@ -94,6 +94,23 @@ describe("choosing browsers", () => {
     ]);
   });
 
+  it("uses the browser of this computer only when none is chosen", async () => {
+    const plain = { "tests/a.probe.yaml": test("a") };
+    const names = async (files: Record<string, string>) => {
+      const cwd = await shop(files);
+      const { tests } = await prepareRun({ cwd, defaultBrowser: "msedge" });
+      return tests.map(({ browser }) => browser);
+    };
+    expect(await names(plain)).toEqual(["msedge"]);
+    expect(
+      await names({
+        ...plain,
+        "probevia.config.yaml":
+          "version: 1\nname: shop\ntargets:\n  web: { baseUrl: https://shop.example.com }\nsettings: { browser: firefox }\n",
+      }),
+    ).toEqual(["firefox"]);
+  });
+
   it("rejects a repeated or misspelled entry", async () => {
     const cwd = await shop({
       "tests/a.probe.yaml": test("a", "browsers: [webkit, webkit]\n"),
@@ -104,7 +121,7 @@ describe("choosing browsers", () => {
     expect(found.map(({ line, message }) => [line, message])).toEqual([
       [2, '"browsers" มี browser ซ้ำกัน'],
       [2, 'field "browser" ไม่รู้จัก หมายถึง "browsers" ใช่ไหม'],
-      [2, '"0" ต้องเป็น chromium, firefox, webkit'],
+      [2, '"0" ต้องเป็น chrome, msedge, chromium, firefox, webkit'],
     ]);
   });
 });

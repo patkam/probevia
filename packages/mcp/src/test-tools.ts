@@ -158,6 +158,7 @@ export class TestTools {
     const prepared = await prepareRun({
       cwd: root,
       processEnv: this.#workspace.processEnv,
+      defaultBrowser: this.#workspace.defaultBrowser,
       secrets: this.#workspace.secrets,
       ...(paths
         ? { paths: paths.map((path) => insideProject(path, root)) }
@@ -236,6 +237,9 @@ async function summarize(
         name: test.name,
         file: test.file,
         browser: test.browser,
+        ...(test.browserVersion === undefined
+          ? {}
+          : { browserVersion: test.browserVersion }),
         status: test.status,
         durationMs: test.durationMs,
         ...(test.flaky ? { flaky: true } : {}),

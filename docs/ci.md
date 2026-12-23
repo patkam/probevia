@@ -19,7 +19,7 @@ Probevia run บนเครื่องของคุณเป็นหลั�
 ## สิ่งที่ทุกตัวอย่างทำ
 
 1. ลง Probevia ด้วย [สคริปต์ติดตั้ง](install.md) และตั้ง `PROBEVIA_BROWSERS=none` เพื่อแยกขั้นลง browser
-2. ลง browser ด้วย `probevia install-browsers chromium --with-deps` บน Linux ตัวเลือก `--with-deps` ลง library ของระบบที่ browser ต้องใช้ด้วย
+2. ลง browser ด้วย `probevia install-browsers chromium --with-deps` หรือ `auto` แทน `chromium` บนเครื่องที่อาจมี Chrome อยู่แล้วเช่น runner ของ GitHub จะลงเฉพาะเมื่อไม่มี บน Linux ตัวเลือก `--with-deps` ลง library ของระบบที่ browser ต้องใช้ด้วย
 3. run test เมื่อมี test พัง `probevia run` จบด้วย exit code 1 job จึงพังตาม
 4. อ่าน JUnit XML และเก็บ `probevia-results/` เป็น artifact ทั้งสองขั้นทำงานแม้ test พัง
 

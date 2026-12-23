@@ -3,6 +3,8 @@ import { checkUrl } from "@probevia/core";
 import type { InitAnswers } from "./io.js";
 import { parseEnvironments } from "./parse-environments.js";
 
+const automatic = "automatic" as const;
+
 class Cancelled extends Error {}
 
 const required = (value: string | undefined) =>
@@ -50,6 +52,9 @@ export async function askInitQuestions(defaults: {
           select({
             message: "browser",
             options: [
+              { value: automatic, label: "Chrome หรือ Edge ที่ลงในเครื่อง" },
+              { value: "chrome" as const, label: "Google Chrome" },
+              { value: "msedge" as const, label: "Microsoft Edge" },
               { value: "chromium" as const, label: "Chromium" },
               { value: "firefox" as const, label: "Firefox" },
               { value: "webkit" as const, label: "WebKit" },
@@ -62,8 +67,10 @@ export async function askInitQuestions(defaults: {
         },
       },
     );
+    const { browser, ...others } = answers;
     return {
-      ...answers,
+      ...others,
+      ...(browser === automatic ? {} : { browser }),
       environments: parseEnvironments(splitList(answers.environments)),
     };
   } catch (error) {

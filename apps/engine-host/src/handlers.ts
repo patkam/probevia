@@ -1,5 +1,6 @@
 import {
   type Driver,
+  defaultSettings,
   deleteFlow,
   displayPath,
   type EnvironmentVariables,
@@ -14,6 +15,7 @@ import {
 } from "@probevia/core";
 import type { EngineEvent, MethodHandlers } from "@probevia/protocol";
 import type { Browser } from "@probevia/schema";
+import { BrowserDownloads, type DownloadBrowser } from "./browsers.js";
 import { listFlows, openFlow, openTest } from "./editor.js";
 import type { FileShare } from "./file-share.js";
 import { ProjectWatcher } from "./project-watcher.js";
@@ -36,7 +38,7 @@ export interface EngineOptions {
   driver: Driver;
   processEnv: EnvironmentVariables;
   isBrowserInstalled(browser: Browser): boolean;
-  installBrowsers(browsers: readonly Browser[]): Promise<number>;
+  downloadBrowser: DownloadBrowser;
 }
 
 export function createHandlers(
@@ -50,35 +52,33 @@ export function createHandlers(
   const watcher = new ProjectWatcher((path) =>
     send({ type: "projectChanged", path }),
   );
-  const installing = new Set<Browser>();
+  const downloads = new BrowserDownloads(options, send);
   const inTurn = createQueue();
-  const install = async (browser: Browser) => {
-    const code = await options.installBrowsers([browser]).catch(() => 1);
-    installing.delete(browser);
-    send({ type: "browserInstalled", browser, ok: code === 0 });
-  };
+  const defaultBrowser = () =>
+    driver.defaultBrowser?.() ?? defaultSettings.browser;
   return {
     "engine.info": async () => ({ version }),
-    "project.summary": ({ path }) => inTurn(() => summarize(path)),
+    "project.summary": ({ path }) =>
+      inTurn(() => summarize(path, defaultBrowser())),
     "project.settings": ({ path }) =>
-      inTurn(() => readSettings(path, processEnv)),
+      inTurn(() => readSettings(path, processEnv, defaultBrowser())),
     "project.update": ({ path, changes }) =>
       inTurn(async () => {
         await changeSettings(path, changes);
-        return readSettings(path, processEnv);
+        return readSettings(path, processEnv, defaultBrowser());
       }),
     "project.changeUrl": ({ path, url }) =>
       inTurn(async () => {
         await changeUrl(path, url);
-        return readSettings(path, processEnv);
+        return readSettings(path, processEnv, defaultBrowser());
       }),
-    "project.create": create,
+    "project.create": (params) => create(params, defaultBrowser()),
     "project.watch": async ({ path }) => {
       watcher.watch(path);
       return null;
     },
     "project.runs": ({ path, limit }) => listRuns(path, limit),
-    "tests.list": ({ path }) => inTurn(() => listTests(path)),
+    "tests.list": ({ path }) => inTurn(() => listTests(path, defaultBrowser())),
     "tests.setTags": async ({ path, file, tags }) => {
       await inTurn(() => setTestTags(path, file, tags));
       return null;
@@ -141,11 +141,13 @@ export function createHandlers(
       installed: options.isBrowserInstalled(browser),
     }),
     "browser.install": async ({ browser }) => {
-      if (!installing.has(browser)) {
-        installing.add(browser);
-        void install(browser);
-      }
+      downloads.start(browser);
       return null;
     },
+    "browser.cancel": async ({ browser }) => {
+      downloads.cancel(browser);
+      return null;
+    },
+    "browser.list": async () => downloads.list(),
   };
 }

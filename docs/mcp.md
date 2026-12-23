@@ -7,7 +7,7 @@
 ## เตรียมเครื่อง
 
 1. [ติดตั้ง Probevia](install.md) แล้วลอง `probevia --version` ใน terminal ใหม่
-2. ลง browser ด้วย `probevia install-browsers chromium`
+2. ถ้าเครื่องไม่มี Chrome หรือ Edge ให้ลง browser ด้วย `probevia install-browsers chromium`
 3. ต้องมีโฟลเดอร์ project ถ้ายังไม่มี สร้างด้วย `probevia init shop --url https://shop.example.com`
 
 ถ้าใช้จาก repo นี้โดยไม่มีคำสั่ง `probevia` ให้ run `pnpm install` และ `pnpm build` ก่อน แล้วเปลี่ยนคำสั่งในหัวข้อถัดไปเป็น `node` ตามด้วย path เต็มของ `packages/cli/dist/main.js`
@@ -115,7 +115,7 @@ test ที่ AI บันทึกมี `needsReview: true` และยั�
 ### Before you start
 
 1. [Install Probevia](install.md) (Thai), then try `probevia --version` in a new terminal.
-2. Install a browser with `probevia install-browsers chromium`.
+2. If you have neither Chrome nor Edge, install a browser with `probevia install-browsers chromium`.
 3. Have a project folder. To make one, run `probevia init shop --url https://shop.example.com`.
 
 To use this repository without the `probevia` command, run `pnpm install` and `pnpm build`, then replace the command below with `node` and the full path of `packages/cli/dist/main.js`.

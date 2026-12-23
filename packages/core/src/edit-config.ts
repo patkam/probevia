@@ -1,8 +1,7 @@
-import { readFile } from "node:fs/promises";
 import type { ProjectConfig } from "@probevia/schema";
 import { parseConfig } from "./config.js";
 import { ProbeviaError } from "./diagnostics.js";
-import { replaceFile } from "./replace-file.js";
+import { readText, replaceFile } from "./replace-file.js";
 import { looksSecret } from "./secrets.js";
 import { deleteYamlValue, setYamlValue } from "./yaml-edit.js";
 
@@ -29,7 +28,7 @@ function isEnvironment(path: readonly string[]): boolean {
 }
 
 export async function readConfig(file: string): Promise<ProjectConfig> {
-  return parseConfig(file, await readFile(file, "utf8")).config;
+  return parseConfig(file, await readText(file)).config;
 }
 
 export async function updateConfig(
@@ -47,7 +46,7 @@ export async function updateConfig(
       })),
     );
   }
-  const text = await readFile(file, "utf8");
+  const text = await readText(file);
   parseConfig(file, text);
   const updated = changes.reduce(
     (edited, { path, value }) =>

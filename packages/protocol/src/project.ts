@@ -37,6 +37,7 @@ export interface ProjectSummary {
   problems: Problem[];
   name?: string;
   browser?: Browser;
+  usesDefaultBrowser?: boolean;
   url?: string;
   environments: string[];
   defaultEnvironment?: string;
@@ -62,13 +63,26 @@ export interface ProjectSettings {
   targets: { name: string; baseUrl: string }[];
   environments: EnvironmentSettings[];
   defaultEnvironment?: string;
-  browser: Browser;
+  browser?: Browser;
+  defaultBrowser: Browser;
   timeout: string;
   retries: number;
   capture: CaptureSettings;
   network: boolean;
   resultsDir: string;
   secrets: SecretState[];
+}
+
+export interface BrowserDownload {
+  file: number;
+  percent: number;
+  megabytes: number;
+}
+
+export interface BrowserState {
+  browser: Browser;
+  installed: boolean;
+  downloading?: BrowserDownload;
 }
 
 export interface RunResults {

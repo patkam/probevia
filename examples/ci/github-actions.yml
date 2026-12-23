@@ -19,7 +19,7 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
           echo "$HOME/.probevia/bin" >> "$GITHUB_PATH"
       - name: install the browser
-        run: probevia install-browsers chromium --with-deps
+        run: probevia install-browsers auto --with-deps
       - name: run the tests
         run: |
           node examples/demo-shop/server.mjs &

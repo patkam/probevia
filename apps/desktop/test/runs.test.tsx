@@ -112,29 +112,90 @@ it("asks before running shell commands", async () => {
 
 it("downloads a missing browser, then runs", async () => {
   const downloads = [
-    Promise.withResolvers<number>(),
-    Promise.withResolvers<number>(),
+    Promise.withResolvers<boolean>(),
+    Promise.withResolvers<boolean>(),
   ];
   let installed = false;
   let asked = 0;
   const { user } = await openApp({
     projects: [await shop()],
     isBrowserInstalled: () => installed,
-    installBrowsers: () => {
+    downloadBrowser: (_browser, { onProgress }) => {
       asked += 1;
+      onProgress({ file: 1, percent: 40, megabytes: 150 });
       return (downloads[asked - 1] as (typeof downloads)[0]).promise;
     },
   });
   await user.click(await button("รันทั้งหมด"));
   await screen.findByText("ยังไม่มี Chromium ในเครื่องนี้");
-  await user.click(await button("ดาวน์โหลด"));
-  await screen.findByText("กำลังดาวน์โหลด Chromium");
-  downloads[0]?.resolve(1);
+  await user.click(await button("ดาวน์โหลด Chromium"));
+  await screen.findByRole("progressbar", { name: "กำลังดาวน์โหลด Chromium" });
+  await screen.findByText("ไฟล์ที่ 1 · 40% ของ 150 MB");
+  downloads[0]?.resolve(false);
   await screen.findByText(/ดาวน์โหลดไม่สำเร็จ/);
-  await user.click(await button("ดาวน์โหลด"));
+  await user.click(await button("ดาวน์โหลด Chromium"));
   installed = true;
-  downloads[1]?.resolve(0);
+  downloads[1]?.resolve(true);
   await screen.findByText("ผ่านทั้งหมด");
+});
+
+it("offers Chromium when this computer has neither Chrome nor Edge", async () => {
+  let installed = false;
+  const { user } = await openApp({
+    projects: [await shop()],
+    driver: {
+      ...fakeDriver(),
+      defaultBrowser: () => (installed ? "chromium" : "chrome"),
+    },
+    isBrowserInstalled: (browser) => installed && browser === "chromium",
+    downloadBrowser: async () => {
+      installed = true;
+      return true;
+    },
+  });
+  await user.click(await button("รันทั้งหมด"));
+  const dialog = await screen.findByRole("dialog", {
+    name: "ยังไม่มี Google Chrome ในเครื่องนี้",
+  });
+  expect(dialog.textContent).toContain("ไม่พบทั้ง Chrome และ Edge");
+  await user.click(await button("ดาวน์โหลด Chromium"));
+  await screen.findByText("ผ่านทั้งหมด");
+});
+
+it("sends a test that names Edge to Settings when Edge is missing", async () => {
+  const path = await shop({
+    "tests/edge.probe.yaml":
+      "name: เปิดใน Edge\nbrowsers: [msedge]\nsteps:\n  - goto: /\n",
+  });
+  const { user } = await openApp({
+    projects: [path],
+    isBrowserInstalled: (browser) => browser !== "msedge",
+  });
+  await user.click(await button("รันทั้งหมด"));
+  await screen.findByRole("dialog", {
+    name: "ยังไม่มี Microsoft Edge ในเครื่องนี้",
+  });
+  await user.click(await button("ไปหน้าตั้งค่า"));
+  await screen.findByRole("heading", { name: "เบราว์เซอร์ในเครื่อง" });
+});
+
+it("stops the download when the question is closed", async () => {
+  let stopped = false;
+  const { user } = await openApp({
+    projects: [await shop()],
+    isBrowserInstalled: () => false,
+    downloadBrowser: async (_browser, { signal }) => {
+      await new Promise((stop) => signal.addEventListener("abort", stop));
+      stopped = true;
+      return false;
+    },
+  });
+  await user.click(await button("รันทั้งหมด"));
+  await user.click(await button("ดาวน์โหลด Chromium"));
+  await screen.findByText("กำลังเริ่มดาวน์โหลด");
+  await user.click(await button("ยกเลิก"));
+  await waitFor(() => expect(stopped).toBe(true));
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it("says why a run cannot start", async () => {

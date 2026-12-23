@@ -1,6 +1,7 @@
-import { access, readFile } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import {
+  type Browser,
   configSchema,
   environmentSchema,
   type ProjectConfig,
@@ -10,6 +11,7 @@ import {
 import { defaultAllowlist } from "./allowlist.js";
 import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
 import { loadEnvironmentVariables } from "./env-files.js";
+import { readText } from "./replace-file.js";
 import { looksSecret, SecretRegistry } from "./secrets.js";
 import { didYouMean } from "./suggest.js";
 import { toDiagnostics } from "./validate.js";
@@ -54,6 +56,7 @@ export interface ProjectOptions {
   configPath?: string;
   envName?: string;
   overrides?: Settings;
+  defaultBrowser?: Browser;
   processEnv?: EnvironmentVariables;
   secrets?: SecretRegistry;
 }
@@ -217,8 +220,10 @@ export async function loadProject(
     configPath,
     envName,
     overrides,
+    defaultBrowser,
     processEnv = {},
   } = options;
+  const fallback = { browser: defaultBrowser };
   const { secrets = new SecretRegistry() } = options;
   const file = configPath
     ? resolve(cwd, configPath)
@@ -230,7 +235,7 @@ export async function loadProject(
         message: `เลือก environment "${envName}" ไม่ได้ เพราะไม่พบ ${configFileName}`,
       });
     }
-    const settings = mergeSettings(overrides);
+    const settings = mergeSettings(fallback, overrides);
     return {
       config: {
         root: cwd,
@@ -250,7 +255,7 @@ export async function loadProject(
   if (!(await exists(file))) {
     throw new ProbeviaError({ message: `ไม่พบไฟล์ config ${file}` });
   }
-  const { source, config } = parseConfig(file, await readFile(file, "utf8"));
+  const { source, config } = parseConfig(file, await readText(file));
   const root = dirname(file);
   const chosen = chooseEnvironment(source, config, envName);
   const environment = chosen ? config.environments?.[chosen] : undefined;
@@ -281,6 +286,7 @@ export async function loadProject(
   );
   if (diagnostics.length > 0) throw new ProbeviaError(diagnostics);
   const settings = mergeSettings(
+    fallback,
     config.settings,
     environment?.settings,
     overrides,

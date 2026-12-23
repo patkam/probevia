@@ -35,7 +35,7 @@ settings:
 
 | field                 | ค่าที่ใช้ได้                                | ค่าเริ่มต้น            |
 | --------------------- | -------------------------------------- | ------------------ |
-| `browser`             | `chromium`, `firefox`, `webkit`        | `chromium`         |
+| `browser`             | ดู [browser](#browser)                  | เลือกให้อัตโนมัติ       |
 | `timeout`             | เวลาต่อ step เช่น `5s`                   | `10s`              |
 | `retries`             | จำนวนเต็มตั้งแต่ 0                         | `0`                |
 | `capture.screenshots` | `off`, `every-step`, `on-failure`      | `on-failure`       |
@@ -52,6 +52,15 @@ settings:
 `keepSession` อธิบายไว้ใน [reusable steps](reusable-steps.md#login-ครั้งเดียวต่อการ-run)
 
 ลำดับความสำคัญ: flag ของ CLI, `settings` ของ environment, `settings` ของ project แล้วจึงค่าเริ่มต้น
+
+### browser
+
+ใส่ได้ `chrome`, `msedge`, `chromium`, `firefox` และ `webkit`
+
+- **ไม่ใส่:** ใช้ Chrome ที่ลงในเครื่อง ถ้าไม่มีใช้ Edge ถ้าไม่มีทั้งคู่ใช้ Chromium ที่ดาวน์โหลดไว้ คนในทีมจึง run project เดียวกันได้โดยไม่ต้องลง browser เพิ่ม แต่รุ่นของ browser อาจต่างกัน รุ่นที่ใช้จริงอยู่ใน report และ `results.json`
+- **`chrome` และ `msedge`:** ใช้โปรแกรมที่ลงในเครื่อง Probevia ไม่ดาวน์โหลดให้ เปิดด้วย profile ว่างเสมอ จึงไม่แตะ bookmark และ login ของคุณ
+- **`chromium`, `firefox` และ `webkit`:** รุ่นที่ Playwright กำหนด ดาวน์โหลดจากหน้าตั้งค่าของแอป หรือด้วย `probevia install-browsers` ลงเฉพาะตัวที่ใช้ได้
+- **`webkit` ไม่ใช่ Safari:** เป็น WebKit ที่ Playwright สร้าง ใกล้เคียง Safari แต่ผลอาจต่างกันได้
 
 `browsers` ใน test file ใช้แทน `browser` ของ settings เฉพาะ test นั้น แต่ `--browser` ทับทั้งสองอย่าง
 

@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   configFileName,
@@ -12,6 +11,7 @@ import {
   parseFlow,
   parseTest,
   readConfig,
+  readText,
   stepFields,
   versionOf,
 } from "@probevia/core";
@@ -23,7 +23,7 @@ export async function readYamlTest(
   file: string,
 ): Promise<TestFile> {
   const full = insideTests(path, file);
-  return parseTest(full, await readFile(full, "utf8")).test;
+  return parseTest(full, await readText(full)).test;
 }
 
 export async function openTest(
@@ -31,7 +31,7 @@ export async function openTest(
   file: string,
 ): Promise<OpenedTest> {
   const full = insideTests(path, file);
-  const text = await readFile(full, "utf8");
+  const text = await readText(full);
   if (isTypeScriptTest(full)) {
     return { written: "typescript", file, source: text };
   }
@@ -59,7 +59,7 @@ export async function openFlow(
   file: string,
 ): Promise<OpenedFlow> {
   const full = insideFlows(path, file);
-  const text = await readFile(full, "utf8");
+  const text = await readText(full);
   const { flow, source } = parseFlow(full, text);
   return {
     file,
@@ -111,7 +111,7 @@ export async function callerOfFlow(
   const usage = flows.find((flow) => displayPath(flow.file, path) === file);
   const caller = usage?.tests.find((test) => !isTypeScriptTest(test));
   const test = caller
-    ? parseTest(caller, await readFile(caller, "utf8")).test
+    ? parseTest(caller, await readText(caller)).test
     : undefined;
   const call = stepFields
     .flatMap((phase) => test?.[phase] ?? [])

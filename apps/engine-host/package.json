@@ -27,7 +27,9 @@
   "devDependencies": {
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
-    "ffmpeg-static": "^5.3.0",
     "playwright-core": "1.63.0"
+  },
+  "optionalDependencies": {
+    "ffmpeg-static": "^5.3.0"
   }
 }

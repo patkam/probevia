@@ -1,5 +1,5 @@
 import { EngineError, type ProjectSummary } from "@probevia/protocol";
-import { type Browser, browserSchema } from "@probevia/schema";
+import type { Browser } from "@probevia/schema";
 import { Plus, X } from "lucide-react";
 import {
   createContext,
@@ -19,7 +19,7 @@ import { Notice } from "../../components/ui/card.js";
 import { classNames } from "../../components/ui/class-names.js";
 import { Dialog } from "../../components/ui/dialog.js";
 import { FieldProblem, Input } from "../../components/ui/input.js";
-import { Select } from "../../components/ui/select.js";
+import { BrowserSelect } from "../settings/browser-select.js";
 import { useChecks } from "./checks.js";
 
 interface Prefilled {
@@ -186,7 +186,7 @@ function CreateProjectDialog({
   const [name, setName] = useState(prefilled?.name ?? "");
   const [location, setLocation] = useState(prefilled?.location ?? "");
   const [url, setUrl] = useState("");
-  const [browser, setBrowser] = useState<Browser>("chromium");
+  const [browser, setBrowser] = useState<Browser>();
   const [environments, setEnvironments] = useState<EnvironmentDraft[]>([]);
   const [failure, setFailure] = useState<unknown>();
   const [working, setWorking] = useState(false);
@@ -232,7 +232,7 @@ function CreateProjectDialog({
         name: name.trim(),
         location,
         url: url.trim(),
-        browser,
+        ...(browser === undefined ? {} : { browser }),
         environments: Object.fromEntries(
           environments.map((draft) => [draft.name.trim(), draft.url.trim()]),
         ),
@@ -332,15 +332,10 @@ function CreateProjectDialog({
               />
             </Field>
             <Field label={t("browser")}>
-              <Select
+              <BrowserSelect
                 label={t("browser")}
                 value={browser}
-                options={browserSchema.options.map((value) => ({
-                  value,
-                  label: t(`common:browser.${value}`),
-                }))}
-                onChange={(value) => setBrowser(value)}
-                className="w-[200px]"
+                onChange={setBrowser}
               />
             </Field>
           </>

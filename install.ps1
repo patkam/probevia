@@ -19,7 +19,7 @@ param([switch]$Uninstall)
 
   $installHome = Get-Setting 'PROBEVIA_HOME' (Join-Path $env:LOCALAPPDATA 'Probevia')
   $ref = Get-Setting 'PROBEVIA_REF' 'main'
-  $browsers = Get-Setting 'PROBEVIA_BROWSERS' 'chromium'
+  $browsers = Get-Setting 'PROBEVIA_BROWSERS' 'auto'
   $editPath = (Get-Setting 'PROBEVIA_EDIT_PATH' '1') -eq '1'
   $bin = Join-Path $installHome 'bin'
   $mark = Join-Path $installHome 'installed-by-script'

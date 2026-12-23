@@ -35,7 +35,7 @@ export async function initCommand(
     name,
     url: url ?? defaultUrl,
     environments,
-    browser: flags.browser ?? "chromium",
+    ...(flags.browser ? { browser: flags.browser } : {}),
   };
   if (url === undefined && !flags.yes) {
     if (!context.interactive) {

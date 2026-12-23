@@ -32,9 +32,8 @@
   "busy": "A run is already in progress. Wait for it to finish.",
   "noTests": "There are no tests to run in this environment",
   "missingBrowser": "{{browser}} is not on this computer yet",
-  "missingBrowserHelp": "This test needs {{browser}}. Download it for Probevia to use, about 100 to 200 MB, once. The run then starts by itself.",
-  "download": "Download",
-  "downloading": "Downloading {{browser}}",
+  "missingBrowserHelp": "This test needs {{browser}}. Download it for Probevia to use, about 100 to 300 MB, once. It then continues by itself.",
+  "download": "Download {{browser}}",
   "downloadFailed": "The download failed. Check the internet connection and try again.",
   "reportGone": "The report cannot be opened. The file may have been deleted.",
   "ms": "{{value}} ms",
@@ -47,5 +46,8 @@
   "doneTests": "{{done}} / {{total}} tests",
   "screenNow": "The page now",
   "screenOf": "The page of {{name}}",
-  "seeResult": "See details"
+  "seeResult": "See details",
+  "noBrowserHelp": "Probevia uses {{browser}} from this computer by default, but found neither Chrome nor Edge. Install {{browser}} yourself and try again, or download Chromium to use instead, about 100 to 300 MB, once. It then continues by itself.",
+  "chosenBrowserHelp": "This test or project is set to use {{browser}}, which Probevia cannot download. Install {{browser}} yourself and try again, or choose another browser in Settings or in the test file.",
+  "openSettings": "Go to Settings"
 }

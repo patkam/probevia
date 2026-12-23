@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import type { Step } from "@probevia/schema";
 import glob from "fast-glob";
@@ -8,6 +7,7 @@ import {
   ProbeviaError,
 } from "./diagnostics.js";
 import { discoverTests, isTypeScriptTest } from "./discover.js";
+import { readText } from "./replace-file.js";
 import type { Source } from "./source.js";
 import {
   type LoadedFlow,
@@ -74,7 +74,7 @@ export async function loadFlows(root: string): Promise<FlowLibrary> {
   const entries = files.sort().map(async (path) => {
     const file = join(folder, path);
     const { value: loaded, diagnostics } = await diagnosticsOr(async () =>
-      parseFlow(file, await readFile(file, "utf8")),
+      parseFlow(file, await readText(file)),
     );
     const entry: FlowEntry = {
       file,
@@ -107,7 +107,7 @@ function useSteps(
 }
 
 async function usesInTest(file: string): Promise<UseStep[]> {
-  const text = await readFile(file, "utf8");
+  const text = await readText(file);
   if (isTypeScriptTest(file)) {
     return new TypeScriptFile(file, text).usesOfFlows();
   }

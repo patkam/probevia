@@ -57,9 +57,9 @@ YAML หนึ่งไฟล์มี test เดียว ถ้าอยา�
 
 ## browsers
 
-ใช้ `chromium`, `firefox` และ `webkit` ได้ ห้ามซ้ำกัน test หนึ่งตัวที่ใส่สอง browser จะ run สองรอบและมีผลแยกกัน ทุก browser ในรายการต้องลงไว้ก่อนด้วย `probevia install-browsers`
+ใช้ `chrome`, `msedge`, `chromium`, `firefox` และ `webkit` ได้ ([ความหมายของแต่ละตัว](config.md#browser)) ห้ามซ้ำกัน test หนึ่งตัวที่ใส่สอง browser จะ run สองรอบและมีผลแยกกัน ทุก browser ในรายการต้องมีในเครื่องก่อน
 
-flag `--browser` ทับรายการนี้ทุก test เช่น `probevia run --browser chromium` จะ run ทุก test ใน chromium รอบเดียว ส่วน `--browser all` run ทุก test ในทั้งสาม browser
+flag `--browser` ทับรายการนี้ทุก test เช่น `probevia run --browser chromium` จะ run ทุก test ใน chromium รอบเดียว ส่วน `--browser all` run ทุก test ใน `chromium`, `firefox` และ `webkit`
 
 ## variable
 

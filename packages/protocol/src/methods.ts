@@ -3,6 +3,7 @@ import type { Step } from "@probevia/schema";
 import {
   browserSchema,
   configSchema,
+  downloadableBrowserSchema,
   elementKinds,
   flowFileShape,
   locatorSchema,
@@ -12,6 +13,7 @@ import {
 } from "@probevia/schema";
 import { z } from "zod";
 import type {
+  BrowserState,
   FlowSummary,
   OpenedFlow,
   OpenedTest,
@@ -51,7 +53,7 @@ export const methodParams = {
     location: path,
     name: nonEmptyString,
     url: nonEmptyString,
-    browser: browserSchema,
+    browser: browserSchema.optional(),
     environments: z.record(nonEmptyString, nonEmptyString),
   }),
   "project.watch": z.strictObject({ path: path.nullable() }),
@@ -150,7 +152,9 @@ export const methodParams = {
     limit: z.int().min(1).max(50),
   }),
   "browser.status": z.strictObject({ browser: browserSchema }),
-  "browser.install": z.strictObject({ browser: browserSchema }),
+  "browser.list": z.strictObject({}),
+  "browser.install": z.strictObject({ browser: downloadableBrowserSchema }),
+  "browser.cancel": z.strictObject({ browser: downloadableBrowserSchema }),
 } as const;
 
 export interface MethodResults {
@@ -189,7 +193,9 @@ export interface MethodResults {
   "run.saveHar": null;
   "test.history": TestRun[];
   "browser.status": { installed: boolean };
+  "browser.list": BrowserState[];
   "browser.install": null;
+  "browser.cancel": null;
 }
 
 export type Method = keyof typeof methodParams & keyof MethodResults;

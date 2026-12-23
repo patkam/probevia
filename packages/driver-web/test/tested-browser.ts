@@ -1,6 +1,6 @@
-import { browserSchema } from "@probevia/schema";
+import { downloadableBrowserSchema } from "@probevia/schema";
 
-export const testedBrowser = browserSchema.parse(
+export const testedBrowser = downloadableBrowserSchema.parse(
   process.env.PROBEVIA_TEST_BROWSER ?? "chromium",
 );
 
