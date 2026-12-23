@@ -119,6 +119,25 @@ it("reports progress, and which fallback locator was used", async () => {
   });
 });
 
+it("opens each browser of a test and keeps the results apart", async () => {
+  const cwd = await project({
+    "tests/a.probe.yaml":
+      "name: a\nbrowsers: [chromium, firefox]\nsteps:\n  - goto: https://a.example\n",
+  });
+  const result = await run(await prepareRun({ cwd }), {
+    open: async ({ browser }) => ({
+      execute: async () => {
+        if (browser === "firefox") throw new Error("x");
+      },
+      close: async () => {},
+    }),
+  });
+  expect(result.status).toBe("failed");
+  expect(
+    result.tests.map(({ browser, status }) => `${browser} ${status}`),
+  ).toEqual(["chromium passed", "firefox failed"]);
+});
+
 it("prefers the driver's own explanation of a timeout", async () => {
   const { driver } = fakeDriver(
     (_step, signal) =>

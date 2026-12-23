@@ -1,5 +1,5 @@
 import type { EventEmitter } from "node:events";
-import type { Step } from "@probevia/schema";
+import type { Browser, Step } from "@probevia/schema";
 import type { Driver, DriverSession } from "./driver.js";
 import { parseDuration } from "./duration.js";
 import type { PreparedRun, PreparedTest, StepPosition } from "./prepare.js";
@@ -18,6 +18,7 @@ export interface StepResult {
 export interface TestResult {
   file: string;
   name: string;
+  browser: Browser;
   status: "passed" | "failed";
   durationMs: number;
   steps: StepResult[];
@@ -103,7 +104,7 @@ async function executeTest(
     session = await driver.open({
       config,
       testFile: test.file,
-      browser: config.settings.browser,
+      browser: test.browser,
       headed,
       ...(test.baseUrl ? { baseUrl: test.baseUrl } : {}),
     });
@@ -143,6 +144,7 @@ async function executeTest(
   const result: TestResult = {
     file: test.file,
     name: test.name,
+    browser: test.browser,
     status: failure === undefined ? "passed" : "failed",
     durationMs: performance.now() - started,
     steps,

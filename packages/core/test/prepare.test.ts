@@ -72,6 +72,43 @@ describe("choosing tests", () => {
   });
 });
 
+describe("choosing browsers", () => {
+  const files = {
+    "tests/a.probe.yaml": test("a", "browsers: [webkit, chromium]\n"),
+    "tests/b.probe.yaml": test("b"),
+  };
+  const chosen = async (overrides = {}) => {
+    const prepared = await prepareRun({ cwd: await shop(files), overrides });
+    expect(prepared).toMatchObject({ found: 2, selected: 2 });
+    return prepared.tests.map(({ name, browser }) => `${name} ${browser}`);
+  };
+
+  it("runs a test once in each browser it lists", async () => {
+    expect(await chosen()).toEqual(["a webkit", "a chromium", "b chromium"]);
+  });
+
+  it("lets --browser replace the list", async () => {
+    expect(await chosen({ browser: "firefox" })).toEqual([
+      "a firefox",
+      "b firefox",
+    ]);
+  });
+
+  it("rejects a repeated or misspelled entry", async () => {
+    const cwd = await shop({
+      "tests/a.probe.yaml": test("a", "browsers: [webkit, webkit]\n"),
+      "tests/b.probe.yaml": test("b", "browser: webkit\n"),
+      "tests/c.probe.yaml": test("c", "browsers: [safari]\n"),
+    });
+    const found = await failure(() => prepareRun({ cwd }));
+    expect(found.map(({ line, message }) => [line, message])).toEqual([
+      [2, '"browsers" มี browser ซ้ำกัน'],
+      [2, 'field "browser" ไม่รู้จัก หมายถึง "browsers" ใช่ไหม'],
+      [2, '"0" ต้องเป็น chromium, firefox, webkit'],
+    ]);
+  });
+});
+
 describe("filling in variables", () => {
   it("reads the test, the environment and .env", async () => {
     const cwd = await shop({
@@ -168,8 +205,8 @@ it("prepares every example in dev and staging", async () => {
   const processEnv = { QA_EMAIL: "qa@example.com", QA_PASSWORD: "pa55word" };
   const dev = await prepareRun({ cwd, processEnv });
   const staging = await prepareRun({ cwd, processEnv, envName: "staging" });
-  expect(dev.tests).toHaveLength(4);
-  expect(staging.tests).toHaveLength(3);
+  expect(dev).toMatchObject({ selected: 4, tests: { length: 5 } });
+  expect(staging).toMatchObject({ selected: 3, tests: { length: 4 } });
   const search = (run: typeof dev) =>
     run.tests.find(({ name }) => name === "ค้นหาสินค้า")?.baseUrl;
   expect(search(dev)).toBe("https://dev.shop.example.com");

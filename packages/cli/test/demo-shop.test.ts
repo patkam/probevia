@@ -57,7 +57,7 @@ it("runs the search example in a real browser", async () => {
   expect(await runDemo(), output.join("\n")).toBe(0);
   expect(output.filter((line) => line.startsWith("  ✓ "))).toHaveLength(7);
   expect(
-    await readdir(join(cwd, "probevia-results/screenshots/search")),
+    await readdir(join(cwd, "probevia-results/screenshots/search/chromium")),
   ).toEqual(["01-หลังค้นหา.png"]);
 }, 30_000);
 

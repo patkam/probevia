@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import {
   describeStep,
   displayPath,
+  type PreparedTest,
   type RunEvents,
   type StepStatus,
 } from "@probevia/core";
@@ -17,9 +18,20 @@ function formatTime(ms: number): string {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
-export function createTerminalReporter({ cwd, out }: CliContext): RunEvents {
+type Titled = Pick<PreparedTest, "name" | "browser">;
+
+export function testTitles(tests: readonly Titled[]) {
+  const several = new Set(tests.map(({ browser }) => browser)).size > 1;
+  return ({ name, browser }: Titled) =>
+    several ? `${name} (${browser})` : name;
+}
+
+export function createTerminalReporter(
+  { cwd, out }: CliContext,
+  titleOf: (test: Titled) => string,
+): RunEvents {
   const events: RunEvents = new EventEmitter();
-  events.on("testStart", (test) => out(`\n${test.name}`));
+  events.on("testStart", (test) => out(`\n${titleOf(test)}`));
   events.on("stepEnd", (result, test) => {
     const { status, step, position, error, usedFallback } = result;
     const time = status === "skipped" ? "ข้าม" : formatTime(result.durationMs);
@@ -32,16 +44,19 @@ export function createTerminalReporter({ cwd, out }: CliContext): RunEvents {
       );
     }
   });
-  events.on("testEnd", ({ steps, error, status, name, durationMs }) => {
+  events.on("testEnd", (result) => {
+    const { steps, error, status, durationMs } = result;
     const reported = steps.some((step) => step.error !== undefined);
     if (error && !reported) out(`  ${error}`);
-    out(`${marks[status]} ${name} (${formatTime(durationMs)})`);
+    out(`${marks[status]} ${titleOf(result)} (${formatTime(durationMs)})`);
   });
   events.on("runEnd", ({ tests }) => {
     const passed = tests.filter(({ status }) => status === "passed").length;
+    const files = new Set(tests.map(({ file }) => file)).size;
+    const unit = tests.length > files ? "รอบ" : "test";
     const total = tests.reduce((sum, { durationMs }) => sum + durationMs, 0);
     out(
-      `\nผ่าน ${passed} พัง ${tests.length - passed} จาก ${tests.length} test ใช้เวลา ${formatTime(total)}`,
+      `\nผ่าน ${passed} พัง ${tests.length - passed} จาก ${tests.length} ${unit} ใช้เวลา ${formatTime(total)}`,
     );
   });
   return events;

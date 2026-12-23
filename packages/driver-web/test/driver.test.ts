@@ -113,7 +113,9 @@ describe("actions", () => {
     await step({
       screenshot: { name: "หัว", area: "element", element: { css: "h1" } },
     });
-    const files = await readdir(join(root, "results/screenshots/form"));
+    const files = await readdir(
+      join(root, "results/screenshots/form/chromium"),
+    );
     expect(files).toEqual(["01-a-b- c.png", "02-เต็มหน้า.png", "03-หัว.png"]);
   });
 });

@@ -139,11 +139,12 @@ export class StepRunner {
   ): Promise<void> {
     const options =
       typeof screenshot === "string" ? { name: screenshot } : screenshot;
-    const { config, testFile } = this.#options;
+    const { config, testFile, browser } = this.#options;
     const folder = join(
       config.settings.resultsDir,
       "screenshots",
       safeFileName(basename(testFile, ".probe.yaml")),
+      browser,
     );
     await mkdir(folder, { recursive: true });
     this.#screenshots += 1;

@@ -45,6 +45,8 @@ settings:
 
 ลำดับความสำคัญ: flag ของ CLI, `settings` ของ environment, `settings` ของ project แล้วจึงค่าเริ่มต้น
 
+`browsers` ใน test file ใช้แทน `browser` ของ settings เฉพาะ test นั้น แต่ `--browser` ทับทั้งสองอย่าง
+
 `retries`, `capture` และ `network` อ่านและตรวจค่าแล้ว แต่ยังไม่มีผลตอน run
 
 ## ค่าลับ
