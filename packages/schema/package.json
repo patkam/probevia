@@ -11,7 +11,8 @@
       "default": "./dist/index.js"
     },
     "./probe.schema.json": "./dist/probe.schema.json",
-    "./config.schema.json": "./dist/config.schema.json"
+    "./config.schema.json": "./dist/config.schema.json",
+    "./results.schema.json": "./dist/results.schema.json"
   },
   "files": [
     "dist"

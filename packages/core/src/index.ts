@@ -7,6 +7,7 @@ export * from "./driver.js";
 export * from "./duration.js";
 export * from "./prepare.js";
 export * from "./run.js";
+export { safeFileName } from "./run-folder.js";
 export * from "./secrets.js";
 export * from "./test-loader.js";
 export type { EnvironmentVariables } from "./variables.js";

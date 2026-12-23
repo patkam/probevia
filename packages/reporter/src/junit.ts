@@ -1,0 +1,76 @@
+import type { Results, TestReport } from "@probevia/schema";
+import { create } from "xmlbuilder2";
+
+const seconds = (ms: number) => (ms / 1000).toFixed(3);
+
+function groupByFile(tests: readonly TestReport[]): Map<string, TestReport[]> {
+  const groups = new Map<string, TestReport[]>();
+  for (const test of tests) {
+    groups.set(test.file, [...(groups.get(test.file) ?? []), test]);
+  }
+  return groups;
+}
+
+function countsOf(tests: readonly TestReport[]) {
+  const total = tests.reduce((sum, { durationMs }) => sum + durationMs, 0);
+  return {
+    tests: tests.length,
+    failures: tests.filter(({ status }) => status === "failed").length,
+    errors: 0,
+    time: seconds(total),
+  };
+}
+
+function describeFailure({ file, steps, error }: TestReport): string {
+  const index = steps.findIndex(({ status }) => status === "failed");
+  const step = steps[index];
+  if (!step) return error ?? "";
+  return [
+    `step ${index + 1}: ${step.description}`,
+    step.error,
+    `${file}:${step.line}:${step.column}`,
+  ].join("\n");
+}
+
+function attachmentsOf(test: TestReport, runPath: string): string[] {
+  return test.steps
+    .flatMap(({ screenshots }) => screenshots)
+    .map(({ path }) => `[[ATTACHMENT|${runPath}/${path}]]`);
+}
+
+export function toJunitXml(results: Results, runPath: string): string {
+  const document = create({
+    version: "1.0",
+    encoding: "UTF-8",
+    invalidCharReplacement: "",
+  });
+  const root = document.ele("testsuites", {
+    name: results.project ?? "probevia",
+    ...countsOf(results.tests),
+  });
+  for (const [file, tests] of groupByFile(results.tests)) {
+    const suite = root.ele("testsuite", {
+      name: file,
+      ...countsOf(tests),
+      skipped: 0,
+      timestamp: tests[0]?.startedAt.slice(0, 19),
+    });
+    for (const test of tests) {
+      const testcase = suite.ele("testcase", {
+        name: `${test.name} [${test.browser}]`,
+        classname: file,
+        time: seconds(test.durationMs),
+      });
+      if (test.status === "failed") {
+        testcase
+          .ele("failure", { type: "failure", message: test.error ?? "" })
+          .txt(describeFailure(test));
+      }
+      const attachments = attachmentsOf(test, runPath);
+      if (attachments.length > 0) {
+        testcase.ele("system-out").txt(attachments.join("\n"));
+      }
+    }
+  }
+  return `${document.end({ prettyPrint: true })}\n`;
+}

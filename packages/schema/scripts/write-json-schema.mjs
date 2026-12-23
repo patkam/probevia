@@ -1,5 +1,9 @@
 import { writeFile } from "node:fs/promises";
-import { configJsonSchema, testFileJsonSchema } from "../dist/index.js";
+import {
+  configJsonSchema,
+  resultsJsonSchema,
+  testFileJsonSchema,
+} from "../dist/index.js";
 
 const write = (file, schema) =>
   writeFile(
@@ -9,3 +13,4 @@ const write = (file, schema) =>
 
 await write("probe.schema.json", testFileJsonSchema());
 await write("config.schema.json", configJsonSchema());
+await write("results.schema.json", resultsJsonSchema());

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { nonEmptyString } from "./common.js";
+import { browserSchema, nonEmptyString } from "./common.js";
 import { stepSchema } from "./steps.js";
 
 export const variablesSchema = z.record(
@@ -18,6 +18,13 @@ export const testFileShape = {
     .min(1)
     .optional()
     .describe("run เฉพาะเมื่อเลือก environment เหล่านี้"),
+  browsers: z
+    .array(browserSchema)
+    .min(1)
+    .refine((names) => new Set(names).size === names.length, "มี browser ซ้ำกัน")
+    .meta({ uniqueItems: true })
+    .optional()
+    .describe("run test นี้ครั้งละหนึ่ง browser ตามรายการ"),
   variables: variablesSchema.optional().describe("ค่าที่เรียกใน step ด้วย ${ชื่อ}"),
 };
 

@@ -6,7 +6,7 @@ Probevia ทดสอบเว็บแบบอัตโนมัติ มี�
 - **CLI สำหรับนักพัฒนา:** `probevia run` กับไฟล์ YAML
 - **MCP server สำหรับ AI:** ให้ AI สั่งเว็บและร่าง test ให้คนตรวจ
 
-> สถานะ: กำลังสร้างเวอร์ชันแรก ตอนนี้ `probevia run` เปิด browser และบอกผลทีละ step ใน terminal ได้ ยังไม่มี report HTML, video และหน้าจอแอป
+> สถานะ: กำลังสร้างเวอร์ชันแรก ตอนนี้ `probevia run` เปิด browser บอกผลทีละ step และเขียน report HTML กับ JUnit XML ได้ ยังไม่มี video และหน้าจอแอป
 
 ## เริ่มพัฒนา
 
@@ -37,6 +37,7 @@ pnpm probevia run my-shop/tests --config my-shop/probevia.config.yaml
 
 - [รูปแบบ test file](docs/test-file.md)
 - [รูปแบบ config ของ project](docs/config.md)
+- [ผลการ run, report และ CI](docs/report.md)
 - [ร้านตัวอย่างที่ run ได้จริง](examples/demo-shop)
 - [ตัวอย่างรูปแบบไฟล์ครบทุก step](examples/shop)
 - [การตัดสินใจด้านโครงสร้าง](docs/adr)

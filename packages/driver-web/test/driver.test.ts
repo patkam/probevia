@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -17,6 +17,12 @@ let root: string;
 let options: SessionOptions;
 let session: DriverSession;
 let fallbacks: string[];
+let attached: { name: string; png: Uint8Array }[] = [];
+
+function sizeOf(png: Uint8Array) {
+  const header = new DataView(png.buffer, png.byteOffset);
+  return { width: header.getUint32(16), height: header.getUint32(20) };
+}
 
 beforeAll(async () => {
   const html = await readFile(join(import.meta.dirname, "page.html"));
@@ -54,6 +60,9 @@ async function step(value: Step, timeoutMs = 2000): Promise<void> {
     timeoutMs,
     signal: AbortSignal.timeout(timeoutMs),
     usedFallback: (locator) => fallbacks.push(locator),
+    attachScreenshot: async (name, png) => {
+      attached.push({ name, png });
+    },
   });
 }
 
@@ -68,6 +77,7 @@ async function problem(value: Step, timeoutMs = 200): Promise<string> {
 
 beforeEach(async () => {
   fallbacks = [];
+  attached = [];
   await step({ goto: "/form?q=ก" });
 });
 
@@ -107,14 +117,27 @@ describe("actions", () => {
     await step({ wait: { for: { css: "#hidden" }, state: "hidden" } });
   });
 
-  it("saves screenshots with safe file names", async () => {
+  it("attaches screenshots of the window, the whole page and an element", async () => {
     await step({ screenshot: "a/b: c" });
     await step({ screenshot: { name: "เต็มหน้า", area: "fullPage" } });
     await step({
       screenshot: { name: "หัว", area: "element", element: { css: "h1" } },
     });
-    const files = await readdir(join(root, "results/screenshots/form"));
-    expect(files).toEqual(["01-a-b- c.png", "02-เต็มหน้า.png", "03-หัว.png"]);
+    expect(attached.map(({ name }) => name)).toEqual([
+      "a/b: c",
+      "เต็มหน้า",
+      "หัว",
+    ]);
+    const [visible, full, heading] = attached.map(({ png }) => sizeOf(png));
+    expect(full?.height).toBeGreaterThan(visible?.height ?? 0);
+    expect(heading?.height).toBeLessThan(visible?.height ?? 0);
+  });
+
+  it("takes a screenshot of the page without a step", async () => {
+    const options = { timeoutMs: 2000 };
+    const now = await session.screenshot({ ...options, settleMs: 0 });
+    const settled = await session.screenshot({ ...options, settleMs: 500 });
+    expect(sizeOf(now)).toEqual(sizeOf(settled));
   });
 });
 
@@ -228,6 +251,7 @@ it("starts every test with empty storage, and explains a dead site", async () =>
       timeoutMs: 2000,
       signal: AbortSignal.timeout(2000),
       usedFallback: () => {},
+      attachScreenshot: async () => {},
     });
   try {
     await inOther({ goto: "/form" });

@@ -22,6 +22,11 @@ export const settingsSchema = z.strictObject({
     .optional(),
   network: z.boolean().optional().describe("บันทึก network ของการ run"),
   resultsDir: nonEmptyString.optional(),
+  keepRuns: z
+    .int()
+    .min(1)
+    .optional()
+    .describe("จำนวนการ run ล่าสุดที่เก็บไว้ ที่เก่ากว่านั้นถูกลบ"),
 });
 
 const targetsSchema = z.record(

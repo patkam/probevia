@@ -1,0 +1,83 @@
+import i18next from "i18next";
+import { initReactI18next } from "react-i18next";
+
+const th = {
+  heading: "ผลการ run",
+  language: "ภาษา",
+  environment: "environment {{name}}",
+  took: "ใช้เวลา {{time}}",
+  allPassed: "ผ่านทั้งหมด {{count}} test",
+  someFailed: "พัง {{failed}} จาก {{total}} test",
+  tests: "รายการ test",
+  filter: "กรองตามผล",
+  all: "ทั้งหมด ({{count}})",
+  onlyFailed: "พัง ({{count}})",
+  passed: "ผ่าน",
+  failed: "พัง",
+  skipped: "ข้าม",
+  passedTest: "ผ่านทุก step",
+  failedAt: "พังที่ step {{step}} จาก {{total}}",
+  failedOutside: "พังนอก step",
+  steps: "Step",
+  usedFallback: "ใช้ locator สำรอง {{locator}}",
+  line: "ไฟล์",
+  notRun: "ไม่ได้ run step นี้ เพราะมี step ก่อนหน้าพัง",
+  noScreenshot: {
+    off: "ไม่มีภาพของ step นี้ เพราะตั้ง capture.screenshots เป็น off",
+    "on-failure":
+      "ไม่มีภาพของ step นี้ เพราะตั้งให้ถ่ายเฉพาะตอนพัง ถ้าอยากได้ทุก step ให้ตั้ง capture.screenshots เป็น every-step",
+    "every-step": "ไม่มีภาพของ step นี้",
+  },
+  screenshotFailed: "ถ่ายภาพไม่ได้: {{reason}}",
+  screenshotMissing:
+    "ไม่พบไฟล์ {{path}} ให้ย้ายหรือส่ง report ไปทั้งโฟลเดอร์ เพราะภาพอยู่ในโฟลเดอร์ assets",
+  automaticFailed: "ภาพตอนพัง",
+  automaticAfter: "ภาพหลังจบ step",
+  noSteps: "ไม่มี step ที่ได้ run",
+};
+
+const en: typeof th = {
+  heading: "Run results",
+  language: "Language",
+  environment: "environment {{name}}",
+  took: "took {{time}}",
+  allPassed: "All tests passed ({{count}})",
+  someFailed: "{{failed}} of {{total}} tests failed",
+  tests: "Tests",
+  filter: "Filter by result",
+  all: "All ({{count}})",
+  onlyFailed: "Failed ({{count}})",
+  passed: "Passed",
+  failed: "Failed",
+  skipped: "Skipped",
+  passedTest: "Every step passed",
+  failedAt: "Failed at step {{step}} of {{total}}",
+  failedOutside: "Failed outside a step",
+  steps: "Steps",
+  usedFallback: "Used the fallback locator {{locator}}",
+  line: "File",
+  notRun: "This step did not run because an earlier step failed",
+  noScreenshot: {
+    off: "No screenshot of this step, because capture.screenshots is off",
+    "on-failure":
+      "No screenshot of this step, because they are taken only on failure. Set capture.screenshots to every-step to get one for each step",
+    "every-step": "No screenshot of this step",
+  },
+  screenshotFailed: "Could not take a screenshot: {{reason}}",
+  screenshotMissing:
+    "{{path}} was not found. Move or send the whole run folder, because screenshots are in its assets folder",
+  automaticFailed: "Screenshot at the failure",
+  automaticAfter: "Screenshot after the step",
+  noSteps: "No step ran",
+};
+
+export const languages = { th: "ไทย", en: "English" } as const;
+
+i18next.use(initReactI18next).init({
+  lng: "th",
+  fallbackLng: "th",
+  resources: { th: { translation: th }, en: { translation: en } },
+  interpolation: { escapeValue: false },
+});
+
+export default i18next;

@@ -7,7 +7,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { webDriver } from "@probevia/driver-web";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
@@ -53,12 +53,15 @@ const runDemo = (...args: string[]) =>
     driver: webDriver,
   });
 
+async function screenshotsOf(test: string) {
+  const report = output.at(-1)?.replace("report: ", "") ?? "";
+  return readdir(join(cwd, dirname(report), `assets/01-${test}-chromium`));
+}
+
 it("runs the search example in a real browser", async () => {
   expect(await runDemo(), output.join("\n")).toBe(0);
   expect(output.filter((line) => line.startsWith("  ✓ "))).toHaveLength(7);
-  expect(
-    await readdir(join(cwd, "probevia-results/screenshots/search")),
-  ).toEqual(["01-หลังค้นหา.png"]);
+  expect(await screenshotsOf("search")).toEqual(["07-หลังค้นหา.png"]);
 }, 30_000);
 
 it("points at the broken step and skips the rest", async () => {
@@ -68,4 +71,5 @@ it("points at the broken step and skips the rest", async () => {
     'คาดว่ามีคำว่า "สายชาร์จ" แต่เจอ "หูฟังไร้สาย รุ่น A1" (รอ 2000 ms)\n      failing/search.probe.yaml:15:5',
   );
   expect(output.filter((line) => line.endsWith("(ข้าม)"))).toHaveLength(2);
+  expect(await screenshotsOf("search")).toEqual(["05-failed.png"]);
 }, 30_000);

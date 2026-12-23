@@ -1,6 +1,7 @@
 name: ค้นหาสินค้า
 tags: [smoke, search]
 target: shop-web
+browsers: [chromium, firefox]
 steps:
   - goto: /
   - type:

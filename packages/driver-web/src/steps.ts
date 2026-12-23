@@ -1,5 +1,5 @@
-import { access, mkdir } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { access } from "node:fs/promises";
+import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   parseDuration,
@@ -23,13 +23,9 @@ type Act = (element: PageLocator, timeout: number) => Promise<unknown>;
 const listOf = (value: string | string[]) =>
   Array.isArray(value) ? value : [value];
 
-const safeFileName = (name: string) =>
-  name.replace(/[<>:"/\\|?*\p{Cc}]/gu, "-").replace(/[. ]+$/, "") || "-";
-
 export class StepRunner {
   readonly #page: Page;
   readonly #options: SessionOptions;
-  #screenshots = 0;
 
   constructor(page: Page, options: SessionOptions) {
     this.#page = page;
@@ -77,7 +73,9 @@ export class StepRunner {
       const { for: locator, state = "visible" } = step.wait;
       return expectVisibility(targetOf(page, locator), state, clock);
     }
-    if ("screenshot" in step) return this.#screenshot(step.screenshot, clock);
+    if ("screenshot" in step) {
+      return this.#screenshot(step.screenshot, clock, context.attachScreenshot);
+    }
     throw new Error(`step "${stepNameOf(step)}" ยัง run ไม่ได้ในเวอร์ชันนี้`);
   }
 
@@ -136,28 +134,19 @@ export class StepRunner {
   async #screenshot(
     screenshot: StepActions["screenshot"],
     clock: StepClock,
+    attach: StepContext["attachScreenshot"],
   ): Promise<void> {
     const options =
       typeof screenshot === "string" ? { name: screenshot } : screenshot;
-    const { config, testFile } = this.#options;
-    const folder = join(
-      config.settings.resultsDir,
-      "screenshots",
-      safeFileName(basename(testFile, ".probe.yaml")),
-    );
-    await mkdir(folder, { recursive: true });
-    this.#screenshots += 1;
-    const order = String(this.#screenshots).padStart(2, "0");
-    const path = join(folder, `${order}-${safeFileName(options.name)}.png`);
     if ("element" in options) {
-      return this.#act(options.element, clock, (element, timeout) =>
-        element.screenshot({ path, timeout }),
+      return this.#act(options.element, clock, async (element, timeout) =>
+        attach(options.name, await element.screenshot({ timeout })),
       );
     }
-    await this.#page.screenshot({
-      path,
+    const png = await this.#page.screenshot({
       fullPage: options.area === "fullPage",
       timeout: clock.remainingMs,
     });
+    await attach(options.name, png);
   }
 }

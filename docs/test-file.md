@@ -7,6 +7,7 @@ name: ค้นหาสินค้า
 tags: [smoke]
 target: shop-web
 env: [dev, staging]
+browsers: [chromium, firefox]
 variables:
   keyword: หูฟัง
 steps:
@@ -17,14 +18,21 @@ steps:
   - expect: { text: "ผลการค้นหา" }
 ```
 
-| field       | ความหมาย                                                |
-| ----------- | ------------------------------------------------------- |
-| `name`      | ชื่อ test ต้องมี                                            |
-| `steps`     | รายการ step ต้องมีอย่างน้อยหนึ่งข้อ                            |
-| `tags`      | ใช้เลือกด้วย `--tag`                                       |
-| `target`    | ชื่อเว็บใน `probevia.config.yaml` ไม่ใส่ได้ถ้า config มีเว็บเดียว |
-| `env`       | run เฉพาะเมื่อเลือก environment ในรายการนี้                  |
-| `variables` | ค่าที่ใช้ในไฟล์นี้ ทับค่าชื่อเดียวกันของ environment                 |
+| field       | ความหมาย                                                       |
+| ----------- | -------------------------------------------------------------- |
+| `name`      | ชื่อ test ต้องมี                                                   |
+| `steps`     | รายการ step ต้องมีอย่างน้อยหนึ่งข้อ                                   |
+| `tags`      | ใช้เลือกด้วย `--tag`                                              |
+| `target`    | ชื่อเว็บใน `probevia.config.yaml` ไม่ใส่ได้ถ้า config มีเว็บเดียว        |
+| `env`       | run เฉพาะเมื่อเลือก environment ในรายการนี้                         |
+| `browsers`  | run ครั้งละหนึ่ง browser ตามรายการ ไม่ใส่จะใช้ `browser` ของ settings |
+| `variables` | ค่าที่ใช้ในไฟล์นี้ ทับค่าชื่อเดียวกันของ environment                        |
+
+## browsers
+
+ใช้ `chromium`, `firefox` และ `webkit` ได้ ห้ามซ้ำกัน test หนึ่งตัวที่ใส่สอง browser จะ run สองรอบและมีผลแยกกัน ทุก browser ในรายการต้องลงไว้ก่อนด้วย `probevia install-browsers`
+
+flag `--browser` ทับรายการนี้ทุก test เช่น `probevia run --browser chromium` จะ run ทุก test ใน chromium รอบเดียว
 
 ## variable
 
