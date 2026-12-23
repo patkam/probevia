@@ -42,5 +42,6 @@
     "password": "Probevia ไม่เก็บรหัสผ่าน ใส่ QA_PASSWORD ในไฟล์ .env ก่อนรัน"
   },
   "replayStopped": "เล่น step เดิมได้ไม่ครบ หยุดที่ step นี้",
-  "replayStoppedHelp": "ทำต่อเองใน browser จนถึงจุดที่ต้องการอัดต่อ"
+  "replayStoppedHelp": "ทำต่อเองใน browser จนถึงจุดที่ต้องการอัดต่อ",
+  "appendTitle": "อัดต่อใน {{name}}"
 }

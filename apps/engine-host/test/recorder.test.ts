@@ -133,6 +133,34 @@ it("tells which earlier step it could not play", async () => {
   await client.call("record.close", {});
 });
 
+it("goes on from a test in the project with its site and variables", async () => {
+  const executed: Step[] = [];
+  const { driver, watched } = watching(async (step) => {
+    executed.push(step);
+  });
+  const { client, events } = await engine({ driver });
+  const file = "tests/find.probe.yaml";
+  const path = await shop({
+    [file]:
+      "name: a\ntarget: web\nvariables: { word: หมวก }\nsteps:\n  - goto: /\n",
+  });
+  await client.call("record.start", {
+    path,
+    file,
+    replay: [{ goto: "/find?q=${word}" }],
+    record: true,
+    labels,
+  });
+  expect(watched[0]?.baseUrl).toBe("https://shop.example.com");
+  expect(executed).toEqual([{ goto: "/find?q=หมวก" }]);
+  expect(lastRecording(events)?.steps).toEqual([]);
+  watched[0]?.events.action({ type: "press", key: "Escape" });
+  expect(await client.call("record.close", {})).toEqual({
+    steps: [{ press: "Escape" }],
+  });
+  expect(await client.call("record.close", {})).toEqual({ steps: [] });
+});
+
 it("can start again after a start that failed", async () => {
   const { driver } = watching();
   const { client, events } = await engine({ driver });

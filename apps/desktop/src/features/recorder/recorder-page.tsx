@@ -1,9 +1,10 @@
 import type { Recording } from "@probevia/protocol";
-import { elementKinds } from "@probevia/schema";
+import type { Step } from "@probevia/schema";
 import { Camera, Circle, ListChecks, Pause, Play, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppState } from "../../app/app-state.js";
+import { useDraft } from "../../app/drafts.js";
 import {
   useCall,
   useProjectQuery,
@@ -21,7 +22,7 @@ import { FieldProblem, Input } from "../../components/ui/input.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { InspectorPanel, PointingPanel } from "../inspector/inspector-panel.js";
 import { chosenEnvironment, EnvironmentSelect } from "../runs/environment.js";
-import { useWithBrowser } from "../runs/start-run.js";
+import { useOpenBrowser } from "./open-browser.js";
 import { RecordedSteps } from "./recorded-steps.js";
 import { RecordingNotices } from "./recording-notices.js";
 
@@ -32,12 +33,9 @@ function readUrl(text: string): string | undefined {
 
 function StartForm({ path }: { path: string }) {
   const { t } = useTranslation("recorder");
-  const { t: named } = useTranslation("inspector");
   const language = useLanguage();
   const { saved } = useAppState();
-  const attempt = useAttempt();
-  const withBrowser = useWithBrowser();
-  const { start } = useRecording();
+  const openBrowser = useOpenBrowser(path);
   const { data: project } = useProjectQuery("project.summary", { path });
   const { data: settings } = useProjectQuery("project.settings", { path });
   const [url, setUrl] = useState<string>();
@@ -65,20 +63,10 @@ function StartForm({ path }: { path: string }) {
 
   const begin = async () => {
     setStarting(true);
-    await attempt(() =>
-      withBrowser(settings?.browser ?? "chromium", () =>
-        start(name.trim() || defaultName(), {
-          path,
-          record: true,
-          labels: Object.fromEntries(
-            elementKinds.map((kind) => [kind, named(`kind.${kind}`)]),
-          ) as Record<(typeof elementKinds)[number], string>,
-          ...(environment === undefined ? {} : { environment }),
-          ...(isProjectUrl && target
-            ? { target: target.name }
-            : { url: wantedUrl }),
-        }),
-      ),
+    await openBrowser(
+      name.trim() || defaultName(),
+      isProjectUrl && target ? { target: target.name } : { url: wantedUrl },
+      { for: "newTest" },
     );
     setStarting(false);
   };
@@ -165,14 +153,17 @@ function RecordedTime({
 function RecordingBar({
   recording,
   receivedAt,
+  onKeep,
   onDiscard,
 }: {
   recording: Recording;
   receivedAt: number;
+  onKeep?: ((steps: readonly Step[]) => void) | undefined;
   onDiscard(): void;
 }) {
   const { t } = useTranslation("recorder");
   const { current, forget } = useRecording();
+  const { name, purpose } = current;
   const call = useCall();
   const attempt = useAttempt();
   const refresh = useRefreshProject();
@@ -191,9 +182,15 @@ function RecordingBar({
   const stop = async () => {
     setSaving(true);
     await attempt(async () => {
-      const { file } = await call("record.save", { name: current.name });
-      await refresh(path);
-      go({ name: "test", file });
+      if (purpose.for === "newTest") {
+        const { file } = await call("record.save", { name });
+        await refresh(path);
+        go({ name: "test", file });
+      } else {
+        const kept = await call("record.close", {});
+        onKeep?.(kept.steps);
+        go({ name: "test", file: purpose.file });
+      }
       forget();
     });
     setSaving(false);
@@ -245,7 +242,12 @@ function RecordingBar({
       <Button
         size="small"
         look="primary"
-        disabled={saving || steps.length === 0 || status === "opening"}
+        disabled={
+          saving ||
+          steps.length === 0 ||
+          status === "opening" ||
+          (purpose.for !== "newTest" && !onKeep)
+        }
         onClick={() => void stop()}
       >
         {t("stop")}
@@ -284,9 +286,11 @@ function DiscardDialog({ count, onClose }: { count: number; onClose(): void }) {
 function ActiveRecording({
   current,
   recording,
+  onKeep,
 }: {
   current: CurrentRecording;
   recording: Recording;
+  onKeep?: ((steps: readonly Step[]) => void) | undefined;
 }) {
   const { closePick } = useRecording();
   const call = useCall();
@@ -299,6 +303,7 @@ function ActiveRecording({
       <RecordingBar
         recording={recording}
         receivedAt={receivedAt}
+        onKeep={onKeep}
         onDiscard={() => setDiscarding(true)}
       />
       <RecordingNotices recording={recording} />
@@ -343,24 +348,55 @@ function ActiveRecording({
   );
 }
 
+function AppendedRecording({
+  path,
+  file,
+  ...props
+}: {
+  path: string;
+  file: string;
+  current: CurrentRecording;
+  recording: Recording;
+}) {
+  const editor = useDraft(path, file);
+  return (
+    <ActiveRecording
+      {...props}
+      onKeep={editor.state === "ready" ? editor.appendSteps : undefined}
+    />
+  );
+}
+
 export function RecorderPage({ path }: { path: string }) {
   const { t } = useTranslation(["recorder", "layout"]);
   const { current } = useRecording();
-  const { recording } = current;
-  const isActive = recording?.path === path;
+  const { name, purpose, recording } = current;
+  const isActive = recording?.path === path && purpose.for !== "point";
+  const isAppending = purpose.for === "append";
   return (
     <>
       <PageHeader
         title={
-          isActive ? t("activeTitle", { name: current.name }) : t("idleTitle")
+          isActive
+            ? t(isAppending ? "appendTitle" : "activeTitle", { name })
+            : t("idleTitle")
         }
         above={t("layout:recorder")}
       >
         {!isActive && <EnvironmentSelect path={path} />}
       </PageHeader>
-      {isActive ? (
+      {isActive && isAppending && (
+        <AppendedRecording
+          path={path}
+          file={purpose.file}
+          current={current}
+          recording={recording}
+        />
+      )}
+      {isActive && !isAppending && (
         <ActiveRecording current={current} recording={recording} />
-      ) : (
+      )}
+      {!isActive && (
         <>
           <StartForm path={path} />
           <RecordedSteps path={path} steps={[]} />

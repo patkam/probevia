@@ -365,7 +365,7 @@ export function InspectorPanel({
   element: PickedElement;
   onAdd(step: Step): void;
   onClose(): void;
-  children?: ReactNode;
+  children?: (locator: Locator) => ReactNode;
 }) {
   const { t } = useTranslation("inspector");
   const titleOf = useElementTitle();
@@ -392,7 +392,7 @@ export function InspectorPanel({
       <Properties element={element} />
       <LocatorSection locator={locator} onChange={setLocator} />
       <AddSteps element={element} locator={locator} onAdd={onAdd} />
-      {children}
+      {children?.(locator)}
     </Card>
   );
 }
