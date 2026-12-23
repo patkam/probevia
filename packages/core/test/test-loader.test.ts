@@ -106,13 +106,30 @@ it.each([
     14,
     '"timeout" ต้องเป็นแบบ 500ms, 5s หรือ 1m',
   ],
+  ["numeric wait", steps("  - wait: 2"), 3, 11, "ต้องมีหน่วย เช่น 2s"],
   [
-    "numeric wait",
-    steps("  - wait: 5"),
-    3,
-    11,
-    'ต้องเป็นข้อความ ใส่เครื่องหมายคำพูดครอบ เช่น "5"',
+    "numeric timeout",
+    steps("  - goto: /\n    timeout: 5"),
+    4,
+    14,
+    "ต้องมีหน่วย เช่น 5s",
   ],
+  [
+    "desktop step",
+    steps("  - launch: notepad.exe"),
+    3,
+    5,
+    '"launch" ใช้กับแอป desktop',
+  ],
+  [
+    "desktop locator",
+    steps("  - click: { axRole: AXButton }"),
+    3,
+    14,
+    '"axRole" ใช้กับแอป desktop',
+  ],
+  ["Ctrl key", steps("  - press: Ctrl+A"), 3, 12, "ControlOrMeta"],
+  ["Cmd key", steps("  - press: { key: Shift+Cmd+A }"), 3, 19, "ControlOrMeta"],
   ["list where a value belongs", steps("  - wait: [5]"), 3, 11, "ค่านี้ใช้ไม่ได้"],
   ["empty value", steps("  - goto:"), 3, 10, '"goto" ต้องเป็นข้อความ'],
   [
@@ -169,3 +186,11 @@ it("explains YAML that does not parse", async () => {
   expect(hinted).toMatchObject({ line: 4 });
   expect(hinted?.message).toContain('เช่น "${name}"');
 });
+
+it.each(["Enter", "Control+A", "ControlOrMeta+Shift+A", "+"])(
+  "accepts the key %s",
+  (key) => {
+    const { test } = parseTest("a", steps(`  - press: "${key}"`));
+    expect(test.steps).toEqual([{ press: key }]);
+  },
+);

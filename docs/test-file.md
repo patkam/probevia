@@ -69,6 +69,8 @@ steps:
 | `file`       | `file: { path: report.csv, expect: { exists: true, sizeMin: 1, contains: "order_id" } }`           |
 | `use`        | `use: login` พร้อม `with: { email: "${env.QA_EMAIL}" }` ในระดับเดียวกับ `use`                          |
 
+ชื่อปุ่มของ `press` ใช้ตาม Playwright เช่น `Control+A` หรือ `ControlOrMeta+A` ที่ใช้ Ctrl บน Windows และ Cmd บน macOS
+
 `area` ของ `screenshot` คือ `page`, `fullPage` หรือ `element`
 
 ### expect

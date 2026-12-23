@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import {
   configJsonSchema,
   configSchema,
+  durationSchema,
   stepNameOf,
   stepNames,
   type TestFile,
@@ -72,4 +73,14 @@ describe("invalid files", () => {
 it("gives each JSON Schema a versioned id", () => {
   expect(testFileJsonSchema().$id).toBe("urn:probevia:schema:probe:v1");
   expect(configJsonSchema().$id).toBe("urn:probevia:schema:config:v1");
+});
+
+it.each([
+  [5, "ต้องมีหน่วย เช่น 5s หรือ 5ms"],
+  [true, "ต้องเป็นแบบ 500ms, 5s หรือ 1m"],
+  ["5", "ต้องเป็นแบบ 500ms, 5s หรือ 1m"],
+])("explains the duration %s", (value, message) => {
+  expect(durationSchema.safeParse(value).error?.issues[0]?.message).toBe(
+    message,
+  );
 });

@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 export const durationSchema = z
-  .string()
+  .string({
+    error: ({ input }) =>
+      typeof input === "number"
+        ? `ต้องมีหน่วย เช่น ${input}s หรือ ${input}ms`
+        : "ต้องเป็นแบบ 500ms, 5s หรือ 1m",
+  })
   .regex(/^\d+(\.\d+)?(ms|s|m)$/, "ต้องเป็นแบบ 500ms, 5s หรือ 1m")
   .describe("ระยะเวลา เช่น 500ms, 5s หรือ 1m");
 

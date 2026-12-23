@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { desktopOnly, isDesktopOnly } from "./desktop-only.js";
 import type { Diagnostic } from "./diagnostics.js";
 import { closest, didYouMean } from "./suggest.js";
 import type { Path, YamlSource } from "./yaml-source.js";
@@ -51,6 +52,7 @@ function alternatives(branches: Issue[][], input: unknown): string[] {
 }
 
 function invalidType(issue: Issue & { code: "invalid_type" }, input: unknown) {
+  if (!issue.message.startsWith("Invalid input")) return issue.message;
   const expected = typeNames[issue.expected] ?? issue.expected;
   const value = valueAt(input, issue.path);
   const quote =
@@ -102,11 +104,14 @@ function causedByTypo(
     (other) =>
       other.code === "unrecognized_keys" &&
       samePath(other.path, owner) &&
-      other.keys.some((key) => closest(key, knownKeys) !== undefined),
+      other.keys.some(
+        (key) => isDesktopOnly(key) || closest(key, knownKeys) !== undefined,
+      ),
   );
 }
 
 function unknownKey(key: string, knownKeys: readonly string[]): string {
+  if (isDesktopOnly(key)) return desktopOnly(key);
   return knownKeys.includes(key)
     ? `field "${key}" ใช้ตรงนี้ไม่ได้`
     : `field "${key}" ไม่รู้จัก${didYouMean(key, knownKeys)}`;

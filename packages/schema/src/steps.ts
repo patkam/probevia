@@ -80,6 +80,11 @@ const storageSchema = z.union([
   z.strictObject({ type: storageType, clear: z.literal(true) }),
 ]);
 
+const keySchema = nonEmptyString.regex(
+  /^(?!(?:.*\+)?(?:[Cc]trl|CTRL|[Cc]md|CMD|[Cc]ommand|[Oo]ption|[Ww]in)(?:\+|$))/,
+  "ใช้ชื่อปุ่ม Control, Meta, Alt หรือ ControlOrMeta (Ctrl บน Windows และ Cmd บน macOS)",
+);
+
 const oneOrMany = z.union([nonEmptyString, z.array(nonEmptyString).min(1)]);
 
 export const stepActionSchemas = {
@@ -90,8 +95,8 @@ export const stepActionSchemas = {
     .describe("พิมพ์ข้อความลงในช่อง"),
   press: z
     .union([
-      nonEmptyString,
-      z.strictObject({ key: nonEmptyString, into: locatorSchema.optional() }),
+      keySchema,
+      z.strictObject({ key: keySchema, into: locatorSchema.optional() }),
     ])
     .describe("กดปุ่มคีย์บอร์ด เช่น Enter หรือ Control+A"),
   select: z

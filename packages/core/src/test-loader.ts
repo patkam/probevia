@@ -10,6 +10,7 @@ import {
   useWithSchema,
 } from "@probevia/schema";
 import { z } from "zod";
+import { desktopOnly, isDesktopOnly } from "./desktop-only.js";
 import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
 import { didYouMean } from "./suggest.js";
 import { toDiagnostics } from "./validate.js";
@@ -76,7 +77,9 @@ function checkStep(
       [...path, key],
       names.length > 0
         ? `field "${key}" ใช้ใน step "${names[0]}" ไม่ได้${didYouMean(key, allowed)}`
-        : `step "${key}" ไม่รู้จัก${didYouMean(key, stepNames)}`,
+        : isDesktopOnly(key)
+          ? desktopOnly(key)
+          : `step "${key}" ไม่รู้จัก${didYouMean(key, stepNames)}`,
     ),
   );
   if (names.length === 0 && unknown.length === 0) {
