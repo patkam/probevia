@@ -18,7 +18,7 @@ function layout({ language, path, query = "" }, title, content) {
   const data = JSON.stringify({ language, texts: text });
   return `<!doctype html>
 <html lang="${language}">
-<head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head>
+<head><meta charset="utf-8"><title>${escapeHtml(title)}</title><link rel="stylesheet" href="/shop.css"></head>
 <body>
 <header>
   <h1>${text.shop}</h1>

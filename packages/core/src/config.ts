@@ -220,8 +220,8 @@ export async function loadProject(
   const { secrets = new SecretRegistry() } = options;
   const file = configPath
     ? resolve(cwd, configPath)
-    : ((await findConfig(cwd)) ??
-      (path === undefined ? undefined : await findConfig(resolve(cwd, path))));
+    : ((await findConfig(resolve(cwd, path ?? "."))) ??
+      (await findConfig(cwd)));
   if (!file) {
     if (envName !== undefined) {
       throw new ProbeviaError({

@@ -1,0 +1,37 @@
+pipeline {
+  agent {
+    docker {
+      image 'node:26'
+      args '--user root'
+    }
+  }
+  options {
+    timeout(time: 15, unit: 'MINUTES')
+  }
+  environment {
+    PROBEVIA_BROWSERS = 'none'
+    PROBEVIA_HOME = '/opt/probevia'
+  }
+  stages {
+    stage('install') {
+      steps {
+        sh 'curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh'
+        sh '/opt/probevia/bin/probevia install-browsers chromium --with-deps'
+      }
+    }
+    stage('test') {
+      steps {
+        sh '''
+          node examples/demo-shop/server.mjs &
+          /opt/probevia/bin/probevia run examples/demo-shop/tests --junit test-results/junit.xml
+        '''
+      }
+    }
+  }
+  post {
+    always {
+      junit 'test-results/junit.xml'
+      archiveArtifacts 'examples/demo-shop/probevia-results/**'
+    }
+  }
+}
