@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   durationSchema,
   nonEmptyString,
+  type Scalar,
+  scalarSchema,
   variableNameSchema,
 } from "./common.js";
 import { fallbackSchema, locatorSchema, locatorShapes } from "./locator.js";
@@ -145,7 +147,9 @@ export const stepActionSchemas = {
   storage: storageSchema.describe(
     "ตั้งค่า ตรวจค่า หรือลบค่าใน localStorage, sessionStorage และ cookie",
   ),
-  use: nonEmptyString.describe("เรียก reusable steps ด้วยชื่อ"),
+  use: nonEmptyString.describe(
+    "เรียก reusable steps ด้วยชื่อไฟล์ เช่น login คือ flows/login.flow.yaml",
+  ),
   file: z
     .strictObject({
       path: nonEmptyString,
@@ -181,13 +185,13 @@ export const stepTimeoutSchema = durationSchema
   .describe("เวลารอสูงสุดของ step นี้ เช่น 5s");
 
 export const useWithSchema = z
-  .record(z.string(), z.string())
+  .record(z.string(), scalarSchema)
   .optional()
   .describe("ค่าที่ส่งให้ reusable steps");
 
 type StepOptions<Name extends StepName> = {
   timeout?: string;
-} & (Name extends "use" ? { with?: Record<string, string> } : unknown);
+} & (Name extends "use" ? { with?: Record<string, Scalar> } : unknown);
 
 export type StepOf<Name extends StepName> = {
   [Key in Name]: StepActions[Name];

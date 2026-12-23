@@ -1,6 +1,7 @@
 {
   "yaml.schemas": {
     "./packages/schema/dist/probe.schema.json": "*.probe.yaml",
+    "./packages/schema/dist/flow.schema.json": "*.flow.yaml",
     "./packages/schema/dist/config.schema.json": "probevia.config.yaml"
   }
 }

@@ -23,7 +23,7 @@ beforeAll(async () => {
   const server = pathToFileURL(join(example, "server.mjs")).href;
   shop = await (await import(server)).startShop();
   cwd = await mkdtemp(join(tmpdir(), "probevia-demo-"));
-  for (const path of ["tests", "failing"]) {
+  for (const path of ["tests", "failing", "flows"]) {
     await cp(join(example, path), join(cwd, path), { recursive: true });
   }
   const config = await readFile(join(example, "probevia.config.yaml"), "utf8");
@@ -80,3 +80,28 @@ it("points at the broken step and skips the rest", async () => {
   expect(output.filter((line) => line.endsWith("(ข้าม)"))).toHaveLength(2);
   expect(await screenshotsOf("search")).toEqual(["05-failed.png"]);
 }, 30_000);
+
+it("changes three tests by editing the flow they share", async () => {
+  const flowFile = join(cwd, "flows/login.flow.yaml");
+  const original = await readFile(flowFile, "utf8");
+  expect(await runDemo("--tag", "member"), output.join("\n")).toBe(0);
+  expect(output.join("\n")).toContain("ผ่าน 3 พัง 0 จาก 3 test");
+  await writeFile(flowFile, original.replace("บัญชีของฉัน", "หน้าสมาชิก"));
+  output = [];
+  try {
+    expect(await runDemo("--tag", "member", "--timeout", "1s")).toBe(1);
+  } finally {
+    await writeFile(flowFile, original);
+  }
+  const text = output.join("\n");
+  expect(text).toContain("ผ่าน 0 พัง 3 จาก 3 test");
+  for (const [name, line] of [
+    ["account", 7],
+    ["logout", 5],
+    ["member-search", 5],
+  ]) {
+    expect(text).toContain(
+      `flows/login.flow.yaml:10:5\n      เรียกจาก tests/${name}.probe.yaml:${line}:5 (use login)`,
+    );
+  }
+}, 60_000);

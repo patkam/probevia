@@ -1,0 +1,10 @@
+name: ดูบัญชีของตัวเอง
+tags: [member]
+target: shop-web
+variables:
+  buyer: buyer@example.com
+steps:
+  - use: login
+    with: { email: "${buyer}" }
+  - goto: /account
+  - expect: { testId: email, text: "${buyer}" }

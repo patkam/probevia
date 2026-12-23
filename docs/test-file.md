@@ -76,11 +76,11 @@ flag `--browser` ทับรายการนี้ทุก test เช่น
 | `screenshot` | `screenshot: หลังกดส่ง` หรือ `screenshot: { name: "หัวเว็บ", area: element, element: { css: header } }` |
 | `shell`      | `shell: { run: "npm run seed", expectExitCode: 0, saveAs: orderId }`                               |
 | `file`       | `file: { path: report.csv, expect: { exists: true, sizeMin: 1, contains: "order_id" } }`           |
-| `use`        | `use: login` พร้อม `with: { email: "${env.QA_EMAIL}" }` ในระดับเดียวกับ `use`                          |
+| `use`        | `use: login` พร้อม `with: { email: "${env.QA_EMAIL}" }` ดู [reusable steps](reusable-steps.md)       |
 
 ชื่อปุ่มของ `press` ใช้ตาม Playwright เช่น `Control+A` หรือ `ControlOrMeta+A` ที่ใช้ Ctrl บน Windows และ Cmd บน macOS
 
-step `shell`, `file` และ `use` ตรวจรูปแบบได้แล้ว แต่ยัง run ไม่ได้ test จะพังที่ step นั้นพร้อมบอกเหตุผล
+step `shell` และ `file` ตรวจรูปแบบได้แล้ว แต่ยัง run ไม่ได้ test จะพังที่ step นั้นพร้อมบอกเหตุผล
 
 `area` ของ `screenshot` คือ `page`, `fullPage` หรือ `element`
 

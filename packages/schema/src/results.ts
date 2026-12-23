@@ -10,8 +10,24 @@ export const screenshotReportSchema = z.strictObject({
   automatic: z.boolean().describe("false เมื่อมาจาก step screenshot"),
 });
 
+export const stepCallSchema = z.strictObject({
+  flow: nonEmptyString.describe("ชื่อที่ใช้ใน step use"),
+  name: z.string(),
+  file: nonEmptyString.describe("ไฟล์ที่มี step use จากราก project"),
+  line: z.int().min(1),
+  column: z.int().min(1),
+});
+
 export const stepReportSchema = z.strictObject({
   description: z.string(),
+  file: nonEmptyString
+    .optional()
+    .describe("ไฟล์ของ reusable steps ไม่มีเมื่อ step อยู่ใน test file"),
+  calls: z
+    .array(stepCallSchema)
+    .min(1)
+    .optional()
+    .describe("step use ที่พามาถึง step นี้ เริ่มจากใน test file"),
   line: z.int().min(1),
   column: z.int().min(1),
   status: z.enum(["passed", "failed", "skipped"]),
@@ -49,6 +65,7 @@ export const resultsSchema = z.strictObject({
 });
 
 export type ScreenshotReport = z.infer<typeof screenshotReportSchema>;
+export type StepCall = z.infer<typeof stepCallSchema>;
 export type StepReport = z.infer<typeof stepReportSchema>;
 export type TestReport = z.infer<typeof testReportSchema>;
 export type Results = z.infer<typeof resultsSchema>;

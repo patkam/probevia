@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { create } from "xmlbuilder2";
 import { toJunitXml } from "../src/index.js";
-import { failedTest, results, step, test } from "./sample.js";
+import { failedTest, results, step, test, testWithFlows } from "./sample.js";
 
 const xsd = resolve(import.meta.dirname, "fixtures/jenkins-junit-10.xsd");
 const hasXmllint = spawnSync("xmllint", ["--version"]).status === 0;
@@ -59,6 +59,18 @@ it("reports a failure outside a step, without characters XML forbids", () => {
   expect(text).toContain(">[31mno browser[0m</failure>");
   const unexplained = test({ status: "failed", steps: [step("a")] });
   expect(toJunitXml(results([unexplained]), "run")).toContain("<failure");
+});
+
+it("points into the flow that failed, and at each use step", () => {
+  expect(toJunitXml(results([testWithFlows(true)]), "run")).toContain(
+    [
+      "step 2: type a",
+      "ไม่พบช่อง",
+      "flows/fill.flow.yaml:3:5",
+      "เรียกจาก flows/login.flow.yaml:7:5 (use fill)",
+      "เรียกจาก tests/pay.probe.yaml:4:5 (use login)",
+    ].join("\n"),
+  );
 });
 
 it.runIf(hasXmllint)("passes the schema that Jenkins uses", () => {

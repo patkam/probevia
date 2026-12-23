@@ -1,0 +1,8 @@
+name: ออกจากระบบ
+tags: [member]
+target: shop-web
+steps:
+  - use: login
+  - click: { role: button, name: "ออกจากระบบ" }
+  - goto: /account
+  - expect: { role: button, name: "เข้าสู่ระบบ", visible: true }

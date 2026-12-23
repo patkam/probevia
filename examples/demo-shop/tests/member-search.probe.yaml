@@ -1,0 +1,9 @@
+name: ค้นหาแล้วยังอยู่ในระบบ
+tags: [member]
+target: shop-web
+steps:
+  - use: login
+  - goto: "/search?q=${keyword}"
+  - expect: { testId: product-card, count: { min: 1 } }
+  - goto: /account
+  - expect: { testId: email, text: qa@example.com }

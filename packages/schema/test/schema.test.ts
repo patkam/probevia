@@ -6,6 +6,8 @@ import {
   configJsonSchema,
   configSchema,
   durationSchema,
+  flowFileJsonSchema,
+  flowFileSchema,
   resultsJsonSchema,
   resultsSchema,
   stepNameOf,
@@ -23,6 +25,7 @@ const tests = readdirSync(new URL("tests/", shop)).map(
 
 const ajv = new Ajv({ allowUnionTypes: true });
 const validTest = ajv.compile(testFileJsonSchema());
+const validFlow = ajv.compile(flowFileJsonSchema());
 const validConfig = ajv.compile(configJsonSchema());
 
 describe("examples", () => {
@@ -36,6 +39,15 @@ describe("examples", () => {
       (content as TestFile).steps.map(stepNameOf),
     );
     expect(new Set(used)).toEqual(new Set(stepNames));
+  });
+
+  it("include reusable steps that pass zod and JSON Schema", () => {
+    const flow = read("flows/login.flow.yaml");
+    expect(flowFileSchema.safeParse(flow).error).toBeUndefined();
+    expect(validFlow(flow), JSON.stringify(validFlow.errors)).toBe(true);
+    const tagged = { ...flow, tags: ["a"] };
+    expect(flowFileSchema.safeParse(tagged).success).toBe(false);
+    expect(validFlow(tagged)).toBe(false);
   });
 
   it("include a config that passes zod and JSON Schema", () => {
@@ -115,6 +127,7 @@ it.each([
 
 it("gives each JSON Schema a versioned id", () => {
   expect(testFileJsonSchema().$id).toBe("urn:probevia:schema:probe:v1");
+  expect(flowFileJsonSchema().$id).toBe("urn:probevia:schema:flow:v1");
   expect(configJsonSchema().$id).toBe("urn:probevia:schema:config:v1");
 });
 

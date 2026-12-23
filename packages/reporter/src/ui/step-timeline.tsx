@@ -1,16 +1,95 @@
 import type { StepReport } from "@probevia/schema";
+import { ChevronRight } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatTime } from "./format.js";
 import { StatusIcon } from "./status-icon.js";
+import { buildStepTree, type StepGroup, type StepNode } from "./step-tree.js";
 
-interface StepTimelineProps {
-  steps: readonly StepReport[];
+interface Selection {
   selected: number;
   onSelect(index: number): void;
 }
 
-export function StepTimeline({ steps, selected, onSelect }: StepTimelineProps) {
+interface StepTimelineProps extends Selection {
+  steps: readonly StepReport[];
+}
+
+function Duration({ ms }: { ms: number }) {
+  return (
+    <span className="shrink-0 font-mono text-xs leading-5 text-muted">
+      {formatTime(ms)}
+    </span>
+  );
+}
+
+function GroupItem({ group, ...selection }: { group: StepGroup } & Selection) {
   const { t } = useTranslation();
+  const { call, first, last, status, durationMs, children } = group;
+  const [open, setOpen] = useState(
+    () => selection.selected >= first && selection.selected <= last,
+  );
+  return (
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-canvas"
+      >
+        <StatusIcon status={status} />
+        <span className="min-w-0 flex-1 wrap-anywhere">
+          <span className="font-semibold">use {call.flow}</span>{" "}
+          <span className="text-muted">
+            {call.name} · {t("stepCount", { count: last - first + 1 })}
+          </span>
+        </span>
+        {status !== "skipped" && <Duration ms={durationMs} />}
+        <ChevronRight
+          size={16}
+          aria-hidden
+          className={`mt-0.5 shrink-0 text-muted ${open ? "rotate-90" : ""}`}
+        />
+      </button>
+      {open && (
+        <ol className="ml-4 border-l border-line pl-1">
+          <Nodes nodes={children} {...selection} />
+        </ol>
+      )}
+    </li>
+  );
+}
+
+function Nodes({ nodes, ...selection }: { nodes: StepNode[] } & Selection) {
+  return nodes.map((node) => {
+    if (node.kind === "group") {
+      return <GroupItem key={node.key} group={node} {...selection} />;
+    }
+    const { index, step } = node;
+    return (
+      <li key={index}>
+        <button
+          type="button"
+          aria-current={index === selection.selected ? "step" : undefined}
+          onClick={() => selection.onSelect(index)}
+          className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-canvas aria-[current=step]:bg-accent-wash"
+        >
+          <StatusIcon status={step.status} />
+          <span
+            className={`min-w-0 flex-1 wrap-anywhere ${step.status === "skipped" ? "text-muted" : ""}`}
+          >
+            {index + 1}. {step.description}
+          </span>
+          {step.status !== "skipped" && <Duration ms={step.durationMs} />}
+        </button>
+      </li>
+    );
+  });
+}
+
+export function StepTimeline({ steps, ...selection }: StepTimelineProps) {
+  const { t } = useTranslation();
+  const nodes = useMemo(() => buildStepTree(steps), [steps]);
   return (
     <section className="rounded border border-line bg-white p-3">
       <h3 className="mb-1 px-2 text-[13px] font-semibold">{t("steps")}</h3>
@@ -18,28 +97,7 @@ export function StepTimeline({ steps, selected, onSelect }: StepTimelineProps) {
         <p className="px-2 text-[13px] text-muted">{t("noSteps")}</p>
       )}
       <ol>
-        {steps.map((step, index) => (
-          <li key={`${step.line}:${step.column}`}>
-            <button
-              type="button"
-              aria-current={index === selected ? "step" : undefined}
-              onClick={() => onSelect(index)}
-              className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-canvas aria-[current=step]:bg-accent-wash"
-            >
-              <StatusIcon status={step.status} />
-              <span
-                className={`min-w-0 flex-1 wrap-anywhere ${step.status === "skipped" ? "text-muted" : ""}`}
-              >
-                {index + 1}. {step.description}
-              </span>
-              {step.status !== "skipped" && (
-                <span className="shrink-0 font-mono text-xs leading-5 text-muted">
-                  {formatTime(step.durationMs)}
-                </span>
-              )}
-            </button>
-          </li>
-        ))}
+        <Nodes nodes={nodes} {...selection} />
       </ol>
     </section>
   );

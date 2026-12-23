@@ -38,6 +38,7 @@ pnpm probevia run my-shop/tests --config my-shop/probevia.config.yaml
 - [รูปแบบ test file](docs/test-file.md)
 - [รูปแบบ config ของ project](docs/config.md)
 - [ผลการ run, report และ CI](docs/report.md)
+- [reusable steps](docs/reusable-steps.md)
 - [ร้านตัวอย่างที่ run ได้จริง](examples/demo-shop)
 - [ตัวอย่างรูปแบบไฟล์ครบทุก step](examples/shop)
 - [การตัดสินใจด้านโครงสร้าง](docs/adr)

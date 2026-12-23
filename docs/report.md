@@ -17,6 +17,10 @@ probevia-results/20261223-141023-ab12cd/
 - **`results.json`:** ข้อมูลเดียวกันสำหรับโปรแกรมอื่น มี `version` และตรวจด้วย `packages/schema/dist/results.schema.json` ได้
 - **`junit.xml`:** สำหรับ CI หนึ่งไฟล์เป็นหนึ่ง `testsuite` และแต่ละ browser เป็นหนึ่ง `testcase` ชื่อแบบ `ค้นหาสินค้า [chromium]`
 
+## reusable steps
+
+report แสดง `use` เป็นกลุ่มที่กดกางดูข้างในได้ กลุ่มที่มี step พังกางไว้ให้แล้ว ลำดับ step นับ step ข้างในกลุ่มด้วย ส่วน `results.json` ใส่ `file` และ `calls` ให้ step ที่มาจาก flow เพื่อบอกไฟล์และเส้นทางที่เรียก
+
 ## ภาพ
 
 ตั้งด้วย `capture.screenshots` ใน [config](config.md)

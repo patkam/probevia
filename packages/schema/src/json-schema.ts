@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { configSchema } from "./config.js";
+import { flowFileSchema } from "./flow-file.js";
 import { resultsSchema } from "./results.js";
 import { testFileSchema } from "./test-file.js";
 
@@ -16,6 +17,14 @@ export function testFileJsonSchema() {
     testFileSchema,
     "urn:probevia:schema:probe:v1",
     "Probevia test",
+  );
+}
+
+export function flowFileJsonSchema() {
+  return withId(
+    flowFileSchema,
+    "urn:probevia:schema:flow:v1",
+    "Probevia reusable steps",
   );
 }
 

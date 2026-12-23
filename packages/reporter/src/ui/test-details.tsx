@@ -79,9 +79,20 @@ export function TestDetails({ test, mode }: TestDetailsProps) {
               <p className="text-xs text-muted">
                 {t("line")}{" "}
                 <span className="font-mono wrap-anywhere">
-                  {test.file}:{step.line}:{step.column}
+                  {step.file ?? test.file}:{step.line}:{step.column}
                 </span>
               </p>
+              {step.calls?.toReversed().map((call) => (
+                <p
+                  key={`${call.file}:${call.line}:${call.column}`}
+                  className="text-xs text-muted"
+                >
+                  {t("calledFrom")}{" "}
+                  <span className="font-mono wrap-anywhere">
+                    {call.file}:{call.line}:{call.column}
+                  </span>
+                </p>
+              ))}
             </>
           )}
         </div>
