@@ -1,13 +1,21 @@
+import type { Browser } from "@probevia/schema";
 import { createContext, type ReactNode, useContext, useState } from "react";
+
+export interface ShownTest {
+  file: string;
+  name: string;
+  browser: Browser;
+}
 
 export type Screen =
   | { name: "dashboard" }
   | { name: "tests" }
-  | { name: "test"; file: string }
+  | { name: "test"; file: string; line?: number }
   | { name: "reusableSteps" }
   | { name: "recorder" }
   | { name: "runs" }
   | { name: "run" }
+  | { name: "result"; runId: string; test?: ShownTest }
   | { name: "settings" }
   | { name: "projects" };
 

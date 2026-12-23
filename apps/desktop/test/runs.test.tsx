@@ -92,7 +92,7 @@ it("runs everything in English, with a retry, and explains a missing report", as
   await user.click(await button("Close"));
   await user.click(nav("Runs"));
   await user.click(await button("a and 1 more"));
-  await screen.findByText(/The report cannot be opened/);
+  await screen.findByText("Passed on attempt 2");
 });
 
 it("asks before running shell commands", async () => {

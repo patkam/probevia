@@ -10,6 +10,7 @@ import {
   type Draft,
   draftFrom,
   isCompleteStep,
+  withLineSelected,
   withMovedStep,
   withoutStep,
   withPhase,
@@ -44,10 +45,10 @@ const opened = {
   needsReview: false,
   variables: [],
   steps: [
-    { phase: "beforeEach" as const, step: { goto: "/" } },
-    { phase: "steps" as const, step: { goto: "/a" } },
-    { phase: "steps" as const, step: { goto: "/b" } },
-    { phase: "steps" as const, step: { goto: "/c" } },
+    { phase: "beforeEach" as const, step: { goto: "/" }, line: 4 },
+    { phase: "steps" as const, step: { goto: "/a" }, line: 6 },
+    { phase: "steps" as const, step: { goto: "/b" }, line: 8 },
+    { phase: "steps" as const, step: { goto: "/c" }, line: 10 },
   ],
 };
 
@@ -56,6 +57,17 @@ const shown = ({ steps }: Draft) =>
 
 describe("drafts", () => {
   const draft = draftFrom(opened);
+
+  it("finds the step written on a line, also after it moved", () => {
+    const picked = (from: Draft, line: number) =>
+      withLineSelected(from, opened, line).selected;
+    expect(picked(draft, 8)).toBe("steps:1");
+    expect(picked(draft, 4)).toBe("beforeEach:0");
+    expect(picked(draft, 99)).toBe(draft.selected);
+    const steps = draft.steps.filter(({ id }) => id !== "steps:1");
+    expect(picked({ ...draft, steps }, 10)).toBe("steps:2");
+    expect(picked({ ...draft, steps }, 8)).toBe(draft.selected);
+  });
 
   it("starts at the first step of the test", () => {
     expect(draft.selected).toBe("steps:0");

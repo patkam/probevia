@@ -39,6 +39,7 @@ export {
   looksSecret,
   SecretRegistry,
 } from "./secrets.js";
+export * from "./step-error.js";
 export * from "./survey-tests.js";
 export * from "./test-loader.js";
 export type { EnvironmentVariables } from "./variables.js";

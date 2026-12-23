@@ -14,8 +14,10 @@ import type {
   OpenedTest,
   ProjectSettings,
   ProjectSummary,
+  RunResults,
   RunSummary,
   TestList,
+  TestRun,
 } from "./project.js";
 import type { LocatorTrial } from "./recording.js";
 
@@ -99,6 +101,20 @@ export const methodParams = {
   "record.save": z.strictObject({ name: nonEmptyString }),
   "record.close": z.strictObject({}),
   "thumbnail.read": z.strictObject({ path, file: nonEmptyString }),
+  "run.results": z.strictObject({ path, runId: nonEmptyString }),
+  "run.saveHar": z.strictObject({
+    path,
+    runId: nonEmptyString,
+    har: nonEmptyString,
+    to: nonEmptyString,
+  }),
+  "test.history": z.strictObject({
+    path,
+    file: nonEmptyString,
+    name: z.string(),
+    browser: browserSchema,
+    limit: z.int().min(1).max(50),
+  }),
   "browser.status": z.strictObject({ browser: browserSchema }),
   "browser.install": z.strictObject({ browser: browserSchema }),
 } as const;
@@ -130,6 +146,9 @@ export interface MethodResults {
   "record.save": { file: string };
   "record.close": null;
   "thumbnail.read": { image: string | null };
+  "run.results": RunResults;
+  "run.saveHar": null;
+  "test.history": TestRun[];
   "browser.status": { installed: boolean };
   "browser.install": null;
 }

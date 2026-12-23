@@ -1,7 +1,7 @@
 import type { EngineConnection } from "@probevia/protocol";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { LazyStore } from "@tauri-apps/plugin-store";
 import type { Platform } from "./platform.js";
 
@@ -18,7 +18,9 @@ export function tauriPlatform(): Platform {
     },
     pickFolder: async (title) =>
       (await open({ directory: true, title })) ?? undefined,
-    showProject: (path) => invoke("show_project", { path }),
+    pickSaveFile: async (name) =>
+      (await save({ defaultPath: name })) ?? undefined,
+    showInFolder: (path) => invoke("show_project", { path }),
     openReport: (path) => invoke("open_report", { path }),
     setTitle: (title) => getCurrentWindow().setTitle(title),
   };

@@ -2,6 +2,7 @@ import type { RunSummary } from "@probevia/protocol";
 import { useTranslation } from "react-i18next";
 import { ExplainedFailure, useAttempt } from "../../app/failures.js";
 import { useFormat } from "../../app/format.js";
+import { useNavigation } from "../../app/navigation.js";
 import { usePlatform } from "../../app/platform.js";
 import { LinkButton } from "../../components/ui/button.js";
 import { Chip } from "../../components/ui/chip.js";
@@ -35,7 +36,7 @@ export function RunResult({ run }: { run: RunSummary }) {
 export function RunTable({ runs }: { runs: readonly RunSummary[] }) {
   const { t } = useTranslation("runs");
   const format = useFormat();
-  const openReport = useOpenReport();
+  const { go } = useNavigation();
   return (
     <Table>
       <thead>
@@ -56,7 +57,7 @@ export function RunTable({ runs }: { runs: readonly RunSummary[] }) {
               <Cell>
                 <LinkButton
                   className="max-w-full [overflow-wrap:anywhere]"
-                  onClick={() => openReport(run.reportFile)}
+                  onClick={() => go({ name: "result", runId: run.id })}
                 >
                   {others.length === 0
                     ? first

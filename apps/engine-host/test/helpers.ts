@@ -94,7 +94,7 @@ export async function connect(port: number, givenToken = token) {
 export async function engine(
   options: Partial<EngineOptions> & { processEnv?: EnvironmentVariables } = {},
 ) {
-  const server = await startServer(token, (send) =>
+  const server = await startServer(token, (send, files) =>
     createHandlers(
       {
         version: "1.2.3",
@@ -105,6 +105,7 @@ export async function engine(
         ...options,
       },
       send,
+      files,
     ),
   );
   cleanups.push(() => server.close());

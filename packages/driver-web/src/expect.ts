@@ -1,10 +1,12 @@
-import type { SimpleLocator, StepOf } from "@probevia/schema";
+import { StepError } from "@probevia/core";
+import type { SimpleLocator, StepOf, StepProblem } from "@probevia/schema";
 import type { Page, Locator as PageLocator } from "playwright-core";
-import { manyMatches } from "./errors.js";
+import { severalFound, toStepError } from "./errors.js";
 import {
   type Candidate,
   describeTarget,
   firstPresent,
+  notFound,
   reportFallback,
   type Target,
   targetOf,
@@ -34,23 +36,32 @@ function compareText(
   actual: string,
   matcher: TextMatcher,
   normalize: (text: string) => string,
-): string | undefined {
+  kind: StepProblem["kind"],
+): StepError | undefined {
   const found = normalize(actual);
   if (typeof matcher === "object" && "contains" in matcher) {
     return found.includes(normalize(matcher.contains))
       ? undefined
-      : `คาดว่ามีคำว่า "${matcher.contains}" แต่เจอ "${found}"`;
+      : new StepError(`คาดว่ามีคำว่า "${matcher.contains}" แต่เจอ "${found}"`, {
+          kind,
+          expected: matcher.contains,
+          actual: found,
+        });
   }
   const wanted = typeof matcher === "string" ? matcher : matcher.equals;
   return found === normalize(wanted)
     ? undefined
-    : `คาดว่าเป็น "${wanted}" แต่เจอ "${found}"`;
+    : new StepError(`คาดว่าเป็น "${wanted}" แต่เจอ "${found}"`, {
+        kind,
+        expected: wanted,
+        actual: found,
+      });
 }
 
 function compareCount(
   actual: number,
   matcher: CountMatcher,
-): string | undefined {
+): StepError | undefined {
   const { min, max } =
     typeof matcher === "number" ? { min: matcher, max: matcher } : matcher;
   if (actual >= (min ?? 0) && actual <= (max ?? Number.POSITIVE_INFINITY)) {
@@ -61,22 +72,32 @@ function compareCount(
     min !== max && min !== undefined ? `อย่างน้อย ${min}` : undefined,
     min !== max && max !== undefined ? `ไม่เกิน ${max}` : undefined,
   ];
-  return `คาดว่ามี ${limits.filter(Boolean).join(" และ ")} รายการ แต่เจอ ${actual}`;
+  const expected = limits.filter(Boolean).join(" และ ");
+  return new StepError(`คาดว่ามี ${expected} รายการ แต่เจอ ${actual}`, {
+    kind: "count",
+    expected: min === max ? `${min}` : `${min ?? 0}–${max ?? "∞"}`,
+    actual: String(actual),
+  });
 }
 
-function onlyOne(values: string[]): string | { value: string } {
+function onlyOne(values: string[]): string {
   const [value] = values;
-  if (value === undefined) return "element หายไประหว่างตรวจ";
-  return values.length > 1 ? manyMatches(values.length) : { value };
+  if (value === undefined) {
+    throw new StepError("element หายไประหว่างตรวจ", { kind: "notFound" });
+  }
+  if (values.length > 1) throw severalFound(values.length);
+  return value;
 }
 
 const visibleCount = (element: PageLocator) =>
   element.filter({ visible: true }).count();
 
-async function checkHidden(target: Target): Promise<string | undefined> {
+async function checkHidden(target: Target): Promise<StepError | undefined> {
   for (const { description, element } of [target.primary, ...target.fallback]) {
     if ((await visibleCount(element)) > 0) {
-      return `คาดว่าไม่เห็น ${description} แต่ยังเห็นอยู่`;
+      return new StepError(`คาดว่าไม่เห็น ${description} แต่ยังเห็นอยู่`, {
+        kind: "stillVisible",
+      });
     }
   }
   return undefined;
@@ -85,14 +106,13 @@ async function checkHidden(target: Target): Promise<string | undefined> {
 async function checkPresent(
   { element }: Candidate,
   { text, value, visible }: Checks,
-): Promise<string | undefined> {
+): Promise<StepError | undefined> {
   if (visible && (await visibleCount(element)) === 0) {
-    return "มี element นี้แต่ถูกซ่อนอยู่";
+    return new StepError("มี element นี้แต่ถูกซ่อนอยู่", { kind: "blocked" });
   }
   if (text !== undefined) {
     const read = onlyOne(await element.allInnerTexts());
-    if (typeof read === "string") return read;
-    const problem = compareText(read.value, text, collapse);
+    const problem = compareText(read, text, collapse, "text");
     if (problem) return problem;
   }
   if (value !== undefined) {
@@ -101,8 +121,7 @@ async function checkPresent(
         nodes.map((node) => String((node as { value?: unknown }).value ?? "")),
       ),
     );
-    if (typeof read === "string") return read;
-    return compareText(read.value, value, (raw) => raw);
+    return compareText(read, value, (raw) => raw, "value");
   }
   return undefined;
 }
@@ -127,17 +146,21 @@ async function expectElement(
     if (count !== undefined) {
       const actual = found ? await found.element.count() : 0;
       const problem = compareCount(actual, count);
-      if (problem) return `${describeTarget(target)}: ${problem}`;
+      if (problem) {
+        return problem.reworded(
+          (message) => `${describeTarget(target)}: ${message}`,
+        );
+      }
     }
     const { text, value, visible } = checks;
     const needsElement = visible || text !== undefined || value !== undefined;
     if (!found) {
-      return needsElement
-        ? `ไม่พบ element ${describeTarget(target)}`
-        : undefined;
+      return needsElement ? notFound(target) : undefined;
     }
-    const problem = await checkPresent(found, checks);
-    if (problem) return `${found.description}: ${problem}`;
+    const problem = await checkPresent(found, checks).catch(toStepError);
+    if (problem) {
+      return problem.reworded((message) => `${found.description}: ${message}`);
+    }
     reportFallback(target, found, clock);
     return undefined;
   });
@@ -155,18 +178,26 @@ function compareUrl(
   current: string,
   matcher: UrlMatcher,
   baseUrl: string | undefined,
-): string | undefined {
+): StepError | undefined {
   const shown = decode(current);
+  const wrong = (message: string, expected: string) =>
+    new StepError(message, { kind: "url", expected, actual: shown });
   if (typeof matcher === "object" && "contains" in matcher) {
     return [current, shown].some((url) => url.includes(matcher.contains))
       ? undefined
-      : `คาดว่า URL มี "${matcher.contains}" แต่เจอ "${shown}"`;
+      : wrong(
+          `คาดว่า URL มี "${matcher.contains}" แต่เจอ "${shown}"`,
+          matcher.contains,
+        );
   }
   if (typeof matcher === "object" && "matches" in matcher) {
     const pattern = new RegExp(matcher.matches);
     return [current, shown].some((url) => pattern.test(url))
       ? undefined
-      : `คาดว่า URL ตรงกับ /${matcher.matches}/ แต่เจอ "${shown}"`;
+      : wrong(
+          `คาดว่า URL ตรงกับ /${matcher.matches}/ แต่เจอ "${shown}"`,
+          `/${matcher.matches}/`,
+        );
   }
   const wanted = typeof matcher === "string" ? matcher : matcher.equals;
   const resolved = URL.canParse(wanted, baseUrl)
@@ -174,7 +205,10 @@ function compareUrl(
     : wanted;
   return current === resolved
     ? undefined
-    : `คาดว่า URL เป็น "${decode(resolved)}" แต่เจอ "${shown}"`;
+    : wrong(
+        `คาดว่า URL เป็น "${decode(resolved)}" แต่เจอ "${shown}"`,
+        decode(resolved),
+      );
 }
 
 export async function runExpect(

@@ -2,12 +2,13 @@ import type { Results, ScreenshotReport, StepReport } from "@probevia/schema";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEngineText } from "./engine-text.js";
-import { toRelativeUrl } from "./format.js";
 import { Note } from "./note.js";
+import { FileLink, useReportSource } from "./report-files.js";
 
 interface RunMediaProps {
   step: StepReport;
   mode: Results["capture"]["screenshots"];
+  stopped: boolean;
 }
 
 function Screenshot({
@@ -17,33 +18,33 @@ function Screenshot({
   screenshot: ScreenshotReport;
   failed: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
+  const { urlOf } = useReportSource();
   const [missing, setMissing] = useState(false);
   const { path, automatic } = screenshot;
   if (missing) return <Note>{t("screenshotMissing", { path })}</Note>;
   const automaticName = t(failed ? "automaticFailed" : "automaticAfter");
   const name = automatic ? automaticName : screenshot.name;
-  const url = toRelativeUrl(path);
   return (
     <figure>
-      <a
-        href={url}
+      <FileLink
+        path={path}
         className="block overflow-hidden rounded border border-line bg-white"
       >
         <img
-          src={url}
+          src={urlOf(path)}
           alt={name}
           onError={() => setMissing(true)}
           className="mx-auto block h-auto max-w-full"
         />
-      </a>
+      </FileLink>
       <figcaption className="mt-1.5 text-xs text-muted">{name}</figcaption>
     </figure>
   );
 }
 
-export function RunMedia({ step, mode }: RunMediaProps) {
-  const { t } = useTranslation();
+export function RunMedia({ step, mode, stopped }: RunMediaProps) {
+  const { t } = useTranslation("report");
   const say = useEngineText();
   const { screenshots, screenshotError, status } = step;
   if (screenshotError !== undefined && screenshots.length === 0) {
@@ -52,7 +53,8 @@ export function RunMedia({ step, mode }: RunMediaProps) {
     );
   }
   if (status === "skipped") {
-    return <Note>{t(step.reusedSession ? "sessionReused" : "notRun")}</Note>;
+    const reason = stopped ? "notReached" : "notRun";
+    return <Note>{t(step.reusedSession ? "sessionReused" : reason)}</Note>;
   }
   if (screenshots.length === 0) return <Note>{t(`noScreenshot.${mode}`)}</Note>;
   return (

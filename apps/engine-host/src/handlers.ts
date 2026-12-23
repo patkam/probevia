@@ -11,6 +11,7 @@ import {
 import type { EngineEvent, MethodHandlers } from "@probevia/protocol";
 import type { Browser } from "@probevia/schema";
 import { listFlows, openTest } from "./editor.js";
+import type { FileShare } from "./file-share.js";
 import { ProjectWatcher } from "./project-watcher.js";
 import {
   changeSettings,
@@ -23,6 +24,7 @@ import {
 } from "./projects.js";
 import { createQueue } from "./queue.js";
 import { Recorder, readThumbnail } from "./recorder.js";
+import { openRun, readHistory, saveHar } from "./run-results.js";
 import { RunService } from "./runs.js";
 
 export interface EngineOptions {
@@ -36,6 +38,7 @@ export interface EngineOptions {
 export function createHandlers(
   options: EngineOptions,
   send: (event: EngineEvent) => void,
+  files: FileShare,
 ): MethodHandlers {
   const { processEnv, driver, version } = options;
   const runs = new RunService(driver, processEnv, send);
@@ -117,6 +120,9 @@ export function createHandlers(
       return null;
     },
     "thumbnail.read": ({ path, file }) => readThumbnail(path, file),
+    "run.results": (params) => openRun(params, files),
+    "run.saveHar": saveHar,
+    "test.history": readHistory,
     "browser.status": async ({ browser }) => ({
       installed: options.isBrowserInstalled(browser),
     }),

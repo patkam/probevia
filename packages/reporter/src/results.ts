@@ -1,8 +1,10 @@
+import { isAbsolute } from "node:path";
 import {
   type AttemptResult,
   describeStep,
   displayPath,
   type FilePosition,
+  hideIfSecret,
   type PreparedRun,
   type RunResult,
   type StepResult,
@@ -11,6 +13,8 @@ import {
 import type {
   AttemptReport,
   Results,
+  Step,
+  StepProblem,
   StepReport,
   TestReport,
 } from "@probevia/schema";
@@ -41,10 +45,53 @@ function toCalls(
   };
 }
 
+const longestValue = 500;
+
+function toProblem({ kind, ...values }: StepProblem, mask: Mask): StepProblem {
+  const shown = Object.entries(values).map(([name, value]) => {
+    const text = mask(value);
+    return [
+      name,
+      text.length > longestValue ? `${text.slice(0, longestValue)}…` : text,
+    ];
+  });
+  return { kind, ...Object.fromEntries(shown) };
+}
+
+function toShownStep(
+  step: Step,
+  root: string,
+  mask: Mask,
+): Record<string, unknown> {
+  const change = (item: unknown, say: Mask): unknown => {
+    if (typeof item === "string") return say(item);
+    if (Array.isArray(item)) return item.map((inner) => change(inner, say));
+    if (item === null || typeof item !== "object") return item;
+    return Object.fromEntries(
+      Object.entries(item).map(([key, inner]) => [key, change(inner, say)]),
+    );
+  };
+  const plain: Mask = (text) =>
+    mask(isAbsolute(text) ? displayPath(text, root) : text);
+  const shown = change(step, plain) as Record<string, unknown>;
+  if (!("storage" in step) || !("key" in step.storage)) return shown;
+  const { key } = step.storage;
+  const hide: Mask = (text) => hideIfSecret(key, text);
+  const storage = Object.entries(shown.storage as object).map(
+    ([name, value]) => [
+      name,
+      ["value", "expect"].includes(name) ? change(value, hide) : value,
+    ],
+  );
+  return { ...shown, storage: Object.fromEntries(storage) };
+}
+
 function toStep(result: StepResult, root: string, mask: Mask): StepReport {
-  const { step, position, error, usedFallback, screenshotError } = result;
+  const { step, position, error, problem, usedFallback, screenshotError } =
+    result;
   return {
     description: mask(describeStep(step)),
+    step: toShownStep(step, root, mask),
     ...(result.phase === undefined ? {} : { phase: result.phase }),
     ...toCalls(position, root, mask),
     line: position.line,
@@ -57,6 +104,7 @@ function toStep(result: StepResult, root: string, mask: Mask): StepReport {
     ...(result.storage === undefined ? {} : { storage: result.storage }),
     ...(result.reusedSession ? { reusedSession: true } : {}),
     ...(error === undefined ? {} : { error: mask(error) }),
+    ...(problem === undefined ? {} : { problem: toProblem(problem, mask) }),
     ...(usedFallback === undefined ? {} : { usedFallback: mask(usedFallback) }),
     screenshots: result.screenshots.map(({ name, path, automatic }) => ({
       name: mask(name),

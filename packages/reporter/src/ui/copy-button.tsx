@@ -30,8 +30,16 @@ export async function copyText(text: string): Promise<boolean> {
 export const buttonClass =
   "min-h-6 shrink-0 rounded border border-line bg-white px-2.5 text-xs text-soft hover:bg-canvas";
 
-export function CopyButton({ label, text }: { label: string; text: string }) {
-  const { t } = useTranslation();
+export function CopyButton({
+  label,
+  name,
+  text,
+}: {
+  label: string;
+  name?: string;
+  text: string;
+}) {
+  const { t } = useTranslation("report");
   const [result, setResult] = useState<"copied" | "copyFailed">();
   useEffect(() => {
     if (!result) return;
@@ -42,6 +50,7 @@ export function CopyButton({ label, text }: { label: string; text: string }) {
     <button
       type="button"
       aria-live="polite"
+      aria-label={result ? undefined : name}
       onClick={async () =>
         setResult((await copyText(text)) ? "copied" : "copyFailed")
       }

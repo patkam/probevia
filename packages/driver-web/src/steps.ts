@@ -5,6 +5,7 @@ import {
   parseDuration,
   type SessionOptions,
   type StepContext,
+  StepError,
 } from "@probevia/core";
 import {
   type Locator,
@@ -13,7 +14,7 @@ import {
   stepNameOf,
 } from "@probevia/schema";
 import type { Page, Locator as PageLocator } from "playwright-core";
-import { explain } from "./errors.js";
+import { explain, toStepError } from "./errors.js";
 import { expectVisibility, runExpect } from "./expect.js";
 import { find, targetOf } from "./locate.js";
 import { isPasswordField } from "./page-snapshot.js";
@@ -95,7 +96,9 @@ export class StepRunner {
     try {
       await act(element, clock.remainingMs);
     } catch (error) {
-      throw new Error(`${description}: ${explain(error)}`);
+      throw toStepError(error).reworded(
+        (message) => `${description}: ${message}`,
+      );
     }
   }
 
@@ -104,7 +107,10 @@ export class StepRunner {
     try {
       await this.#page.goto(url, { timeout: clock.remainingMs });
     } catch (error) {
-      throw new Error(`เปิด ${url} ไม่ได้: ${explain(error)}`);
+      throw new StepError(`เปิด ${url} ไม่ได้: ${explain(error)}`, {
+        kind: "unreachable",
+        expected: url,
+      });
     }
   }
 

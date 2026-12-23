@@ -1,5 +1,5 @@
 import type { Results, TestReport } from "@probevia/schema";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEngineText } from "./engine-text.js";
 import { formatTime } from "./format.js";
@@ -14,16 +14,27 @@ import { StepTimeline } from "./step-timeline.js";
 import { StoragePanel } from "./storage-panel.js";
 import { VideoPanel } from "./video-panel.js";
 
-interface TestDetailsProps {
+const views = ["video", "screenshots", "network", "storage"] as const;
+
+export type ReportView = (typeof views)[number];
+
+export interface ReportControls {
+  show(view: ReportView): void;
+  select(step: number): void;
+}
+
+interface NetworkViewProps {
   test: TestReport;
   capture: Results["capture"];
 }
 
-const views = ["video", "screenshots", "network", "storage"] as const;
+export interface TestDetailsProps extends NetworkViewProps {
+  headless?: boolean;
+  outcome?(controls: ReportControls): ReactNode;
+  footer?: ReactNode;
+}
 
-type View = (typeof views)[number];
-
-function firstView({ video, steps }: TestReport, selected: number): View {
+function firstView({ video, steps }: TestReport, selected: number): ReportView {
   const pictured = steps[selected]?.screenshots.length;
   return video && !pictured ? "video" : "screenshots";
 }
@@ -38,7 +49,7 @@ function firstStepToShow({ steps }: TestReport): number {
 }
 
 function Outcome({ test }: { test: TestReport }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const say = useEngineText();
   if (test.status === "passed") {
     return (
@@ -46,6 +57,13 @@ function Outcome({ test }: { test: TestReport }) {
         {test.flaky
           ? t("flakyTest", { attempt: test.attempts?.length })
           : t("passedTest")}
+      </p>
+    );
+  }
+  if (test.stopped) {
+    return (
+      <p className="rounded border-2 border-line bg-white px-4 py-3 text-[13px] font-semibold">
+        {t("stoppedTest")}
       </p>
     );
   }
@@ -70,7 +88,7 @@ function Outcome({ test }: { test: TestReport }) {
 }
 
 function EarlierAttempts({ test }: { test: TestReport }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const say = useEngineText();
   const { attempts = [] } = test;
   if (attempts.length === 0) return null;
@@ -101,8 +119,8 @@ function EarlierAttempts({ test }: { test: TestReport }) {
   );
 }
 
-function NetworkView({ test, capture }: TestDetailsProps) {
-  const { t } = useTranslation();
+function NetworkView({ test, capture }: NetworkViewProps) {
+  const { t } = useTranslation("report");
   const say = useEngineText();
   const { network, networkError } = test;
   const loaded = useNetwork(network);
@@ -121,45 +139,55 @@ function NetworkView({ test, capture }: TestDetailsProps) {
   return <NetworkPanel har={loaded.har} test={test} />;
 }
 
-export function TestDetails({ test, capture }: TestDetailsProps) {
-  const { t } = useTranslation();
+export function TestDetails({
+  test,
+  capture,
+  headless = false,
+  outcome,
+  footer,
+}: TestDetailsProps) {
+  const { t } = useTranslation("report");
   const [selected, setSelected] = useState(() => firstStepToShow(test));
-  const [view, setView] = useState<View>(() => firstView(test, selected));
+  const [view, setView] = useState<ReportView>(() => firstView(test, selected));
   const [networkOpened, setNetworkOpened] = useState(false);
   const step = test.steps[selected];
-  const show = (next: View) => {
+  const show = (next: ReportView) => {
     if (next === "network") setNetworkOpened(true);
     setView(next);
   };
   return (
     <article className="flex min-w-0 flex-col gap-3">
-      <header>
-        <h2 className="text-[15px] font-semibold wrap-anywhere">{test.name}</h2>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-          <span className="font-mono wrap-anywhere">{test.file}</span>
-          <span>{test.browser}</span>
-          <span>{t("took", { time: formatTime(test.durationMs) })}</span>
-          {test.tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-[3px] bg-hairline px-1.5 text-[11px] leading-[18px] text-soft"
-            >
-              {tag}
-            </span>
-          ))}
-        </p>
-        {test.session && (
-          <p className="text-xs text-muted wrap-anywhere">
-            {t(`session.${test.session.state}`, { flow: test.session.flow })}
+      {!headless && (
+        <header>
+          <h2 className="text-[15px] font-semibold wrap-anywhere">
+            {test.name}
+          </h2>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+            <span className="font-mono wrap-anywhere">{test.file}</span>
+            <span>{test.browser}</span>
+            <span>{t("took", { time: formatTime(test.durationMs) })}</span>
+            {test.tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-[3px] bg-hairline px-1.5 text-[11px] leading-[18px] text-soft"
+              >
+                {tag}
+              </span>
+            ))}
           </p>
-        )}
-      </header>
-      <Outcome test={test} />
+          {test.session && (
+            <p className="text-xs text-muted wrap-anywhere">
+              {t(`session.${test.session.state}`, { flow: test.session.flow })}
+            </p>
+          )}
+        </header>
+      )}
+      {outcome?.({ show, select: setSelected }) ?? <Outcome test={test} />}
       <EarlierAttempts test={test} />
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
         <div className="flex min-w-0 flex-col gap-2 max-xl:order-2">
           <div className="max-w-full overflow-x-auto">
-            <Segmented<View>
+            <Segmented<ReportView>
               label={t("view")}
               value={view}
               options={views.map((value) => ({
@@ -191,6 +219,7 @@ export function TestDetails({ test, capture }: TestDetailsProps) {
                   key={selected}
                   step={step}
                   mode={capture.screenshots}
+                  stopped={test.stopped ?? false}
                 />
               )}
               <StepDownloads downloads={step.downloads} />
@@ -219,6 +248,7 @@ export function TestDetails({ test, capture }: TestDetailsProps) {
               ))}
             </>
           )}
+          {footer}
         </div>
         <StepTimeline
           steps={test.steps}

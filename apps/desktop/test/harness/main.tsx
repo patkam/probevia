@@ -15,7 +15,8 @@ const platform: Platform = {
     localStorage.setItem(stateKey, JSON.stringify(state));
   },
   pickFolder: async () => params.get("folder") ?? undefined,
-  showProject: async () => undefined,
+  pickSaveFile: async (name) => `/tmp/${name}`,
+  showInFolder: async () => undefined,
   openReport: async () => undefined,
   setTitle: async (title) => {
     document.title = title;

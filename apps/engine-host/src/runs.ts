@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import {
   type Driver,
+  displayPath,
   type EnvironmentVariables,
   type HookName,
   type PreparedRun,
@@ -125,7 +126,7 @@ export class RunService {
           ? {}
           : { environment: config.envName }),
         tests: prepared.tests.map((item) => ({
-          file: item.file,
+          file: displayPath(item.file, path),
           name: secrets.mask(item.name),
           browser: item.browser,
           steps: masked(plannedSteps(item), secrets),

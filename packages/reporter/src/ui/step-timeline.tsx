@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatTime, formatVideoTime } from "./format.js";
+import { useReportSource } from "./report-files.js";
 import { StatusIcon } from "./status-icon.js";
 import { buildSections, type StepGroup, type StepNode } from "./step-tree.js";
 
@@ -46,7 +47,7 @@ function StepTime({
 }
 
 function GroupItem({ group, ...selection }: { group: StepGroup } & StepsView) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const { call, first, last, status, durationMs, children } = group;
   const [open, setOpen] = useState(
     () => selection.selected >= first && selection.selected <= last,
@@ -83,6 +84,7 @@ function GroupItem({ group, ...selection }: { group: StepGroup } & StepsView) {
 }
 
 function Nodes({ nodes, ...selection }: { nodes: StepNode[] } & StepsView) {
+  const { stepText } = useReportSource();
   return nodes.map((node) => {
     if (node.kind === "group") {
       return <GroupItem key={node.key} group={node} {...selection} />;
@@ -100,7 +102,7 @@ function Nodes({ nodes, ...selection }: { nodes: StepNode[] } & StepsView) {
           <span
             className={`min-w-0 flex-1 wrap-anywhere ${step.status === "skipped" ? "text-muted" : ""}`}
           >
-            {index + 1}. {step.description}
+            {index + 1}. {stepText(step)}
           </span>
           <StepTime step={step} videoTimes={selection.videoTimes} />
         </button>
@@ -114,7 +116,7 @@ function Heading({ children }: { children: string }) {
 }
 
 export function StepTimeline({ steps, ...selection }: StepTimelineProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const sections = useMemo(() => buildSections(steps), [steps]);
   return (
     <section className="rounded border border-line bg-white p-3">

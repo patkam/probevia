@@ -19,6 +19,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@probevia/messages": "workspace:*",
     "@probevia/protocol": "workspace:*",
+    "@probevia/reporter": "workspace:*",
     "@probevia/schema": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "@tauri-apps/api": "^2.13.0",

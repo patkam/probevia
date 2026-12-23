@@ -1,6 +1,6 @@
 {
   "title": "Runs",
-  "help": "Select a run to open its report",
+  "help": "Click a run to see its results",
   "column": {
     "time": "Time",
     "tests": "Tests",
@@ -46,5 +46,6 @@
   "passedSteps": "{{passed}} / {{total}} steps passed",
   "doneTests": "{{done}} / {{total}} tests",
   "screenNow": "The page now",
-  "screenOf": "The page of {{name}}"
+  "screenOf": "The page of {{name}}",
+  "seeResult": "See details"
 }

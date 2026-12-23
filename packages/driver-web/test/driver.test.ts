@@ -8,7 +8,7 @@ import {
   defaultSettings,
   type SessionOptions,
 } from "@probevia/core";
-import type { Step } from "@probevia/schema";
+import type { Step, StepProblem } from "@probevia/schema";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { webDriver } from "../src/index.js";
 import { newBrowserStepMs, testedBrowser } from "./tested-browser.js";
@@ -262,6 +262,51 @@ describe("expect", () => {
   });
 });
 
+describe("problems", () => {
+  it.each<[StepProblem, Step]>([
+    [
+      { kind: "notFound", expected: 'css "#gone"' },
+      { click: { css: "#gone" } },
+    ],
+    [{ kind: "severalFound", actual: "2" }, { click: { testId: "item" } }],
+    [{ kind: "blocked" }, { click: { css: "#covered" } }],
+    [{ kind: "blocked" }, { expect: { css: "#hidden", visible: true } }],
+    [{ kind: "stillVisible" }, { expect: { css: "h1", hidden: true } }],
+    [
+      { kind: "text", expected: "x", actual: "หน้า ทดสอบ" },
+      { expect: { css: "h1", text: "x" } },
+    ],
+    [
+      { kind: "value", expected: "x", actual: "คงที่" },
+      { expect: { css: "[readonly]", value: { contains: "x" } } },
+    ],
+    [
+      { kind: "count", expected: "3–∞", actual: "2" },
+      { expect: { testId: "item", count: { min: 3 } } },
+    ],
+    [
+      { kind: "count", expected: "0–1", actual: "2" },
+      { expect: { testId: "item", count: { max: 1 } } },
+    ],
+  ])("tells %j", async (expected, value) => {
+    await expect(step(value, 700)).rejects.toMatchObject({
+      problem: expected,
+    });
+  });
+
+  it("tells the page it is on", async () => {
+    await expect(
+      step({ expect: { url: { matches: "checkout$" } } }, 200),
+    ).rejects.toMatchObject({
+      problem: {
+        kind: "url",
+        expected: "/checkout$/",
+        actual: expect.stringContaining("/form?q=ก"),
+      },
+    });
+  });
+});
+
 describe("clear errors", () => {
   it.each<[string, Step]>([
     ["element อื่นบัง", { click: { css: "#covered" } }],
@@ -294,9 +339,12 @@ it("starts every test with empty storage, and explains a dead site", async () =>
     await inOther({ goto: "/form" });
     await inOther(visits("1"));
     expect(await problem(visits("1"))).toContain("แต่เจอ");
-    await expect(inOther({ goto: "http://127.0.0.1:1/" })).rejects.toThrow(
-      "เปิด http://127.0.0.1:1/ ไม่ได้",
-    );
+    await expect(
+      inOther({ goto: "http://127.0.0.1:1/" }),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining("เปิด http://127.0.0.1:1/ ไม่ได้"),
+      problem: { kind: "unreachable", expected: "http://127.0.0.1:1/" },
+    });
   } finally {
     await other.close();
   }

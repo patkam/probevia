@@ -1,6 +1,6 @@
 import type { TestSummary } from "@probevia/protocol";
 import { Play, Tags } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentRun } from "../../app/current-run.js";
 import { useDraft } from "../../app/drafts.js";
@@ -34,10 +34,12 @@ function TestDetails({
   path,
   test,
   suites,
+  line,
 }: {
   path: string;
   test: TestSummary;
   suites: readonly string[];
+  line: number | undefined;
 }) {
   const { t } = useTranslation(["tests", "editor", "layout"]);
   const start = useStartRun();
@@ -47,6 +49,12 @@ function TestDetails({
   const { file, name, tags } = test;
   const editor = useDraft(path, file);
   const isReady = editor.state === "ready";
+  const [wantedLine, setWantedLine] = useState(line);
+  useEffect(() => {
+    if (wantedLine === undefined || editor.state !== "ready") return;
+    editor.selectLine(wantedLine);
+    setWantedLine(undefined);
+  }, [wantedLine, editor]);
   const unsaved = isReady && editor.unsaved;
   const savable = isReady && canSave(editor);
   const save = () => attempt(async () => isReady && editor.save());
@@ -126,7 +134,15 @@ function Above({ file }: { file: string }) {
   );
 }
 
-export function TestPage({ path, file }: { path: string; file: string }) {
+export function TestPage({
+  path,
+  file,
+  line,
+}: {
+  path: string;
+  file: string;
+  line?: number | undefined;
+}) {
   const { t } = useTranslation(["tests", "later"]);
   const { go } = useNavigation();
   const { data, error } = useProjectQuery("tests.list", { path });
@@ -148,5 +164,5 @@ export function TestPage({ path, file }: { path: string; file: string }) {
       </EmptyCard>
     );
   }
-  return <TestDetails path={path} test={test} suites={suites} />;
+  return <TestDetails path={path} test={test} suites={suites} line={line} />;
 }

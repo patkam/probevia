@@ -43,6 +43,7 @@ it("sends each step as it ends, without any secret", async () => {
     environment: "staging",
     tests: [
       {
+        file: "tests/login.probe.yaml",
         name: "login",
         browser: "chromium",
         steps: [

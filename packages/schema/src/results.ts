@@ -50,8 +50,32 @@ export const stepStorageSchema = z.strictObject({
     .describe("ค่าที่ต่างจากครั้งก่อนที่อ่าน origin นี้"),
 });
 
+export const stepProblemSchema = z.strictObject({
+  kind: z
+    .enum([
+      "notFound",
+      "severalFound",
+      "blocked",
+      "stillVisible",
+      "text",
+      "value",
+      "count",
+      "url",
+      "storage",
+      "unreachable",
+      "timeout",
+    ])
+    .describe("ชนิดของปัญหา ใช้บอกสาเหตุที่น่าจะเป็น"),
+  expected: z.string().optional(),
+  actual: z.string().optional().describe("ไม่มีเมื่อไม่พบค่า"),
+});
+
 export const stepReportSchema = z.strictObject({
   description: z.string(),
+  step: z
+    .looseObject({})
+    .optional()
+    .describe("step ที่ run จริงหลังแทนตัวแปร ค่าลับถูกปิดไว้"),
   phase: z
     .enum(["beforeEach", "afterEach"])
     .optional()
@@ -73,6 +97,7 @@ export const stepReportSchema = z.strictObject({
     .optional()
     .describe("ข้ามเพราะใช้ session ที่ login ไว้แล้ว"),
   error: z.string().optional(),
+  problem: stepProblemSchema.optional(),
   usedFallback: z.string().optional(),
   screenshots: z.array(screenshotReportSchema),
   screenshotError: z.string().optional(),
@@ -179,6 +204,7 @@ export type VideoReport = z.infer<typeof videoReportSchema>;
 export type NetworkReport = z.infer<typeof networkReportSchema>;
 export type AttemptReport = z.infer<typeof attemptReportSchema>;
 export type SessionReport = z.infer<typeof sessionReportSchema>;
+export type StepProblem = z.infer<typeof stepProblemSchema>;
 export type StepReport = z.infer<typeof stepReportSchema>;
 export type TestReport = z.infer<typeof testReportSchema>;
 export type Results = z.infer<typeof resultsSchema>;
