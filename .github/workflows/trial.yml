@@ -1,0 +1,88 @@
+name: trial
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile && pnpm build && pnpm probevia install-browsers chromium
+        shell: bash
+      - name: make a report
+        shell: bash
+        run: |
+          node examples/demo-shop/server.mjs &
+          sleep 2
+          node packages/cli/dist/main.js run examples/demo-shop/failing --config examples/demo-shop/probevia.config.yaml --timeout 2s || true
+      - name: open the report
+        if: always()
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then sudo safaridriver --enable; fi
+          node trial/open-report.mjs
+      - name: PowerShell text
+        if: always() && runner.os == 'Windows'
+        shell: powershell
+        run: node packages/cli/dist/main.js run examples/demo-shop/tests/search.probe.yaml --config examples/demo-shop/probevia.config.yaml --timeout 1s; exit 0
+      - name: Windows windows
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: ./trial/windows.ps1
+      - name: macOS window
+        if: always() && runner.os == 'macOS'
+        run: bash trial/macos.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial-${{ matrix.os }}
+          path: trial-out
+
+  junit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile && pnpm build && pnpm probevia install-browsers chromium
+      - name: make JUnit
+        run: |
+          node examples/demo-shop/server.mjs &
+          sleep 2
+          node packages/cli/dist/main.js run "examples/demo-shop/{tests,failing}/*.probe.yaml" --config examples/demo-shop/probevia.config.yaml --timeout 2s --junit test-results/junit.xml || true
+          cat test-results/junit.xml
+      - uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: test-results/junit.xml
+          annotate_only: true
+          include_passed: true
+          detailed_summary: true
+      - name: GitLab
+        run: bash trial/gitlab.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial-gitlab
+          path: trial-out
