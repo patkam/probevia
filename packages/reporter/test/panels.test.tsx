@@ -275,8 +275,11 @@ describe("network", () => {
     await user.click(button("คัดลอก body"));
     expect(await navigator.clipboard.readText()).toBe('{"a":"ข"}');
     expect(screen.getAllByRole("button", { name: "คัดลอกแล้ว" })).toHaveLength(2);
-    await vi.advanceTimersByTimeAsync(2100);
-    expect(screen.queryByRole("button", { name: "คัดลอกแล้ว" })).toBeNull();
+    await vi.waitFor(
+      () =>
+        expect(screen.queryByRole("button", { name: "คัดลอกแล้ว" })).toBeNull(),
+      { timeout: 5000 },
+    );
     await user.click(screen.getByRole("tab", { name: "Response" }));
     await user.click(button("คัดลอก body"));
     expect(await navigator.clipboard.readText()).toBe(

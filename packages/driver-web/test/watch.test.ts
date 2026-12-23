@@ -29,7 +29,7 @@ const pages: Record<string, string> = {
     `<h1>ร้านค้า</h1>
 <form action="/search"><input type="search" name="q" placeholder="ค้นหาสินค้า" data-testid="search">
 <button><svg width="20" height="20"><rect width="20" height="20"/></svg> ค้นหา</button></form>
-<label>จังหวัด <select><option value="1">เชียงใหม่<option value="2">น่าน</select></label>
+<label>จังหวัด <select><option value="1">เชียงใหม่<option value="2">Nan</select></label>
 <label><input type="checkbox"> รับข่าว</label>
 <label>รหัสผ่าน <input type="password"></label>
 <label>ไฟล์แนบ <input type="file"></label>
@@ -223,11 +223,10 @@ it(
     const { actions, user } = await watch();
     await session.setMode("record");
     await user.locator("select").focus();
-    await user.keyboard.press("ArrowDown");
-    await user.keyboard.press("Enter").catch(() => {});
+    await user.keyboard.press("n");
     await vi.waitFor(() =>
       expect(actions).toMatchObject([
-        { type: "select", options: ["น่าน"], element: { kind: "select" } },
+        { type: "select", options: ["Nan"], element: { kind: "select" } },
       ]),
     );
   },

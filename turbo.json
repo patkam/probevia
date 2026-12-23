@@ -7,9 +7,28 @@
       "inputs": ["$TURBO_DEFAULT$", "!test/**"],
       "outputs": ["dist/**"]
     },
-    "typecheck": { "dependsOn": ["^build"] },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
     "test": {
       "dependsOn": ["build"],
+      "outputs": ["coverage/**"],
+      "env": ["PROBEVIA_TEST_BROWSER"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
+    "@probevia/driver-web#test": {
+      "dependsOn": [
+        "build",
+        "@probevia/core#test",
+        "@probevia/reporter#test",
+        "@probevia/test#test"
+      ],
+      "outputs": ["coverage/**"],
+      "env": ["PROBEVIA_TEST_BROWSER"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
+    "probevia#test": {
+      "dependsOn": ["build", "@probevia/driver-web#test"],
       "outputs": ["coverage/**"],
       "env": ["PROBEVIA_TEST_BROWSER"],
       "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
@@ -21,13 +40,13 @@
       "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
     },
     "@probevia/engine-host#test": {
-      "dependsOn": ["build", "@probevia/driver-web#test"],
+      "dependsOn": ["build", "@probevia/mcp#test"],
       "outputs": ["coverage/**"],
       "env": ["PROBEVIA_TEST_BROWSER"],
       "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
     },
     "@probevia/desktop#test": {
-      "dependsOn": ["build", "@probevia/driver-web#test"],
+      "dependsOn": ["build", "probevia#test"],
       "outputs": ["coverage/**"],
       "env": ["PROBEVIA_TEST_BROWSER"],
       "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
