@@ -15,11 +15,18 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 import { webDriver } from "../src/index.js";
 import type { StepClock } from "../src/poll.js";
 import { runStorage } from "../src/storage.js";
-import { testedBrowser } from "./tested-browser.js";
+import {
+  newBrowserStepMs,
+  newBrowserTestMs,
+  testedBrowser,
+} from "./tested-browser.js";
+
+vi.setConfig({ testTimeout: newBrowserTestMs, hookTimeout: newBrowserTestMs });
 
 type StorageStep = Extract<Step, { storage: unknown }>["storage"];
 
@@ -47,7 +54,11 @@ const optionsFor = (base?: string): SessionOptions => ({
   },
 });
 
-async function runIn(target: DriverSession, step: Step, timeoutMs = 2000) {
+async function runIn(
+  target: DriverSession,
+  step: Step,
+  timeoutMs = newBrowserStepMs,
+) {
   await target.execute(step, {
     timeoutMs,
     signal: AbortSignal.timeout(timeoutMs),
@@ -89,7 +100,7 @@ afterAll(() => {
 beforeEach(async () => {
   requests = [];
   session = await webDriver.open(optionsFor(baseUrl));
-}, 30_000);
+});
 
 afterEach(() => session?.close());
 

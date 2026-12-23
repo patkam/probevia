@@ -11,7 +11,7 @@ import {
 import type { Step } from "@probevia/schema";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { webDriver } from "../src/index.js";
-import { testedBrowser } from "./tested-browser.js";
+import { newBrowserStepMs, testedBrowser } from "./tested-browser.js";
 
 const slowReplyMs = 300;
 
@@ -52,7 +52,7 @@ beforeAll(async () => {
     },
   };
   session = await webDriver.open(options);
-  await step({ goto: "/warm-up" }, 20_000);
+  await step({ goto: "/warm-up" }, newBrowserStepMs);
 }, 30_000);
 
 afterAll(async () => {
@@ -271,12 +271,14 @@ describe("clear errors", () => {
 });
 
 it("starts every test with empty storage, and explains a dead site", async () => {
-  const visits = (text: string): Step => ({ expect: { css: "#visits", text } });
+  const visits = (text: string): Step => ({
+    expect: { css: "#visits", text },
+  });
   const other = await webDriver.open(options);
   const inOther = (value: Step) =>
     other.execute(value, {
-      timeoutMs: 2000,
-      signal: AbortSignal.timeout(2000),
+      timeoutMs: newBrowserStepMs,
+      signal: AbortSignal.timeout(newBrowserStepMs),
       usedFallback: () => {},
       attachScreenshot: async () => {},
     });
@@ -290,4 +292,4 @@ it("starts every test with empty storage, and explains a dead site", async () =>
   } finally {
     await other.close();
   }
-});
+}, 30_000);
