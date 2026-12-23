@@ -2,6 +2,7 @@ import type { Locator, SimpleLocator, Step, StepOf } from "@probevia/schema";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type en from "../../i18n/en/steps.json";
+import { type FlowName, type FlowNames, useFlowNames } from "./flow-names.js";
 
 type Keys<Tree, Prefix extends string = ""> = {
   [Name in keyof Tree & string]: Tree[Name] extends string
@@ -137,7 +138,16 @@ function storageSentence(action: StepOf<"storage">["storage"]): Sentence {
   return { key: expect.exists ? "storage.exists" : "storage.missing", values };
 }
 
-export function sentencesOf(step: Step): Sentence[] {
+function flowSentence(use: string, flow: FlowName | undefined): Sentence {
+  if (!flow) return { key: "use", values: { flow: use } };
+  const { name, count } = flow;
+  return {
+    key: count === 1 ? "useOne" : "useMany",
+    values: { flow: name, number: String(count) },
+  };
+}
+
+export function sentencesOf(step: Step, flows?: FlowNames): Sentence[] {
   const one = (key: SentenceKey, values: Sentence["values"]) => [
     { key, values },
   ];
@@ -187,7 +197,7 @@ export function sentencesOf(step: Step): Sentence[] {
     return one("screenshot", { name });
   }
   if ("storage" in step) return [storageSentence(step.storage)];
-  if ("use" in step) return one("use", { flow: step.use });
+  if ("use" in step) return [flowSentence(step.use, flows?.get(step.use))];
   if ("download" in step) return one("download", { name: step.download });
   if ("file" in step) return one("file", { path: step.file.path });
   return one("shell", { command: step.shell.run });
@@ -211,7 +221,8 @@ function SentenceText({ sentence }: { sentence: Sentence }) {
 }
 
 export function StepText({ step }: { step: Step }) {
-  return sentencesOf(step).map((sentence, index) => (
+  const flows = useFlowNames();
+  return sentencesOf(step, flows).map((sentence, index) => (
     <span key={sentence.key}>
       {index > 0 && " · "}
       <SentenceText sentence={sentence} />

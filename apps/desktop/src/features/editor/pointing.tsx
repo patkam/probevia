@@ -5,9 +5,10 @@ import { useTranslation } from "react-i18next";
 import {
   type DraftStep,
   isCompleteStep,
-  type OpenDraft,
+  newFlowFile,
   stepsIn,
-} from "../../app/drafts.js";
+} from "../../app/draft-model.js";
+import type { OpenDraft } from "../../app/drafts.js";
 import { useCall } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
 import { useNavigation } from "../../app/navigation.js";
@@ -19,6 +20,8 @@ import { textCheckLocator } from "../inspector/locator-text.js";
 import { useOpenBrowser } from "../recorder/open-browser.js";
 import { RecordingNotices } from "../recorder/recording-notices.js";
 import { kindOf, locatorOf, withLocator } from "./step-kinds.js";
+
+const placeOf = (file: string) => (file === newFlowFile ? {} : { file });
 
 const playable = (items: readonly DraftStep[]): Step[] =>
   items
@@ -47,7 +50,11 @@ export function usePointing(path: string, editor: OpenDraft) {
       return;
     }
     const replay = playable(draft.steps.slice(0, stepsBefore));
-    await openBrowser(name, { file, replay }, { for: "point", file });
+    await openBrowser(
+      name,
+      { ...placeOf(file), replay },
+      { for: "point", file },
+    );
   };
   return {
     isShown,
@@ -79,7 +86,7 @@ export function BrowserButtons({
     go({ name: "recorder" });
     void openBrowser(
       name,
-      { file, replay: playable(before) },
+      { ...placeOf(file), replay: playable(before) },
       { for: "append", file },
     );
   };

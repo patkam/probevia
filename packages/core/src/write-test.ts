@@ -16,17 +16,17 @@ export function stringifyTest(test: TestFile): string {
   return stringify(Object.fromEntries(entries), { lineWidth: 0 });
 }
 
-export async function writeNewTest(
-  root: string,
-  test: TestFile,
+export async function writeNewFile(
+  folder: string,
+  title: string,
+  extension: string,
+  text: string,
 ): Promise<string> {
-  const folder = join(root, testsFolder);
-  const name = safeFileName(test.name.trim());
-  const text = stringifyTest(test);
+  const name = safeFileName(title.trim());
   await mkdir(folder, { recursive: true });
   for (let copy = 1; ; copy += 1) {
     const suffix = copy === 1 ? "" : `-${copy}`;
-    const file = join(folder, `${name}${suffix}${testSuffix}`);
+    const file = join(folder, `${name}${suffix}${extension}`);
     try {
       await writeFile(file, text, { flag: "wx" });
       return file;
@@ -34,4 +34,12 @@ export async function writeNewTest(
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
     }
   }
+}
+
+export async function writeNewTest(
+  root: string,
+  test: TestFile,
+): Promise<string> {
+  const folder = join(root, testsFolder);
+  return writeNewFile(folder, test.name, testSuffix, stringifyTest(test));
 }

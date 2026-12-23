@@ -16,7 +16,7 @@ import {
   withPhase,
   withStep,
   withSteps,
-} from "../src/app/drafts.js";
+} from "../src/app/draft-model.js";
 import {
   nameOf,
   wayOf,
@@ -42,6 +42,7 @@ const opened = {
   file: "tests/a.probe.yaml",
   name: "a",
   version: "1",
+  text: "name: a\n",
   needsReview: false,
   variables: [],
   steps: [

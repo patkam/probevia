@@ -52,5 +52,7 @@
     "field": "ช่อง {{name}}",
     "testId": " test id {{name}}",
     "css": " element {{name}}"
-  }
+  },
+  "useOne": "เรียกใช้ขั้นตอน {{flow}} (1 step)",
+  "useMany": "เรียกใช้ขั้นตอน {{flow}} ({{number}} step)"
 }

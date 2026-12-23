@@ -1,10 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { isCompleteStep, type OpenDraft } from "../../app/drafts.js";
+import { isCompleteStep, stepsIn } from "../../app/draft-model.js";
+import type { OpenDraft } from "../../app/drafts.js";
 import { useCall, useRefreshProject } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
 import { Button } from "../../components/ui/button.js";
 import { Notice } from "../../components/ui/card.js";
+import { StepText } from "../tests/step-text.js";
 import { AddStep } from "./add-step.js";
+import { useCallProblems } from "./flow-calls.js";
 import { BrowserButtons, PointingSession } from "./pointing.js";
 import { StepList } from "./step-list.js";
 import { StepPanel } from "./step-panel.js";
@@ -12,6 +15,7 @@ import { StepPanel } from "./step-panel.js";
 export function canSave({ draft, changedOutside }: OpenDraft): boolean {
   return (
     !changedOutside &&
+    draft.flow?.name.trim() !== "" &&
     draft.steps.some(({ phase }) => phase === "steps") &&
     draft.steps.every(({ step }) => isCompleteStep(step))
   );
@@ -39,7 +43,7 @@ function ChangedOutside({ editor }: { editor: OpenDraft }) {
 }
 
 function Unfinished({ editor }: { editor: OpenDraft }) {
-  const { t } = useTranslation("editor");
+  const { t } = useTranslation(["editor", "flows"]);
   const { draft, select } = editor;
   const unfinished = draft.steps.find(({ step }) => !isCompleteStep(step));
   if (unfinished) {
@@ -53,8 +57,45 @@ function Unfinished({ editor }: { editor: OpenDraft }) {
       </Notice>
     );
   }
+  if (draft.flow?.name.trim() === "") {
+    return <Notice tone="warning" title={t("flows:needsName")} />;
+  }
   return draft.steps.some(({ phase }) => phase === "steps") ? null : (
-    <Notice tone="warning" title={t("needsStep")} />
+    <Notice
+      tone="warning"
+      title={t(draft.flow ? "flows:needsStep" : "needsStep")}
+    />
+  );
+}
+
+function CallProblems({ path, editor }: { path: string; editor: OpenDraft }) {
+  const { t } = useTranslation("editor");
+  const { draft, select } = editor;
+  const problems = [...useCallProblems(path, draft)].filter(([{ step }]) =>
+    isCompleteStep(step),
+  );
+  if (problems.length === 0) return null;
+  return (
+    <Notice tone="warning" title={t("useProblems")}>
+      <ul className="flex flex-col gap-1">
+        {problems.map(([{ id, phase, step }, { kind, names }]) => {
+          const number =
+            stepsIn(draft.steps, phase).findIndex((item) => item.id === id) + 1;
+          return (
+            <li key={id} className="flex flex-wrap items-center gap-2">
+              <span className="[overflow-wrap:anywhere]">
+                <StepText step={step} />
+                {" · "}
+                {t(`useProblem.${kind}`, { names: names.join(", ") })}
+              </span>
+              <Button size="small" onClick={() => select(id)}>
+                {t("goToStep", { number })}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </Notice>
   );
 }
 
@@ -104,6 +145,7 @@ export function StepEditor({
     <>
       {changedOutside && <ChangedOutside editor={editor} />}
       {unsaved && <Unfinished editor={editor} />}
+      <CallProblems path={path} editor={editor} />
       <div className="flex flex-wrap items-start gap-3.5">
         <div className="flex min-w-0 flex-[3_1_440px] flex-col gap-2">
           <StepList path={path} editor={editor} />

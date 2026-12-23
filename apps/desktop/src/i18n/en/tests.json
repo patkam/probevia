@@ -51,5 +51,6 @@
   "typescriptView": "This test is TypeScript code. It cannot be edited in the app. Edit it in {{file}}.",
   "notFound": "This test is gone. It may have been moved or deleted.",
   "runSuite": "Run this suite",
-  "runSuiteNamed": "Run suite {{name}}"
+  "runSuiteNamed": "Run suite {{name}}",
+  "seeTests": "Go to Tests"
 }

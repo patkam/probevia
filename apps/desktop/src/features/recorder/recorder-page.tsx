@@ -12,7 +12,7 @@ import {
 } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
 import { useLanguage } from "../../app/language.js";
-import { useNavigation } from "../../app/navigation.js";
+import { screenOf, useNavigation } from "../../app/navigation.js";
 import { type CurrentRecording, useRecording } from "../../app/recording.js";
 import { Button } from "../../components/ui/button.js";
 import { Card } from "../../components/ui/card.js";
@@ -31,7 +31,7 @@ function readUrl(text: string): string | undefined {
   return /^https?:/i.test(url) && URL.canParse(url) ? url : undefined;
 }
 
-function StartForm({ path }: { path: string }) {
+function StartForm({ path, isFlow }: { path: string; isFlow: boolean }) {
   const { t } = useTranslation("recorder");
   const language = useLanguage();
   const { saved } = useAppState();
@@ -54,7 +54,7 @@ function StartForm({ path }: { path: string }) {
   const wantedUrl = readUrl(shownUrl.trim());
   const isBad = url !== undefined && !isProjectUrl && !wantedUrl;
   const defaultName = () =>
-    t("defaultName", {
+    t(isFlow ? "defaultFlowName" : "defaultName", {
       time: new Date().toLocaleString(language, {
         dateStyle: "medium",
         timeStyle: "short",
@@ -66,7 +66,7 @@ function StartForm({ path }: { path: string }) {
     await openBrowser(
       name.trim() || defaultName(),
       isProjectUrl && target ? { target: target.name } : { url: wantedUrl },
-      { for: "newTest" },
+      { for: isFlow ? "newFlow" : "newTest" },
     );
     setStarting(false);
   };
@@ -97,7 +97,7 @@ function StartForm({ path }: { path: string }) {
           htmlFor="record-name"
           className="flex flex-[1_1_180px] flex-col gap-1.5 text-soft"
         >
-          {t("name")}
+          {t(isFlow ? "flowName" : "name")}
           <Input
             id="record-name"
             value={name}
@@ -182,14 +182,15 @@ function RecordingBar({
   const stop = async () => {
     setSaving(true);
     await attempt(async () => {
-      if (purpose.for === "newTest") {
-        const { file } = await call("record.save", { name });
+      if (purpose.for === "newTest" || purpose.for === "newFlow") {
+        const as = purpose.for === "newFlow" ? "flow" : "test";
+        const { file } = await call("record.save", { name, as });
         await refresh(path);
-        go({ name: "test", file });
+        go(screenOf(file));
       } else {
         const kept = await call("record.close", {});
         onKeep?.(kept.steps);
-        go({ name: "test", file: purpose.file });
+        go(screenOf(purpose.file));
       }
       forget();
     });
@@ -246,7 +247,7 @@ function RecordingBar({
           saving ||
           steps.length === 0 ||
           status === "opening" ||
-          (purpose.for !== "newTest" && !onKeep)
+          (purpose.for === "append" && !onKeep)
         }
         onClick={() => void stop()}
       >
@@ -367,7 +368,13 @@ function AppendedRecording({
   );
 }
 
-export function RecorderPage({ path }: { path: string }) {
+export function RecorderPage({
+  path,
+  isFlow = false,
+}: {
+  path: string;
+  isFlow?: boolean;
+}) {
   const { t } = useTranslation(["recorder", "layout"]);
   const { current } = useRecording();
   const { name, purpose, recording } = current;
@@ -379,7 +386,7 @@ export function RecorderPage({ path }: { path: string }) {
         title={
           isActive
             ? t(isAppending ? "appendTitle" : "activeTitle", { name })
-            : t("idleTitle")
+            : t(isFlow ? "idleFlowTitle" : "idleTitle")
         }
         above={t("layout:recorder")}
       >
@@ -398,7 +405,11 @@ export function RecorderPage({ path }: { path: string }) {
       )}
       {!isActive && (
         <>
-          <StartForm path={path} />
+          <StartForm
+            key={isFlow ? "flow" : "test"}
+            path={path}
+            isFlow={isFlow}
+          />
           <RecordedSteps path={path} steps={[]} />
         </>
       )}

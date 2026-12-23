@@ -102,17 +102,37 @@ export type OpenedTest =
       file: string;
       name: string;
       version: string;
+      text: string;
       needsReview: boolean;
       variables: string[];
       steps: OpenedStep[];
     }
   | { written: "typescript"; file: string; source: string };
 
+export interface SavedSteps {
+  version: string;
+  text: string;
+}
+
+export type FlowParams = Record<string, Scalar | null>;
+
+export interface OpenedFlow extends SavedSteps {
+  file: string;
+  name: string;
+  params: FlowParams;
+  steps: OpenedStep[];
+}
+
 export interface FlowSummary {
   flow: string;
+  file: string;
   name: string;
-  params: Record<string, Scalar | null>;
+  readable: boolean;
+  params: FlowParams;
+  keepSession: boolean;
   steps: Step[];
+  tests: string[];
+  callers: string[];
 }
 
 export interface TestSummary {

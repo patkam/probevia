@@ -4,11 +4,13 @@ import {
   type Driver,
   displayPath,
   type EnvironmentVariables,
+  flowSuffix,
   loadProject,
   type RecordingEvents,
   RecordingSession,
   targetFor,
   thumbnailsFolder,
+  writeNewFlow,
   writeNewTest,
 } from "@probevia/core";
 import { toEngineMessage } from "@probevia/messages";
@@ -19,7 +21,7 @@ import {
   type ParamsOf,
 } from "@probevia/protocol";
 import type { ElementKind, Locator, Step } from "@probevia/schema";
-import { readYamlTest } from "./editor.js";
+import { callerOfFlow, readYamlTest } from "./editor.js";
 
 interface Current {
   path: string;
@@ -69,14 +71,21 @@ export class Recorder {
     return (await this.#current()).session.tryLocator(locator);
   }
 
-  async save(name: string): Promise<{ file: string }> {
+  async save({
+    name,
+    as = "test",
+  }: ParamsOf<"record.save">): Promise<{ file: string }> {
     const { path, target, session } = await this.#current();
     await session.close();
-    const file = await writeNewTest(path, {
-      name,
-      ...(target === undefined ? {} : { target }),
-      steps: [...session.state.steps],
-    });
+    const steps = [...session.state.steps];
+    const file =
+      as === "flow"
+        ? await writeNewFlow(path, { name, steps })
+        : await writeNewTest(path, {
+            name,
+            ...(target === undefined ? {} : { target }),
+            steps,
+          });
     this.#opening = Promise.resolve(undefined);
     return { file: displayPath(file, path) };
   }
@@ -96,9 +105,9 @@ export class Recorder {
 
   async #open(params: ParamsOf<"record.start">): Promise<Current> {
     const { path, environment, file, url, replay, record } = params;
-    const test =
-      file === undefined ? undefined : await readYamlTest(path, file);
-    const variables = params.variables ?? test?.variables;
+    const readOwn = file?.endsWith(flowSuffix) ? callerOfFlow : readYamlTest;
+    const test = file === undefined ? undefined : await readOwn(path, file);
+    const variables = { ...params.variables, ...test?.variables };
     const project = await loadProject({
       cwd: path,
       processEnv: this.#processEnv,
@@ -119,7 +128,7 @@ export class Recorder {
       events: this.#events(path),
       ...(url === undefined ? {} : { url }),
       ...(target === undefined ? {} : { target }),
-      ...(variables === undefined ? {} : { variables }),
+      variables,
       ...(replay === undefined ? {} : { replay }),
     });
     return { path, session, ...(target === undefined ? {} : { target }) };

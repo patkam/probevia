@@ -12,6 +12,7 @@ import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { canSave, ReviewNotice, StepEditor } from "../editor/step-editor.js";
+import { UndoButtons } from "../editor/undo.js";
 import { EnvironmentSelect } from "../runs/environment.js";
 import { useStartRun } from "../runs/start-run.js";
 import { EditTestDialog } from "./edit-test-dialog.js";
@@ -73,6 +74,7 @@ function TestDetails({
           <Tags size={14} aria-hidden />
           {t("editTitle")}
         </Button>
+        {isReady && <UndoButtons editor={editor} />}
         <EnvironmentSelect path={path} />
         {isReady && (
           <Button disabled={!unsaved || !savable} onClick={() => void save()}>
@@ -143,7 +145,7 @@ export function TestPage({
   file: string;
   line?: number | undefined;
 }) {
-  const { t } = useTranslation(["tests", "later"]);
+  const { t } = useTranslation("tests");
   const { go } = useNavigation();
   const { data, error } = useProjectQuery("tests.list", { path });
   if (error) return <FailureText error={error} />;
@@ -155,9 +157,7 @@ export function TestPage({
       <EmptyCard
         title={t("notFound")}
         actions={
-          <Button onClick={() => go({ name: "tests" })}>
-            {t("later:seeTests")}
-          </Button>
+          <Button onClick={() => go({ name: "tests" })}>{t("seeTests")}</Button>
         }
       >
         <span className="font-mono">{file}</span>

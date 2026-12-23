@@ -9,7 +9,7 @@ import {
 import type { EngineEvent, ParamsOf } from "@probevia/protocol";
 import { elementKinds, type Step } from "@probevia/schema";
 import { expect, it, vi } from "vitest";
-import { engine, fakeDriver, shop } from "./helpers.js";
+import { engine, fakeDriver, shop, writeFiles } from "./helpers.js";
 
 const labels = Object.fromEntries(
   elementKinds.map((kind) => [kind, kind]),
@@ -159,6 +159,44 @@ it("goes on from a test in the project with its site and variables", async () =>
     steps: [{ press: "Escape" }],
   });
   expect(await client.call("record.close", {})).toEqual({ steps: [] });
+});
+
+it("plays reusable steps with the values that a test sends", async () => {
+  const executed: Step[] = [];
+  const { driver, watched } = watching(async (step) => {
+    executed.push(step);
+  });
+  const { client } = await engine({ driver });
+  const file = "flows/login.flow.yaml";
+  const flow =
+    "name: login\nparams:\n  user:\n  lang: th\nsteps:\n  - goto: /\n";
+  const replay: Step[] = [{ goto: "/${lang}/${user}/${shop}" }];
+  const path = await shop({ [file]: flow });
+  const start = async () => {
+    await client.call("record.start", {
+      path,
+      file,
+      replay,
+      variables: { shop: "main" },
+      record: true,
+      labels,
+    });
+    return executed.at(-1);
+  };
+  expect(await start()).toEqual({ goto: "/th//main" });
+  await writeFiles(path, {
+    "tests/a.probe.yaml":
+      'name: a\ntarget: web\nvariables: { who: qa }\nsteps:\n  - goto: /\n  - use: login\n    with: { user: "${who}-1" }\n',
+  });
+  expect(await start()).toEqual({ goto: "/th/qa-1/main" });
+
+  watched.at(-1)?.events.action({ type: "press", key: "Escape" });
+  const saved = await client.call("record.save", { name: "ออก", as: "flow" });
+  expect(saved.file).toMatch(/^flows\/.*\.flow\.yaml$/);
+  expect(await client.call("flow.open", { path, ...saved })).toMatchObject({
+    name: "ออก",
+    steps: [{ step: { press: "Escape" } }],
+  });
 });
 
 it("can start again after a start that failed", async () => {

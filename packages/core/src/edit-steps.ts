@@ -177,13 +177,12 @@ function matchSteps(
   });
 }
 
-function editField(
+export function editStepList(
   text: string,
-  test: TestFile,
+  former: readonly Step[],
   field: StepField,
   given: readonly EditedStep[],
 ): string {
-  const former = test[field] ?? [];
   const edited = matchSteps(former, given);
   const unchanged =
     edited.length === former.length &&
@@ -214,29 +213,83 @@ function editField(
   return text.endsWith("\n") ? written : written.replace(/\n$/, "");
 }
 
+export function cannotEdit(file: string): ProbeviaError {
+  return new ProbeviaError({
+    file,
+    message: "บันทึกไฟล์นี้จากแอปไม่ได้ ให้แก้ในไฟล์แทน",
+  });
+}
+
+export function keepingLineEndings(
+  text: string,
+  edit: (plain: string) => string,
+): string {
+  const plain = text.replaceAll("\r\n", "\n");
+  const written = edit(plain);
+  if (written === plain) return text;
+  return text.includes("\r\n") ? written.replaceAll("\n", "\r\n") : written;
+}
+
+export function readOr<Value>(read: () => Value): Value | undefined {
+  try {
+    return read();
+  } catch {
+    return undefined;
+  }
+}
+
+const stepsOf = (test: TestFile, field: StepField) => test[field] ?? [];
+
+const stepsGiven = (edited: EditedSteps, field: StepField) =>
+  edited[field].map(({ step }) => step);
+
+const hasSteps = (test: TestFile, edited: EditedSteps) =>
+  stepFields.every((field) =>
+    isDeepStrictEqual(stepsOf(test, field), stepsGiven(edited, field)),
+  );
+
+const withoutSteps = (test: TestFile) => {
+  const {
+    beforeEach: _before,
+    steps: _steps,
+    afterEach: _after,
+    ...rest
+  } = test;
+  return rest;
+};
+
 export function editSteps(
   file: string,
   text: string,
   edited: EditedSteps,
 ): string {
   const { test } = parseTest(file, text);
-  const plain = text.replaceAll("\r\n", "\n");
-  const written = stepFields.reduce(
-    (current, field) => editField(current, test, field, edited[field]),
-    plain,
-  );
-  const { test: result } = parseTest(file, written);
-  for (const field of stepFields) {
-    const wanted = edited[field].map(({ step }) => step);
-    if (!isDeepStrictEqual(result[field] ?? [], wanted)) {
-      throw new ProbeviaError({
-        file,
-        message: "บันทึกไฟล์นี้จากแอปไม่ได้ ให้แก้ในไฟล์แทน",
-      });
+  return keepingLineEndings(text, (plain) => {
+    const written = stepFields.reduce(
+      (current, field) =>
+        editStepList(current, stepsOf(test, field), field, edited[field]),
+      plain,
+    );
+    if (!hasSteps(parseTest(file, written).test, edited)) {
+      throw cannotEdit(file);
     }
-  }
-  if (written === plain) return text;
-  return text.includes("\r\n") ? written.replaceAll("\n", "\r\n") : written;
+    return written;
+  });
+}
+
+function canRestore(
+  file: string,
+  text: string,
+  earlier: string,
+  edited: EditedSteps,
+): boolean {
+  const { test } = parseTest(file, text);
+  const former = readOr(() => parseTest(file, earlier).test);
+  return (
+    former !== undefined &&
+    hasSteps(former, edited) &&
+    isDeepStrictEqual(withoutSteps(former), withoutSteps(test))
+  );
 }
 
 export function versionOf(text: string): string {
@@ -245,12 +298,30 @@ export function versionOf(text: string): string {
 
 export class FileChangedError extends Error {}
 
+export interface SavedFile {
+  version: string;
+  text: string;
+}
+
+export async function saveEdited(
+  file: string,
+  version: string,
+  edit: (text: string) => string,
+): Promise<SavedFile> {
+  const text = await readFile(file, "utf8");
+  if (versionOf(text) !== version) throw new FileChangedError(file);
+  const written = edit(text);
+  if (written !== text) await replaceFile(file, written);
+  return { version: versionOf(written), text: written };
+}
+
 export async function saveSteps(
   root: string,
   path: string,
   version: string,
   edited: EditedSteps,
-): Promise<string> {
+  earlier?: string,
+): Promise<SavedFile> {
   const file = insideTests(root, path);
   if (isTypeScriptTest(file)) {
     throw new ProbeviaError({
@@ -258,9 +329,9 @@ export async function saveSteps(
       message: "test ที่เขียนเป็น TypeScript แก้ได้ในไฟล์เท่านั้น",
     });
   }
-  const text = await readFile(file, "utf8");
-  if (versionOf(text) !== version) throw new FileChangedError(file);
-  const written = editSteps(file, text, edited);
-  if (written !== text) await replaceFile(file, written);
-  return versionOf(written);
+  return saveEdited(file, version, (text) =>
+    earlier !== undefined && canRestore(file, text, earlier, edited)
+      ? earlier
+      : editSteps(file, text, edited),
+  );
 }

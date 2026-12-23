@@ -21,7 +21,16 @@ export * from "./discover.js";
 export * from "./driver.js";
 export * from "./duration.js";
 export * from "./edit-config.js";
-export * from "./edit-steps.js";
+export * from "./edit-flow.js";
+export {
+  type EditedStep,
+  type EditedSteps,
+  editSteps,
+  FileChangedError,
+  type SavedFile,
+  saveSteps,
+  versionOf,
+} from "./edit-steps.js";
 export * from "./edit-test.js";
 export * from "./expand.js";
 export * from "./flows.js";

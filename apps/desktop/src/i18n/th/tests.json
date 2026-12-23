@@ -50,5 +50,6 @@
   "typescriptView": "เทสต์นี้เขียนเป็นโค้ด TypeScript แก้ในแอปไม่ได้ ให้แก้ที่ไฟล์ {{file}}",
   "notFound": "ไม่พบเทสต์นี้แล้ว อาจถูกย้ายหรือลบ",
   "runSuite": "รันชุดนี้",
-  "runSuiteNamed": "รันชุด {{name}}"
+  "runSuiteNamed": "รันชุด {{name}}",
+  "seeTests": "ไปหน้าเทสต์"
 }
