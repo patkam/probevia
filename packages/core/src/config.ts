@@ -1,6 +1,7 @@
 import { access, readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import {
+  type Browser,
   configSchema,
   environmentSchema,
   type ProjectConfig,
@@ -54,6 +55,7 @@ export interface ProjectOptions {
   configPath?: string;
   envName?: string;
   overrides?: Settings;
+  defaultBrowser?: Browser;
   processEnv?: EnvironmentVariables;
   secrets?: SecretRegistry;
 }
@@ -217,8 +219,10 @@ export async function loadProject(
     configPath,
     envName,
     overrides,
+    defaultBrowser,
     processEnv = {},
   } = options;
+  const fallback = { browser: defaultBrowser };
   const { secrets = new SecretRegistry() } = options;
   const file = configPath
     ? resolve(cwd, configPath)
@@ -230,7 +234,7 @@ export async function loadProject(
         message: `เลือก environment "${envName}" ไม่ได้ เพราะไม่พบ ${configFileName}`,
       });
     }
-    const settings = mergeSettings(overrides);
+    const settings = mergeSettings(fallback, overrides);
     return {
       config: {
         root: cwd,
@@ -281,6 +285,7 @@ export async function loadProject(
   );
   if (diagnostics.length > 0) throw new ProbeviaError(diagnostics);
   const settings = mergeSettings(
+    fallback,
     config.settings,
     environment?.settings,
     overrides,

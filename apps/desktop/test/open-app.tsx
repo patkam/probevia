@@ -124,7 +124,7 @@ export async function openApp(options: OpenOptions = {}) {
                 driver: fakeDriver(),
                 processEnv: {},
                 isBrowserInstalled: () => true,
-                installBrowsers: async () => 0,
+                downloadBrowser: async () => true,
                 ...engine,
               },
               send,

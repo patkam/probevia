@@ -5,7 +5,9 @@ import { variablesSchema } from "./test-file.js";
 export const captureModeSchema = z.enum(["off", "always", "on-failure"]);
 
 export const settingsSchema = z.strictObject({
-  browser: browserSchema.optional(),
+  browser: browserSchema
+    .optional()
+    .describe("ไม่ใส่จะใช้ Chrome หรือ Edge ที่ลงในเครื่อง"),
   timeout: durationSchema.optional().describe("เวลารอสูงสุดต่อ step"),
   retries: z.int().min(0).optional().describe("จำนวนครั้งที่ run ซ้ำเมื่อพัง"),
   capture: z

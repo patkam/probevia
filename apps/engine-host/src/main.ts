@@ -1,6 +1,6 @@
 import { constants } from "node:os";
 import {
-  installBrowsers,
+  downloadBrowser,
   isBrowserInstalled,
   webDriver,
 } from "@probevia/driver-web";
@@ -26,7 +26,7 @@ const { port } = await startServer(token, (send, files) =>
       driver: webDriver,
       processEnv,
       isBrowserInstalled,
-      installBrowsers: (browsers) => installBrowsers(browsers),
+      downloadBrowser,
     },
     send,
     files,

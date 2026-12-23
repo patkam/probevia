@@ -1,5 +1,4 @@
 import type { ProjectSummary } from "@probevia/protocol";
-import { browserSchema } from "@probevia/schema";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppState } from "../../app/app-state.js";
@@ -12,8 +11,8 @@ import { Button } from "../../components/ui/button.js";
 import { Card } from "../../components/ui/card.js";
 import { SavedInput } from "../../components/ui/input.js";
 import { PageHeader } from "../../components/ui/page-header.js";
-import { Select } from "../../components/ui/select.js";
 import { RunResult } from "../runs/run-table.js";
+import { BrowserSelect } from "../settings/browser-select.js";
 import { useChecks } from "./checks.js";
 import { useCreateProject } from "./create-project-dialog.js";
 import { useOpenProject } from "./open-project.js";
@@ -55,6 +54,7 @@ function ProjectDetails({ summary }: { summary: ProjectSummary }) {
   const checks = useChecks();
   const id = useId();
   const { path, name = "", url = "", browser, lastRun } = summary;
+  const { usesDefaultBrowser } = summary;
   const save = (change: () => Promise<unknown>) =>
     attempt(async () => {
       await change();
@@ -80,22 +80,23 @@ function ProjectDetails({ summary }: { summary: ProjectSummary }) {
           />
         </Row>
         <Row label={t("browser")}>
-          <Select
+          <BrowserSelect
             label={t("browser")}
-            value={browser ?? "chromium"}
-            options={browserSchema.options.map((value) => ({
-              value,
-              label: t(`common:browser.${value}`),
-            }))}
+            value={usesDefaultBrowser ? undefined : browser}
+            defaultBrowser={usesDefaultBrowser ? browser : undefined}
             onChange={(value) =>
               void save(() =>
                 call("project.update", {
                   path,
-                  changes: [{ path: ["settings", "browser"], value }],
+                  changes: [
+                    {
+                      path: ["settings", "browser"],
+                      ...(value === undefined ? {} : { value }),
+                    },
+                  ],
                 }),
               )
             }
-            className="w-[200px]"
           />
         </Row>
         <Row label={t("url")} htmlFor={`${id}-url`}>

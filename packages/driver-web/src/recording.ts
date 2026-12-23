@@ -10,6 +10,7 @@ import type {
   BrowserContextOptions,
   Page,
 } from "playwright-core";
+import { provideFfmpeg } from "./browsers.js";
 import { Downloads } from "./downloads.js";
 import { explain } from "./errors.js";
 
@@ -75,6 +76,7 @@ export async function openRecordedPage(
   let opened: Awaited<ReturnType<typeof openPage>> | undefined;
   if (recording?.video) {
     try {
+      await provideFfmpeg();
       opened = await openPage(browser, {
         ...withHar,
         recordVideo: { dir: recording.dir, size: windowSize },

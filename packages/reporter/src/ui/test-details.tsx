@@ -164,7 +164,9 @@ export function TestDetails({
           </h2>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
             <span className="font-mono wrap-anywhere">{test.file}</span>
-            <span>{test.browser}</span>
+            <span>
+              {[test.browser, test.browserVersion].filter(Boolean).join(" ")}
+            </span>
             <span>{t("took", { time: formatTime(test.durationMs) })}</span>
             {test.tags.map((tag) => (
               <span

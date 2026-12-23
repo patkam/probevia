@@ -53,7 +53,9 @@ function Header({
   const about = [
     format.date(test.startedAt),
     environment ?? t("runs:noEnvironment"),
-    t(`common:browser.${browser}`),
+    [t(`common:browser.${browser}`), test.browserVersion]
+      .filter(Boolean)
+      .join(" "),
     t("took", { time: format.duration(test.durationMs) }),
   ];
   return (

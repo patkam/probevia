@@ -163,6 +163,9 @@ function toTest(result: TestResult, root: string, mask: Mask): TestReport {
     name: mask(result.name),
     tags: result.tags.map(mask),
     browser: result.browser,
+    ...(result.browserVersion === undefined
+      ? {}
+      : { browserVersion: result.browserVersion }),
     status: result.status,
     startedAt: result.startedAt.toISOString(),
     durationMs: wholeMs(result.durationMs),

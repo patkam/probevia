@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { AppStateProvider } from "./app-state.js";
+import { BrowserWatch } from "./browsers.js";
 import { CurrentRunProvider } from "./current-run.js";
 import { DraftsProvider } from "./drafts.js";
 import { EngineProvider } from "./engine.js";
@@ -41,6 +42,7 @@ export function App({
                 <RecordingProvider>
                   <NavigationProvider>
                     <ProjectWatch />
+                    <BrowserWatch />
                     <Layout />
                   </NavigationProvider>
                 </RecordingProvider>

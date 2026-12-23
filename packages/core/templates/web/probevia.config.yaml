@@ -14,5 +14,4 @@ environments:
       "{{targetName}}":
         baseUrl: "{{baseUrl}}"
 settings:
-  browser: "{{browser}}"
   timeout: 10s

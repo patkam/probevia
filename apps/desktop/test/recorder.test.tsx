@@ -288,9 +288,9 @@ it("asks for the browser first, and tells why it could not open", async () => {
   const watched = watchedDriver();
   const { user, servers } = await openRecorder({
     isBrowserInstalled: () => installed,
-    installBrowsers: async () => {
+    downloadBrowser: async () => {
       installed = true;
-      return 0;
+      return true;
     },
     driver: {
       ...watched.driver,
@@ -300,7 +300,7 @@ it("asks for the browser first, and tells why it could not open", async () => {
     },
   });
   await user.click(await button("เริ่ม record"));
-  await user.click(await button("ดาวน์โหลด"));
+  await user.click(await button("ดาวน์โหลด Chromium"));
   await screen.findByText(/no screen/);
   await user.click(await button("ปิด"));
   await user.click(await button("เริ่ม record"));

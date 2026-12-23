@@ -58,6 +58,7 @@ export interface AttemptOutcome {
   session?: SessionReport;
   expiredFlow?: string;
   stopped?: true;
+  browserVersion?: string;
   recording: SessionRecording;
 }
 
@@ -148,9 +149,11 @@ export class TestAttempt {
         recording: this.#recording,
       };
     }
+    const { browserVersion } = this.#driverSession ?? {};
     return {
       steps: this.#steps,
       recording: this.#recording,
+      ...(browserVersion === undefined ? {} : { browserVersion }),
       ...(this.#failure ? { failure: this.#failure } : {}),
       ...(wasStopped ? { stopped: true } : {}),
       ...(this.#session ? { session: this.#session } : {}),

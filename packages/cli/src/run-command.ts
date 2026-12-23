@@ -9,8 +9,8 @@ import {
 import { writeReports } from "@probevia/reporter";
 import {
   type Browser,
-  browserSchema,
   type CaptureMode,
+  downloadableBrowserSchema,
 } from "@probevia/schema";
 import { type CliContext, exitCodes } from "./io.js";
 import {
@@ -52,7 +52,7 @@ function chosenBrowsers(
   browser: RunFlags["browser"],
 ): readonly Browser[] | undefined {
   if (browser === undefined) return undefined;
-  return browser === "all" ? browserSchema.options : [browser];
+  return browser === "all" ? downloadableBrowserSchema.options : [browser];
 }
 
 export async function runCommand(
@@ -70,6 +70,7 @@ export async function runCommand(
     tags: flags.tag,
     grep: flags.grep,
     browsers: chosenBrowsers(flags.browser),
+    defaultBrowser: driver?.defaultBrowser?.(),
     overrides: {
       timeout: flags.timeout,
       retries: flags.retries,

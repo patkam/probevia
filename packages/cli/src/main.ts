@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 import { constants } from "node:os";
-import { installBrowsers, webDriver } from "@probevia/driver-web";
+import {
+  installBrowsers,
+  isBrowserInstalled,
+  webDriver,
+} from "@probevia/driver-web";
 import { supportsColor } from "./color.js";
 import { execute } from "./program.js";
 import { askInitQuestions } from "./prompts.js";
@@ -20,6 +24,7 @@ process.exitCode = await execute(process.argv.slice(2), {
   err: (text) => console.error(text),
   ask: askInitQuestions,
   driver: webDriver,
+  isBrowserInstalled,
   installBrowsers,
   serveMcp: async (flags) => {
     const { claimStdout, serveStdio } = await import("@probevia/mcp");

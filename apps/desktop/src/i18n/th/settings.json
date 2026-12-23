@@ -59,5 +59,20 @@
   "fps": "{{value}} fps",
   "fullPage": "ถ่ายภาพทั้งหน้าเว็บ (full page) ไม่ใช่แค่ส่วนที่เห็นบนจอ",
   "network": "เก็บ network log (HAR) ทุกครั้งที่รันเทสต์",
-  "captureHelp": "ไฟล์ภาพและวิดีโอเก็บในโฟลเดอร์ {{folder}} ของโปรเจกต์ ไม่ส่งออกนอกเครื่อง"
+  "captureHelp": "ไฟล์ภาพและวิดีโอเก็บในโฟลเดอร์ {{folder}} ของโปรเจกต์ ไม่ส่งออกนอกเครื่อง",
+  "automatic": "อัตโนมัติ (Chrome หรือ Edge ในเครื่อง)",
+  "automaticNow": "อัตโนมัติ (ตอนนี้ {{browser}})",
+  "browserHelp": "อัตโนมัติคือใช้ Chrome ในเครื่อง ถ้าไม่มีใช้ Edge ถ้าไม่มีทั้งคู่ใช้ Chromium ที่ดาวน์โหลดไว้",
+  "browsers": "เบราว์เซอร์ในเครื่อง",
+  "browsersHelp": "Chrome และ Edge ใช้ตัวที่ลงไว้ในเครื่อง ตัวอื่นดาวน์โหลดเฉพาะที่จะใช้ได้",
+  "webkitHelp": "เป็นตัวที่ Playwright สร้าง ใกล้เคียง Safari แต่ไม่ใช่ Safari ตัวจริง",
+  "installed": "พร้อมใช้",
+  "notFound": "ไม่พบในเครื่อง",
+  "download": "ดาวน์โหลด",
+  "downloadBrowser": "ดาวน์โหลด {{browser}}",
+  "cancelDownload": "ยกเลิกดาวน์โหลด {{browser}}",
+  "downloading": "กำลังดาวน์โหลด {{browser}}",
+  "downloadStarting": "กำลังเริ่มดาวน์โหลด",
+  "downloadProgress": "ไฟล์ที่ {{file}} · {{percent}}% ของ {{megabytes}} MB",
+  "downloadFailed": "ดาวน์โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่"
 }

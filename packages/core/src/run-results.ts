@@ -68,6 +68,7 @@ export interface TestResult extends TestRecording {
   name: string;
   tags: string[];
   browser: Browser;
+  browserVersion?: string;
   status: "passed" | "failed";
   startedAt: Date;
   durationMs: number;

@@ -1,5 +1,9 @@
-import type { TestSummary } from "@probevia/protocol";
-import type { Browser } from "@probevia/schema";
+import type { ProjectSummary, TestSummary } from "@probevia/protocol";
+import {
+  type Browser,
+  type DownloadableBrowser,
+  downloadableBrowserSchema,
+} from "@probevia/schema";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -10,6 +14,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppState } from "../../app/app-state.js";
+import { useBrowsers, useDownloadBrowser } from "../../app/browsers.js";
 import {
   useCall,
   useEngine,
@@ -21,6 +26,7 @@ import { useNavigation } from "../../app/navigation.js";
 import { Button } from "../../components/ui/button.js";
 import { Notice } from "../../components/ui/card.js";
 import { Dialog } from "../../components/ui/dialog.js";
+import { DownloadProgress } from "../settings/browsers-card.js";
 import { chosenEnvironment } from "./environment.js";
 
 interface RunRequest {
@@ -35,14 +41,12 @@ type Question =
       ask: "browser";
       again: () => Promise<void>;
       browser: Browser;
-      progress: "idle" | "downloading" | "failed";
+      download: DownloadableBrowser | undefined;
+      failed: boolean;
     };
 
 type StartRun = (request: RunRequest) => void;
-type WithBrowser = (
-  browser: Browser,
-  action: () => Promise<void>,
-) => Promise<void>;
+type WithBrowser = (path: string, action: () => Promise<void>) => Promise<void>;
 
 const StartRunContext = createContext<StartRun | undefined>(undefined);
 const WithBrowserContext = createContext<WithBrowser | undefined>(undefined);
@@ -57,33 +61,50 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
   const { saved } = useAppState();
   const queries = useQueryClient();
   const queryOf = useProjectQueryOptions();
+  const startDownload = useDownloadBrowser();
   const [question, setQuestion] = useState<Question>();
   const close = () => setQuestion(undefined);
 
-  const isMissing = async (browser: Browser, again: () => Promise<void>) => {
+  const isMissing = async (
+    browser: Browser,
+    project: ProjectSummary,
+    again: () => Promise<void>,
+  ) => {
     const { installed } = await call("browser.status", { browser });
-    if (!installed) {
-      setQuestion({ ask: "browser", again, browser, progress: "idle" });
-    }
-    return !installed;
+    if (installed) return false;
+    const { data } = downloadableBrowserSchema.safeParse(browser);
+    const isDefault = project.usesDefaultBrowser && project.browser === browser;
+    const download = data ?? (isDefault ? "chromium" : undefined);
+    setQuestion({ ask: "browser", again, browser, download, failed: false });
+    return true;
   };
 
-  const withBrowser: WithBrowser = async (browser, action) => {
-    if (await isMissing(browser, () => withBrowser(browser, action))) return;
+  const withBrowser: WithBrowser = async (path, action) => {
+    const project = await queries.fetchQuery(
+      queryOf("project.summary", { path }),
+    );
+    const again = () => withBrowser(path, action);
+    if (project.browser && (await isMissing(project.browser, project, again))) {
+      return;
+    }
     close();
     await action();
   };
 
   const start = async (request: RunRequest) => {
     const { path, tests, files } = request;
-    const browsers = new Set(tests.flatMap((test) => test.browsers));
-    for (const browser of browsers) {
-      if (await isMissing(browser, () => start(request))) return;
+    const [project, list] = await Promise.all([
+      queries.fetchQuery(queryOf("project.summary", { path })),
+      queries.fetchQuery(queryOf("tests.list", { path })),
+    ]);
+    const wanted = new Set(tests.map(({ file }) => file));
+    const browsers = list.tests
+      .filter(({ file }) => wanted.has(file))
+      .flatMap((test) => test.browsers);
+    for (const browser of new Set(browsers)) {
+      if (await isMissing(browser, project, () => start(request))) return;
     }
     close();
-    const project = await queries.ensureQueryData(
-      queryOf("project.summary", { path }),
-    );
     const environment = chosenEnvironment(saved, project);
     await call("run.start", {
       path,
@@ -101,21 +122,22 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
     } else void attempt(() => start(request));
   };
 
-  const download = async (browser: Browser) => {
+  const download = async (browser: DownloadableBrowser) => {
     setQuestion((now) =>
-      now?.ask === "browser" ? { ...now, progress: "downloading" } : now,
+      now?.ask === "browser" ? { ...now, failed: false } : now,
     );
-    if (!(await attempt(() => call("browser.install", { browser })))) close();
+    if (!(await attempt(() => startDownload(browser)))) close();
   };
 
   useEffect(() =>
     onEvent((event) => {
       if (event.type !== "browserInstalled") return;
-      if (question?.ask !== "browser" || question.browser !== event.browser) {
+      if (question?.ask !== "browser" || question.download !== event.browser) {
         return;
       }
       if (event.ok) void attempt(question.again);
-      else setQuestion({ ...question, progress: "failed" });
+      else if (event.cancelled) close();
+      else setQuestion({ ...question, failed: true });
     }),
   );
 
@@ -157,9 +179,12 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
       )}
       {question?.ask === "browser" && (
         <BrowserDialog
-          browser={question.browser}
-          progress={question.progress}
-          onDownload={() => void download(question.browser)}
+          {...question}
+          onDownload={(browser) => void download(browser)}
+          onSettings={() => {
+            close();
+            go({ name: "settings" });
+          }}
           onClose={close}
         />
       )}
@@ -169,39 +194,70 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
 
 function BrowserDialog({
   browser,
-  progress,
+  download,
+  failed,
   onDownload,
+  onSettings,
   onClose,
 }: {
   browser: Browser;
-  progress: "idle" | "downloading" | "failed";
-  onDownload(): void;
+  download: DownloadableBrowser | undefined;
+  failed: boolean;
+  onDownload(browser: DownloadableBrowser): void;
+  onSettings(): void;
   onClose(): void;
 }) {
   const { t } = useTranslation(["runs", "common"]);
+  const call = useCall();
+  const attempt = useAttempt();
+  const states = useBrowsers();
   const name = t(`common:browser.${browser}`);
+  const progress = states.find(
+    (state) => state.browser === download,
+  )?.downloading;
+  const cancel = () => {
+    if (download && progress) {
+      void attempt(() => call("browser.cancel", { browser: download }));
+    }
+    onClose();
+  };
+  const help =
+    download === undefined
+      ? "chosenBrowserHelp"
+      : download === browser
+        ? "missingBrowserHelp"
+        : "noBrowserHelp";
   return (
     <Dialog
       title={t("missingBrowser", { browser: name })}
-      onClose={onClose}
+      onClose={cancel}
       footer={
         <>
-          <Button onClick={onClose}>{t("common:cancel")}</Button>
-          <Button
-            look="primary"
-            disabled={progress === "downloading"}
-            onClick={onDownload}
-          >
-            {t("download")}
-          </Button>
+          <Button onClick={cancel}>{t("common:cancel")}</Button>
+          {download === undefined ? (
+            <Button look="primary" onClick={onSettings}>
+              {t("openSettings")}
+            </Button>
+          ) : (
+            <Button
+              look="primary"
+              disabled={progress !== undefined}
+              onClick={() => onDownload(download)}
+            >
+              {t("download", { browser: t(`common:browser.${download}`) })}
+            </Button>
+          )}
         </>
       }
     >
-      <p>{t("missingBrowserHelp", { browser: name })}</p>
-      {progress === "downloading" && (
-        <p role="status">{t("downloading", { browser: name })}</p>
+      <p>{t(help, { browser: name })}</p>
+      {download && progress && (
+        <DownloadProgress
+          name={t(`common:browser.${download}`)}
+          progress={progress}
+        />
       )}
-      {progress === "failed" && (
+      {failed && !progress && (
         <Notice tone="failed" title={t("downloadFailed")} />
       )}
     </Dialog>

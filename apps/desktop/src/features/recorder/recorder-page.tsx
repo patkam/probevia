@@ -66,7 +66,7 @@ function StartForm({ path }: { path: string }) {
   const begin = async () => {
     setStarting(true);
     await attempt(() =>
-      withBrowser(settings?.browser ?? "chromium", () =>
+      withBrowser(path, () =>
         start(name.trim() || defaultName(), {
           path,
           record: true,

@@ -7,7 +7,7 @@ run จากโฟลเดอร์หลักของ repo หนึ่ง�
 ```sh
 pnpm install
 pnpm build
-pnpm probevia install-browsers chromium
+pnpm probevia install-browsers auto
 ```
 
 เปิดร้านทิ้งไว้ใน terminal แรก

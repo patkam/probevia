@@ -38,23 +38,54 @@ it("says what is wrong with a request", async () => {
   });
 });
 
-it("installs a browser once and tells when it is done", async () => {
-  const asked: string[][] = [];
-  const done = Promise.withResolvers<number>();
-  const { client, next } = await engine({
-    isBrowserInstalled: (browser) => browser === "chromium",
-    installBrowsers: (browsers) => {
-      asked.push([...browsers]);
-      return done.promise;
+it("downloads a browser once, tells how far it is, and can be stopped", async () => {
+  const progress = { file: 1, percent: 40, megabytes: 100 };
+  let downloads = 0;
+  const { client, next, events } = await engine({
+    isBrowserInstalled: (browser) => browser === "chrome",
+    downloadBrowser: async (_browser, { signal, onProgress }) => {
+      downloads += 1;
+      onProgress(progress);
+      if (downloads > 1) throw new Error("offline");
+      await new Promise((stop) => signal.addEventListener("abort", stop));
+      return false;
     },
   });
-  const status = (browser: "chromium" | "firefox") =>
+  const list = async () =>
+    Object.fromEntries(
+      (await client.call("browser.list", {})).map(({ browser, ...state }) => [
+        browser,
+        state,
+      ]),
+    );
+  const status = (browser: "chrome" | "firefox") =>
     client.call("browser.status", { browser });
-  expect(await status("chromium")).toEqual({ installed: true });
+  expect(await status("chrome")).toEqual({ installed: true });
   expect(await status("firefox")).toEqual({ installed: false });
+  await client.call("browser.cancel", { browser: "firefox" });
   await client.call("browser.install", { browser: "firefox" });
   await client.call("browser.install", { browser: "firefox" });
-  done.reject(new Error("offline"));
-  expect(await next("browserInstalled")).toMatchObject({ ok: false });
-  expect(asked).toEqual([["firefox"]]);
+  expect(await next("browserProgress")).toMatchObject({
+    browser: "firefox",
+    progress,
+  });
+  expect(await list()).toEqual({
+    chrome: { installed: true },
+    msedge: { installed: false },
+    chromium: { installed: false },
+    firefox: { installed: false, downloading: progress },
+    webkit: { installed: false },
+  });
+  await client.call("browser.cancel", { browser: "firefox" });
+  expect(await next("browserInstalled")).toMatchObject({
+    ok: false,
+    cancelled: true,
+  });
+  expect(downloads).toBe(1);
+  events.length = 0;
+  await client.call("browser.install", { browser: "firefox" });
+  expect(await next("browserInstalled")).toMatchObject({
+    ok: false,
+    cancelled: false,
+  });
 });

@@ -1,5 +1,5 @@
 import type { Driver, EnvironmentVariables } from "@probevia/core";
-import type { Browser } from "@probevia/schema";
+import type { Browser, DownloadableBrowser } from "@probevia/schema";
 
 export const exitCodes = {
   passed: 0,
@@ -12,7 +12,7 @@ export interface InitAnswers {
   name: string;
   url: string;
   environments: Record<string, string>;
-  browser: Browser;
+  browser?: Browser;
 }
 
 export interface McpFlags {
@@ -32,8 +32,9 @@ export interface CliContext {
   ask(defaults: { name: string }): Promise<InitAnswers | undefined>;
   driver?: Driver;
   serveMcp?(flags: McpFlags): Promise<void>;
+  isBrowserInstalled?(browser: Browser): boolean;
   installBrowsers?(
-    browsers: readonly Browser[],
+    browsers: readonly DownloadableBrowser[],
     extraArgs?: readonly string[],
   ): Promise<number>;
 }
