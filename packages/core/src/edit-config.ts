@@ -23,6 +23,10 @@ function plainSecrets(value: unknown, path: readonly string[]): string[] {
     : [];
 }
 
+function isEnvironment(path: readonly string[]): boolean {
+  return path[0] === "environments" && path.length === 2;
+}
+
 export async function readConfig(file: string): Promise<ProjectConfig> {
   return parseConfig(file, await readFile(file, "utf8")).config;
 }
@@ -47,7 +51,7 @@ export async function updateConfig(
   const updated = changes.reduce(
     (edited, { path, value }) =>
       value === undefined
-        ? deleteYamlValue(edited, path)
+        ? deleteYamlValue(edited, path, isEnvironment)
         : setYamlValue(edited, path, value),
     text,
   );

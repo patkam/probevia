@@ -159,6 +159,29 @@ describe("settings", () => {
     });
   });
 
+  it("never reads a config that is half written", async () => {
+    const { client } = await engine();
+    const path = await shop();
+    let saving = true;
+    const read = async () => {
+      while (saving) {
+        await client.call("project.settings", { path });
+        const { state } = await client.call("project.summary", { path });
+        expect(state).toBe("ready");
+      }
+    };
+    const save = async () => {
+      for (let count = 0; count < 300; count += 1) {
+        await client.call("project.update", {
+          path,
+          changes: [{ path: ["settings", "retries"], value: count % 5 }],
+        });
+      }
+      saving = false;
+    };
+    await Promise.all([save(), read(), read(), read()]);
+  });
+
   it("refuses a secret and an address that is not a URL", async () => {
     const { client } = await engine();
     const path = await shop();

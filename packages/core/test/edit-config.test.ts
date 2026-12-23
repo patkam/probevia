@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
+import { parse } from "yaml";
 import { loadProject, updateConfig } from "../src/index.js";
 import { failure, project } from "./helpers.js";
 
@@ -73,6 +74,24 @@ it("removes a value and the empty group it was in", async () => {
   });
   expect(text).not.toContain("variables");
   expect(text).toContain("baseUrl: https://dev.example.com");
+});
+
+it("keeps an environment when its last value is removed", async () => {
+  const url = ["environments", "staging", "targets", "web"] as const;
+  const { text } = await edited({ path: url }, { path: url });
+  expect(text).toContain("  staging: {}\n");
+  const { text: added } = await edited(
+    { path: url },
+    { path: [...url, "baseUrl"], value: "https://new.example.com" },
+  );
+  expect(parse(added).environments.staging).toEqual({
+    targets: { web: { baseUrl: "https://new.example.com" } },
+  });
+});
+
+it("removes an environment when asked to", async () => {
+  const { text } = await edited({ path: ["environments", "staging"] });
+  expect(Object.keys(parse(text).environments)).toEqual(["dev"]);
 });
 
 it("keeps Windows line endings", async () => {
