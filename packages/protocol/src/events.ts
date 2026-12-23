@@ -1,6 +1,7 @@
 import type { EngineMessage } from "@probevia/messages";
 import type { Browser, Step } from "@probevia/schema";
 import type { PlannedStep, RunStatus, StepPhase } from "./project.js";
+import type { PickedElement, PointedElement, Recording } from "./recording.js";
 
 export interface RunningTest {
   file: string;
@@ -48,6 +49,9 @@ export type EngineEvent =
       reportFile: string;
     }
   | { type: "runBroken"; runId: string; message: EngineMessage }
+  | { type: "recordingChanged"; recording: Recording }
+  | { type: "elementPointed"; element: PointedElement | null }
+  | { type: "elementPicked"; element: PickedElement | null }
   | { type: "browserInstalled"; browser: Browser; ok: boolean };
 
 export type EventOf<Type extends EngineEvent["type"]> = Extract<

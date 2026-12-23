@@ -1,4 +1,10 @@
-import type { Browser, SimpleLocator, Step } from "@probevia/schema";
+import type {
+  Browser,
+  ElementKind,
+  Locator,
+  SimpleLocator,
+  Step,
+} from "@probevia/schema";
 import type { ResolvedConfig } from "./config.js";
 
 export type SessionState = unknown;
@@ -87,6 +93,65 @@ export interface DriverSession {
   close(): Promise<void>;
 }
 
+export type WatchMode = "off" | "record" | "pick";
+
+export interface NamedElement {
+  kind: ElementKind;
+  name: string;
+}
+
+export interface FoundElement extends NamedElement {
+  locators: SimpleLocator[];
+  picture?: Uint8Array;
+}
+
+export interface PickedElement extends FoundElement {
+  text: string;
+  value?: string;
+  visible: boolean;
+  enabled: boolean;
+}
+
+export type UserAction =
+  | { type: "goto"; url: string }
+  | { type: "click"; element: FoundElement }
+  | {
+      type: "type";
+      element: FoundElement;
+      field: string;
+      text: string;
+      password: boolean;
+    }
+  | { type: "select"; element: FoundElement; options: string[] }
+  | { type: "press"; key: string; element?: FoundElement };
+
+export type WatchProblem =
+  "newTab" | "dialog" | "file" | "lostElement" | "weakLocator" | "blockedClick";
+
+export interface WatchEvents {
+  action(action: UserAction): void;
+  pointed(element: NamedElement | undefined): void;
+  picked(element: PickedElement | undefined): void;
+  problem(problem: WatchProblem): void;
+  closed(): void;
+}
+
+export interface WatchOptions extends SessionOptions {
+  labels: Readonly<Record<ElementKind, string>>;
+  events: WatchEvents;
+}
+
+export interface LocatorTrial {
+  count: number;
+  better: SimpleLocator[];
+}
+
+export interface WatchedSession extends DriverSession {
+  setMode(mode: WatchMode): Promise<void>;
+  tryLocator(locator: Locator): Promise<LocatorTrial>;
+}
+
 export interface Driver {
   open(options: SessionOptions): Promise<DriverSession>;
+  watch?(options: WatchOptions): Promise<WatchedSession>;
 }
