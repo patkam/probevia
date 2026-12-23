@@ -74,6 +74,32 @@ describe("a run with failures", () => {
   });
 });
 
+it("lists the files that a step downloaded", async () => {
+  const downloads = [
+    { name: "a #1.csv", path: "assets/downloads/01/02-a #1.csv", size: 12 },
+    { name: "b.zip", path: "assets/downloads/01/02-b.zip", size: 1536 },
+    {
+      name: "c.iso",
+      path: "assets/downloads/01/02-c.iso",
+      size: 3 * 1024 ** 2,
+    },
+  ];
+  const steps = [step("goto /"), step('download "a #1.csv"', { downloads })];
+  render(<App results={results([test({ steps })])} />);
+  expect(screen.queryByText("ไฟล์ที่ดาวน์โหลด")).toBeNull();
+  await userEvent.click(button(/2\. download/));
+  expect(screen.getByText("ไฟล์ที่ดาวน์โหลด")).toBeTruthy();
+  const links = screen.getAllByRole("link");
+  expect(links.map((link) => link.getAttribute("href"))[0]).toBe(
+    "assets/downloads/01/02-a%20%231.csv",
+  );
+  expect(links.map((link) => link.parentElement?.textContent)).toEqual([
+    "a #1.csv 12 B",
+    "b.zip 1.5 KB",
+    "c.iso 3.0 MB",
+  ]);
+});
+
 describe("reusable steps", () => {
   it("open on the step that failed inside them", () => {
     render(<App results={results([testWithFlows(true)])} />);

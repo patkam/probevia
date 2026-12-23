@@ -12,19 +12,22 @@ export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
 export interface VariableScope {
   variables: Readonly<Record<string, string>>;
   env: EnvironmentVariables;
-  runtimeNames?: ReadonlySet<string>;
+  isRuntime?(name: string): boolean;
+  explainMissing?(name: string): string;
   secrets: SecretRegistry;
 }
 
 export interface Interpolation<Value> {
   value: Value;
   diagnostics: Diagnostic[];
+  usesRuntime: boolean;
 }
 
 function interpolateText(
   text: string,
   scope: VariableScope,
   report: (message: string) => void,
+  foundRuntime: () => void,
 ): string {
   return text.replace(placeholder, (matched: string, inner: string) => {
     if (matched.startsWith("$$")) return matched.slice(1);
@@ -44,14 +47,17 @@ function interpolateText(
       report(`variable "${matched}" เขียนไม่ถูกรูปแบบ`);
       return matched;
     }
+    if (scope.isRuntime?.(inner)) {
+      foundRuntime();
+      return matched;
+    }
     if (Object.hasOwn(scope.variables, inner)) {
       return scope.variables[inner] as string;
     }
-    if (!scope.runtimeNames?.has(inner)) {
-      report(
+    report(
+      scope.explainMissing?.(inner) ??
         `variable "${inner}" ไม่มีค่า${didYouMean(inner, Object.keys(scope.variables))}`,
-      );
-    }
+    );
     return matched;
   });
 }
@@ -63,10 +69,16 @@ export function interpolate<Value>(
   path: Path,
 ): Interpolation<Value> {
   const diagnostics: Diagnostic[] = [];
+  let usesRuntime = false;
   const visit = (current: unknown, currentPath: Path): unknown => {
     if (typeof current === "string") {
-      return interpolateText(current, scope, (message) =>
-        diagnostics.push(source.at(currentPath, message)),
+      return interpolateText(
+        current,
+        scope,
+        (message) => diagnostics.push(source.at(currentPath, message)),
+        () => {
+          usesRuntime = true;
+        },
       );
     }
     if (Array.isArray(current)) {
@@ -82,7 +94,8 @@ export function interpolate<Value>(
     }
     return current;
   };
-  return { value: visit(value, path) as Value, diagnostics };
+  const result = visit(value, path) as Value;
+  return { value: result, diagnostics, usesRuntime };
 }
 
 export function toText(

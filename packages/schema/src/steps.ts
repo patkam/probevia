@@ -94,6 +94,26 @@ const storageSchema = z.union([
   z.strictObject({ type: storageType, clear: z.literal(true) }),
 ]);
 
+const fileChecksSchema = z
+  .strictObject({
+    exists: z.boolean().optional().describe("false คือต้องไม่มีไฟล์นี้"),
+    sizeMin: z.int().min(0).optional().describe("ขนาดเล็กสุดเป็น byte"),
+    sizeMax: z.int().min(0).optional().describe("ขนาดใหญ่สุดเป็น byte"),
+    contains: nonEmptyString.optional().describe("ข้อความที่ต้องมีในไฟล์"),
+    sha256: nonEmptyString.optional(),
+  })
+  .refine((checks) => Object.keys(checks).length > 0, {
+    message: "ต้องมี exists, sizeMin, sizeMax, contains หรือ sha256",
+  })
+  .refine(
+    (checks) => checks.exists !== false || Object.keys(checks).length === 1,
+    { message: "exists: false ใช้คู่กับการตรวจอื่นไม่ได้" },
+  )
+  .refine(
+    ({ sizeMin = 0, sizeMax = Number.POSITIVE_INFINITY }) => sizeMin <= sizeMax,
+    { message: "sizeMin ต้องไม่เกิน sizeMax" },
+  );
+
 const keySchema = nonEmptyString.regex(
   /^(?!(?:.*\+)?(?:[Cc]trl|CTRL|[Cc]md|CMD|[Cc]ommand|[Oo]ption|[Ww]in)(?:\+|$))/,
   "ใช้ชื่อปุ่ม Control, Meta, Alt หรือ ControlOrMeta (Ctrl บน Windows และ Cmd บน macOS)",
@@ -150,16 +170,13 @@ export const stepActionSchemas = {
   use: nonEmptyString.describe(
     "เรียก reusable steps ด้วยชื่อไฟล์ เช่น login คือ flows/login.flow.yaml",
   ),
+  download: nonEmptyString.describe(
+    "รอไฟล์ที่ดาวน์โหลดจาก step ก่อนหน้า แล้วเก็บด้วยชื่อนี้ เช่น report.csv",
+  ),
   file: z
     .strictObject({
-      path: nonEmptyString,
-      expect: z.strictObject({
-        exists: z.boolean().optional(),
-        sizeMin: z.int().min(0).optional(),
-        sizeMax: z.int().min(0).optional(),
-        contains: nonEmptyString.optional(),
-        sha256: nonEmptyString.optional(),
-      }),
+      path: nonEmptyString.describe("path จากราก project หรือ ${lastDownload}"),
+      expect: fileChecksSchema,
     })
     .describe("ตรวจไฟล์ เช่น ไฟล์ที่ดาวน์โหลด"),
   shell: z

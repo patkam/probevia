@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { AssetFolder } from "./asset-folder.js";
 import { findFfmpeg } from "./convert-video.js";
 import { testFileName } from "./discover.js";
+import { DownloadFolder } from "./download-folder.js";
 import type { Driver, SessionState } from "./driver.js";
 import type { PreparedRun, PreparedTest } from "./prepare.js";
 import {
@@ -72,10 +73,10 @@ async function executeTest(
   const started = performance.now();
   const fileName = safeFileName(testFileName(test.file));
   const order = String(testNumber).padStart(2, "0");
-  const images = new AssetFolder(
-    folder,
-    `${order}-${fileName}-${test.browser}`,
-  );
+  const folderName = `${order}-${fileName}-${test.browser}`;
+  const images = new AssetFolder(folder, folderName);
+  const downloads = new DownloadFolder(folder, folderName);
+  const clearFiles = () => Promise.all([images.clear(), downloads.clear()]);
   let opened = 0;
   const attemptWith = (renewing: boolean) => {
     opened += 1;
@@ -84,6 +85,7 @@ async function executeTest(
       project: run.project,
       driver,
       images,
+      downloads,
       options,
       sessions,
       renewing,
@@ -93,7 +95,7 @@ async function executeTest(
   const attempt = async () => {
     const outcome = await attemptWith(false);
     if (outcome.expiredFlow === undefined) return outcome;
-    await images.clear();
+    await clearFiles();
     events?.emit("sessionExpired", outcome.expiredFlow, test);
     return attemptWith(true);
   };
@@ -102,7 +104,7 @@ async function executeTest(
   let outcome = await attempt();
   const attempts = [toAttemptResult(outcome, startedAt, started)];
   while (outcome.failure && attempts.length <= retries) {
-    await images.clear();
+    await clearFiles();
     const failed = attempts.at(-1) as AttemptResult;
     events?.emit("testRetry", failed, attempts.length + 1, retries + 1);
     const retriedAt = new Date();

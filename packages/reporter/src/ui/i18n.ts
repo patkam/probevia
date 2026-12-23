@@ -45,6 +45,7 @@ const th = {
   screenshotFailed: "ถ่ายภาพไม่ได้: {{reason}}",
   screenshotMissing:
     "ไม่พบไฟล์ {{path}} ให้ย้ายหรือส่ง report ไปทั้งโฟลเดอร์ เพราะภาพอยู่ในโฟลเดอร์ assets",
+  downloads: "ไฟล์ที่ดาวน์โหลด",
   automaticFailed: "ภาพตอนพัง",
   automaticAfter: "ภาพหลังจบ step",
   noSteps: "ไม่มี step ที่ได้ run",
@@ -174,6 +175,7 @@ const en: typeof th = {
   screenshotFailed: "Could not take a screenshot: {{reason}}",
   screenshotMissing:
     "{{path}} was not found. Move or send the whole run folder, because screenshots are in its assets folder",
+  downloads: "Downloaded files",
   automaticFailed: "Screenshot at the failure",
   automaticAfter: "Screenshot after the step",
   noSteps: "No step ran",

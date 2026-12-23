@@ -5,6 +5,7 @@ import { positionInStack } from "./call-site.js";
 import type { ProjectContext } from "./config.js";
 import type { HookName } from "./define-test.js";
 import { type FilePosition, ProbeviaError } from "./diagnostics.js";
+import type { DownloadFolder } from "./download-folder.js";
 import type {
   Driver,
   DriverSession,
@@ -12,7 +13,8 @@ import type {
   SessionState,
 } from "./driver.js";
 import { parseDuration } from "./duration.js";
-import type { ExpandedStep } from "./expand.js";
+import { executeStep } from "./execute-step.js";
+import { type ExpandedStep, lastDownloadName } from "./expand.js";
 import type { KeptSession } from "./kept-session.js";
 import type { PreparedPart, PreparedScript, PreparedTest } from "./prepare.js";
 import { createProbe } from "./probe.js";
@@ -31,6 +33,7 @@ export interface AttemptOptions {
   project: ProjectContext;
   driver: Driver;
   images: AssetFolder;
+  downloads: DownloadFolder;
   options: RunOptions;
   sessions: Map<string, SessionState>;
   renewing: boolean;
@@ -65,6 +68,8 @@ function timeoutFor(step: Step, defaultTimeout: string): number {
 function leavesPageAlone(step: Step): boolean {
   return (
     "expect" in step ||
+    "file" in step ||
+    "download" in step ||
     "wait" in step ||
     ("storage" in step && "expect" in step.storage)
   );
@@ -74,6 +79,7 @@ export class TestAttempt {
   readonly #options: AttemptOptions;
   readonly #steps: StepResult[] = [];
   readonly #recorder: StepRecorder;
+  readonly #saved: Record<string, string> = {};
   #resumed: StepResult[] | undefined;
   #stepCount = 0;
   #driverSession: DriverSession | undefined;
@@ -132,17 +138,21 @@ export class TestAttempt {
   }
 
   async #runPart(
-    { steps, positions, keptSession, script }: PreparedPart,
+    { steps, positions, completions, keptSession, script }: PreparedPart,
     phase: HookName | undefined,
   ): Promise<void> {
     if (this.#cannotOpen) return;
     this.#phase = phase;
     try {
       if (!script) {
-        const expanded = steps.map((step, index) => ({
-          step,
-          origin: positions[index] as ExpandedStep["origin"],
-        }));
+        const expanded = steps.map((step, index): ExpandedStep => {
+          const complete = completions.get(index);
+          return {
+            step,
+            origin: positions[index] as ExpandedStep["origin"],
+            ...(complete ? { complete } : {}),
+          };
+        });
         await this.#runSteps(expanded, keptSession);
       } else if (!this.#stopped) {
         await this.#runScript(script);
@@ -161,7 +171,7 @@ export class TestAttempt {
     const { test, project } = this.#options;
     const { probe, finish } = createProbe({
       test,
-      variables,
+      variables: () => ({ ...variables, ...this.#saved }),
       env: project.env,
       secrets: project.secrets,
       runStep: async (step, position) => {
@@ -290,17 +300,20 @@ export class TestAttempt {
   }
 
   async #perform(expanded: ExpandedStep, number: number): Promise<StepResult> {
-    const { step } = expanded;
-    if (!leavesPageAlone(step)) await this.#recorder.flush();
+    const { complete } = expanded;
+    if (!leavesPageAlone(expanded.step)) await this.#recorder.flush();
     const { config } = this.#options.project;
     const session = this.#driverSession as DriverSession;
     const result = this.#skipped(expanded);
     const started = performance.now();
     result.startedAt = Date.now();
     try {
+      if (complete) result.step = complete(this.#saved);
+      const { step } = result;
       const timeoutMs = timeoutFor(step, config.settings.timeout);
       await withinTime(timeoutMs, (signal) =>
-        session.execute(step, {
+        executeStep(step, session, {
+          root: config.root,
           signal,
           timeoutMs,
           usedFallback: (locator) => {
@@ -308,6 +321,8 @@ export class TestAttempt {
           },
           attachScreenshot: (name, png) =>
             this.#attach(number, result, name, png, false),
+          saveDownload: (name, save) =>
+            this.#saveDownload(number, result, name, save),
         }),
       );
       result.status = "passed";
@@ -367,6 +382,19 @@ export class TestAttempt {
     const shown = project.secrets.mask(name);
     const path = await images.saveScreenshot(stepNumber, shown, png);
     screenshots.push({ name: shown, path, automatic });
+  }
+
+  async #saveDownload(
+    stepNumber: number,
+    result: StepResult,
+    name: string,
+    save: (file: string) => Promise<void>,
+  ): Promise<void> {
+    const { downloads, project } = this.#options;
+    const shown = project.secrets.mask(name);
+    const { file, ...saved } = await downloads.save(stepNumber, shown, save);
+    result.downloads = [...(result.downloads ?? []), saved];
+    this.#saved[lastDownloadName] = file;
   }
 
   async #openFresh(): Promise<void> {

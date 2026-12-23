@@ -10,6 +10,7 @@ import type {
   BrowserContextOptions,
   Page,
 } from "playwright-core";
+import { Downloads } from "./downloads.js";
 import { explain } from "./errors.js";
 
 const windowSize = { width: 1280, height: 720 };
@@ -17,6 +18,7 @@ const closeTimeoutMs = 15_000;
 
 export interface RecordedPage {
   context: BrowserContext;
+  downloads: Downloads;
   page: Page;
   finish(): Promise<SessionRecording>;
 }
@@ -24,8 +26,9 @@ export interface RecordedPage {
 async function openPage(browser: Browser, options: BrowserContextOptions) {
   const context = await browser.newContext(options);
   try {
+    const downloads = new Downloads(context);
     const page = await context.newPage();
-    return { context, page, startedAt: Date.now() };
+    return { context, downloads, page, startedAt: Date.now() };
   } catch (error) {
     await Promise.allSettled([context.close()]);
     throw error;
@@ -60,7 +63,7 @@ export async function openRecordedPage(
     }
   }
   const filmed = opened !== undefined;
-  const { context, page, startedAt } =
+  const { context, downloads, page, startedAt } =
     opened ?? (await openPage(browser, withHar));
   const finish = async (): Promise<SessionRecording> => {
     const video = filmed ? page.video() : null;
@@ -79,5 +82,5 @@ export async function openRecordedPage(
       ...(har ? { har } : {}),
     };
   };
-  return { context, page, finish };
+  return { context, downloads, page, finish };
 }

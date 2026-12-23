@@ -54,7 +54,7 @@ async function open(options: SessionOptions): Promise<DriverSession> {
   const browser = await launch(options.browser, options.headed ?? false);
   try {
     const state = isWebSessionState(options.state) ? options.state : undefined;
-    const { page, finish } = await openRecordedPage(
+    const { page, downloads, finish } = await openRecordedPage(
       browser,
       state ? { storageState: state.storage } : {},
       options.recording,
@@ -67,6 +67,9 @@ async function open(options: SessionOptions): Promise<DriverSession> {
     const runner = new StepRunner(page, options);
     return {
       execute: async (step, stepContext) => {
+        if ("download" in step) {
+          return downloads.save(step.download, stepContext);
+        }
         await runner.execute(step, stepContext);
         if (oftenLoadsData(step)) activity.expectRequests();
       },

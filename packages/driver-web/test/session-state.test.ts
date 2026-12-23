@@ -77,6 +77,7 @@ async function execute(session: DriverSession, ...steps: Step[]) {
       signal: AbortSignal.timeout(2000),
       usedFallback: () => {},
       attachScreenshot: async () => {},
+      saveDownload: async () => {},
     });
   }
 }

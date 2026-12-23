@@ -80,6 +80,7 @@ async function open(recording: Partial<RecordingOptions> = {}) {
       signal: AbortSignal.timeout(5000),
       usedFallback: () => {},
       attachScreenshot: async () => {},
+      saveDownload: async () => {},
     });
   return { session, step };
 }

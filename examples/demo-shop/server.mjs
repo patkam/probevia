@@ -68,7 +68,13 @@ document.addEventListener("click", async ({ target }) => {
   );
 }
 
+const productsCsv = () =>
+  ["name,price", ...products.map(({ name, price }) => `${name},${price}`)]
+    .join("\n")
+    .concat("\n");
+
 const homeContent = `<p>พิมพ์ชื่อสินค้าแล้วกดค้นหา</p>
+<p><a href="/products.csv" download>ดาวน์โหลดรายการสินค้า</a></p>
 <aside id="welcome" hidden>ยินดีต้อนรับสู่ร้านตัวอย่าง <button>เข้าใจแล้ว</button></aside>
 <script>
 const welcome = document.querySelector("#welcome");
@@ -163,6 +169,14 @@ export async function startShop(port = 0) {
         "content-type": "application/json; charset=utf-8",
       });
       response.end(JSON.stringify(body));
+      return;
+    }
+    if (url.pathname === "/products.csv") {
+      response.writeHead(200, {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": 'attachment; filename="products.csv"',
+      });
+      response.end(productsCsv());
       return;
     }
     const render = routes.get(url.pathname);

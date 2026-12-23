@@ -11,6 +11,12 @@ export const screenshotReportSchema = z.strictObject({
   automatic: z.boolean().describe("false เมื่อมาจาก step screenshot"),
 });
 
+export const downloadReportSchema = z.strictObject({
+  name: z.string(),
+  path: nonEmptyString.describe("path จากโฟลเดอร์ของการ run"),
+  size: z.int().min(0).describe("ขนาดเป็น byte"),
+});
+
 export const stepCallSchema = z.strictObject({
   flow: nonEmptyString.describe("ชื่อที่ใช้ใน step use"),
   name: z.string(),
@@ -70,6 +76,7 @@ export const stepReportSchema = z.strictObject({
     .optional()
     .describe("เวลาเริ่มของ step ใน video ของ test"),
   storage: stepStorageSchema.optional(),
+  downloads: z.array(downloadReportSchema).min(1).optional(),
 });
 
 export const videoReportSchema = z.strictObject({
@@ -151,6 +158,7 @@ export const resultsSchema = z.strictObject({
 });
 
 export type ScreenshotReport = z.infer<typeof screenshotReportSchema>;
+export type DownloadReport = z.infer<typeof downloadReportSchema>;
 export type StepCall = z.infer<typeof stepCallSchema>;
 export type StorageChange = z.infer<typeof storageChangeSchema>;
 export type StepStorage = z.infer<typeof stepStorageSchema>;

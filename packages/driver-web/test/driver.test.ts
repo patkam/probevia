@@ -70,6 +70,7 @@ async function step(value: Step, timeoutMs = 2000): Promise<void> {
     attachScreenshot: async (name, png) => {
       attached.push({ name, png });
     },
+    saveDownload: async () => {},
   });
 }
 
@@ -279,6 +280,7 @@ it("starts every test with empty storage, and explains a dead site", async () =>
       signal: AbortSignal.timeout(2000),
       usedFallback: () => {},
       attachScreenshot: async () => {},
+      saveDownload: async () => {},
     });
   try {
     await inOther({ goto: "/form" });
