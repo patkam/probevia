@@ -1,0 +1,39 @@
+name: probevia
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  web-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROBEVIA_BROWSERS: none
+    steps:
+      - uses: actions/checkout@v5
+      - name: install Probevia
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
+          echo "$HOME/.probevia/bin" >> "$GITHUB_PATH"
+      - name: install the browser
+        run: probevia install-browsers chromium --with-deps
+      - name: run the tests
+        run: |
+          node examples/demo-shop/server.mjs &
+          probevia run examples/demo-shop/tests --junit test-results/junit.xml
+      - name: show the results
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: test-results/junit.xml
+          annotate_only: true
+          detailed_summary: true
+      - name: keep the report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: probevia-results
+          path: examples/demo-shop/probevia-results/

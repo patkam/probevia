@@ -1,0 +1,6 @@
+name: The home page says what the site is
+tags: [smoke]
+steps:
+  - goto: /
+  - expect: { css: h1, text: Example Domain }
+  - screenshot: home page

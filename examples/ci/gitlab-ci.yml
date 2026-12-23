@@ -1,0 +1,18 @@
+web-tests:
+  image: node:26
+  timeout: 15 minutes
+  variables:
+    PROBEVIA_BROWSERS: none
+  before_script:
+    - curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
+    - export PATH="$HOME/.probevia/bin:$PATH"
+    - probevia install-browsers chromium --with-deps
+  script:
+    - node examples/demo-shop/server.mjs &
+    - probevia run examples/demo-shop/tests --junit test-results/junit.xml
+  artifacts:
+    when: always
+    paths:
+      - examples/demo-shop/probevia-results/
+    reports:
+      junit: test-results/junit.xml

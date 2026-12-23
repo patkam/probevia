@@ -7,7 +7,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { join } from "node:path";
 import type { Driver } from "@probevia/core";
 import { resultsSchema } from "@probevia/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -174,14 +174,19 @@ describe("exit code of run", () => {
     );
   });
 
-  it("finds the project from the path outside its folder", async () => {
+  it("uses the project of the path before the one of the folder", async () => {
     await addTest("a", `name: a\n${open}`);
     await writeFile(
       join(cwd, "probevia.config.yaml"),
       "version: 1\nname: found\n",
     );
-    const outside = { cwd: dirname(cwd), driver: driver() };
-    const folder = join(basename(cwd), "tests");
+    const outside = { cwd: join(cwd, "other"), driver: driver() };
+    await mkdir(outside.cwd);
+    await writeFile(
+      join(outside.cwd, "probevia.config.yaml"),
+      "version: 1\nname: other\n",
+    );
+    const folder = join("..", "tests");
     expect(await cli(["run", folder], outside)).toBe(0);
     expect(printed()).toContain("found");
   });

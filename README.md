@@ -1,49 +1,132 @@
 # Probevia
 
-Probevia ทดสอบเว็บแบบอัตโนมัติ มีสามทางเข้าบน engine และ test file ชุดเดียวกัน
+**English** · [ไทย](README.th.md)
 
-- **แอปสำหรับ QA:** สร้าง test ด้วยการ record ไม่ต้องเขียนโค้ด
-- **CLI สำหรับนักพัฒนา:** `probevia run` กับไฟล์ YAML หรือ TypeScript
-- **MCP server สำหรับ AI:** ให้ AI สั่งเว็บและร่าง test ให้คนตรวจ
+Probevia tests websites in Chromium, Firefox and WebKit. A test is a short YAML file, and every run leaves a report with pictures, video, network traffic and storage. Everything stays on your computer: no account, no telemetry.
 
-> สถานะ: กำลังสร้างเวอร์ชันแรก ตอนนี้ `probevia run` เปิด browser บอกผลทีละ step และเขียน report HTML กับ JUnit XML ได้ พร้อม video, network และ storage ของแต่ละ test ยังไม่มีหน้าจอแอป
+There are three ways in, all on the same engine and the same test files:
 
-## เริ่มพัฒนา
+| For             | Use                                                                | State          |
+| --------------- | ------------------------------------------------------------------ | -------------- |
+| Developers      | The CLI: `probevia run` with YAML or TypeScript tests              | Works today    |
+| AI agents       | An MCP server that runs tests and drafts new ones for you to check | Being built    |
+| QA without code | A desktop app that records tests, for Windows and macOS            | Planned for v1 |
 
-ต้องมี Node.js LTS และ pnpm เวอร์ชันตาม `packageManager` ใน `package.json`
+![Report of a run in which one of three tests failed](docs/images/report-en.png)
+
+The messages of the CLI and most of the documentation are in Thai. The report switches between Thai and English.
+
+## Install
+
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
+```
+
+macOS:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
+```
+
+The script needs no administrator rights. It downloads Node.js if you have none, builds Probevia from this repository, adds `probevia` to your PATH and installs Chromium. Run it again to update. [More about installing and uninstalling](docs/install.md) (Thai)
+
+Probevia is not on npm yet. Once it is, `npm i -g probevia` will do the same for people who already have Node.js.
+
+## Quick start
+
+Open a new terminal, then create a project for the site you want to test:
+
+```sh
+probevia init my-shop --url https://example.com
+cd my-shop
+probevia run
+```
+
+`init` creates `probevia.config.yaml`, a first test and a login example. `run` opens the site in Chromium without a window and prints each step. Exit code 0 means that every test passed.
+
+Now write a test of your own. Save this as `tests/first.probe.yaml`:
+
+```yaml examples/quick-start/tests/first.probe.yaml
+name: The home page says what the site is
+tags: [smoke]
+steps:
+  - goto: /
+  - expect: { css: h1, text: Example Domain }
+  - screenshot: home page
+```
+
+Run only that file, and watch the browser this time:
+
+```sh
+probevia run tests/first.probe.yaml --headed
+```
+
+The last line of the output is the path of `report.html`. Open it in any browser.
+
+## Write tests
+
+A longer example, from the [demo shop](examples/demo-shop) in this repository:
+
+```yaml examples/demo-shop/tests/product-english.probe.yaml
+name: Open a product in English
+tags: [product, english]
+target: shop-web
+steps:
+  - goto: /en
+  - type: { into: { placeholder: Search products }, text: speaker }
+  - click: { role: button, name: Search }
+  - click: { role: link, name: Portable speaker }
+  - expect: { css: h2, text: Portable speaker }
+  - expect: { testId: price, text: 890 THB }
+  - click: { role: button, name: Add to cart }
+  - expect: { role: status, text: Sold out }
+```
+
+These guides are in Thai, with examples that read the same in any language:
+
+- [Every step, locator and check](docs/test-file.md)
+- [Steps that several tests share, such as logging in](docs/reusable-steps.md)
+- [Tests in TypeScript](docs/typescript.md)
+- [Project settings, environments and secrets](docs/config.md)
+- [Reports, pictures, video and network](docs/report.md)
+
+## Run
+
+Probevia is meant to run on your own computer first.
+
+| To                     | Use                                                                |
+| ---------------------- | ------------------------------------------------------------------ |
+| Choose tests           | `probevia run tests/cart`, `--tag smoke` or `--grep "search"`      |
+| Choose an environment  | `probevia run --env staging`                                       |
+| Use every browser      | `probevia install-browsers all`, then `probevia run --browser all` |
+| Run failed tests again | `probevia run --retries 2`                                         |
+
+| Exit code | Meaning                                                                 |
+| --------- | ----------------------------------------------------------------------- |
+| 0         | Every test passed                                                       |
+| 1         | A test failed                                                           |
+| 2         | A mistake in the config, a test file or the command, or no test matched |
+
+## Use it in CI
+
+CI is optional, and Probevia does not depend on any one service. It writes JUnit XML and needs no display. There are working examples for [GitHub Actions](examples/ci/github-actions.yml), [GitLab CI](examples/ci/gitlab-ci.yml) and [Jenkins](examples/ci/Jenkinsfile), and a [short guide](docs/ci.md) (Thai).
+
+## Contribute
+
+You need Node.js LTS, and pnpm in the version that `packageManager` in `package.json` names.
 
 ```sh
 pnpm install
 pnpm build
 pnpm probevia install-browsers chromium
+pnpm lint
+pnpm typecheck
 pnpm test
 ```
 
-ลอง CLI จาก repo
-
-```sh
-pnpm probevia init my-shop --url https://example.com
-pnpm probevia run my-shop/tests --config my-shop/probevia.config.yaml
-```
-
-| exit code | ความหมาย                                           |
-| --------- | -------------------------------------------------- |
-| 0         | ผ่านทั้งหมด                                           |
-| 1         | มี test พัง หรือยกเลิก `init`                          |
-| 2         | config, test file หรือคำสั่งผิด หรือไม่มี test ที่ตรงเงื่อนไข |
-| 3         | ยังไม่ได้ run เพราะ CLI ไม่ได้ต่อตัวสั่ง browser            |
-
-## เอกสาร
-
-- [รูปแบบ test file](docs/test-file.md)
-- [test ที่เขียนเป็น TypeScript](docs/typescript.md)
-- [รูปแบบ config ของ project](docs/config.md)
-- [ผลการ run, report และ CI](docs/report.md)
-- [reusable steps](docs/reusable-steps.md)
-- [ร้านตัวอย่างที่ run ได้จริง](examples/demo-shop)
-- [ตัวอย่างรูปแบบไฟล์ครบทุก step](examples/shop)
-- [การตัดสินใจด้านโครงสร้าง](docs/adr)
-- [แนวทางการพัฒนา](AGENTS.md)
+`pnpm probevia` runs the CLI you just built. Read the [development guide](AGENTS.md) and the [design decisions](docs/adr) (both Thai) before a larger change, and open an issue to discuss it first.
 
 ## License
 
