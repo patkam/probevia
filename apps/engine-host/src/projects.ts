@@ -12,14 +12,17 @@ import {
   ProbeviaError,
   readConfig,
   readSecretStatus,
+  readOverview as readStoredOverview,
   safeFileName,
   surveyTests,
   updateConfig,
 } from "@probevia/core";
+import { toEngineMessage } from "@probevia/messages";
 import {
   type ConfigChange,
   EngineError,
   type ParamsOf,
+  type ProjectOverview,
   type ProjectSettings,
   type ProjectSummary,
   type RunPage,
@@ -72,6 +75,40 @@ export async function listRuns({
       ...run,
       reportFile: join(dir, "report.html"),
     })),
+  };
+}
+
+export async function readOverview({
+  path,
+  from,
+}: ParamsOf<"project.overview">): Promise<ProjectOverview> {
+  const {
+    tests,
+    runs: _runs,
+    ...overview
+  } = await readStoredOverview(path, await resultsDirIn(path), new Date(from));
+  return {
+    ...overview,
+    failing: tests.flatMap(({ file, name, lastFailure }) => {
+      if (!lastFailure) return [];
+      const { error, ...place } = lastFailure;
+      return [
+        {
+          file,
+          name,
+          ...place,
+          ...(error === undefined ? {} : { error: toEngineMessage(error) }),
+        },
+      ];
+    }),
+    flaky: tests
+      .filter(({ flaky }) => flaky)
+      .map(({ file, name, runs, failures }) => ({
+        file,
+        name,
+        runs,
+        failures,
+      })),
   };
 }
 

@@ -34,11 +34,17 @@ export function RunResult({ run }: { run: RunSummary }) {
   );
 }
 
+export function useRunName(): (run: RunSummary) => string {
+  const { t } = useTranslation("runs");
+  return ({ tests: [first = "", ...others] }) =>
+    others.length === 0 ? first : t("andMore", { first, count: others.length });
+}
+
 const RunRow = memo(function RunRow({ run }: { run: RunSummary }) {
   const { t } = useTranslation(["runs", "common"]);
   const format = useFormat();
   const { go } = useNavigation();
-  const [first = "", ...others] = run.tests;
+  const nameOf = useRunName();
   return (
     <tr>
       <Cell className="text-soft">{format.date(run.startedAt)}</Cell>
@@ -47,9 +53,7 @@ const RunRow = memo(function RunRow({ run }: { run: RunSummary }) {
           className="max-w-full [overflow-wrap:anywhere]"
           onClick={() => go({ name: "result", runId: run.id })}
         >
-          {others.length === 0
-            ? first
-            : t("andMore", { first, count: others.length })}
+          {nameOf(run)}
         </LinkButton>
       </Cell>
       <Cell className="[overflow-wrap:anywhere]">

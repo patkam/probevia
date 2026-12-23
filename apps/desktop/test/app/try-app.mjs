@@ -109,10 +109,16 @@ async function openResult(page) {
 }
 
 async function runOneTest(page) {
+  await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+  await page.screenshot({ path: join(pictures, "dashboard-new.png") });
+  await page.getByRole("button", { name: "Tests", exact: true }).click();
   await page.getByRole("button", { name: "Run ค้นหาสินค้า" }).first().click();
   await page.getByText("All passed").waitFor({ timeout: 60_000 });
   await page.screenshot({ path: join(pictures, "run.png") });
   await openResult(page);
+  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await page.getByText("Passed 1 of 1 times").waitFor();
+  await page.screenshot({ path: join(pictures, "dashboard.png") });
   await page.getByRole("button", { name: "Tests", exact: true }).click();
   await page.getByRole("table").waitFor();
   await page.screenshot({ path: join(pictures, "tests.png") });

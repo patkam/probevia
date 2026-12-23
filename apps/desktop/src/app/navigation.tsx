@@ -51,7 +51,7 @@ interface Navigation {
 const NavigationContext = createContext<Navigation | undefined>(undefined);
 
 export function NavigationProvider({ children }: { children: ReactNode }) {
-  const [screen, go] = useState<Screen>({ name: "tests" });
+  const [screen, go] = useState<Screen>({ name: "dashboard" });
   return (
     <NavigationContext value={{ screen, go }}>{children}</NavigationContext>
   );

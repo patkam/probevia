@@ -97,10 +97,18 @@ interface OpenOptions extends Partial<EngineOptions> {
   saved?: Record<string, unknown>;
   language?: "th" | "en";
   platform?: Partial<Platform>;
+  stayOnDashboard?: boolean;
 }
 
 export async function openApp(options: OpenOptions = {}) {
-  const { projects = [], saved, language, platform, ...engine } = options;
+  const {
+    projects = [],
+    saved,
+    language,
+    platform,
+    stayOnDashboard,
+    ...engine
+  } = options;
   const token = "token";
   const servers: EngineServer[] = [];
   const state = {
@@ -169,7 +177,11 @@ export async function openApp(options: OpenOptions = {}) {
       }}
     />,
   );
-  return { ...app, calls, servers, user: userEvent.setup() };
+  const user = userEvent.setup();
+  if (!stayOnDashboard && screen.queryByRole("navigation")) {
+    await user.click(nav(language === "en" ? "Tests" : "เทสต์ทั้งหมด"));
+  }
+  return { ...app, calls, servers, user };
 }
 
 export async function button(name: string | RegExp) {

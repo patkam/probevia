@@ -209,7 +209,7 @@ it("says why a run cannot start", async () => {
   expect(dialog.textContent).toContain("บรรทัด 3");
   await user.click(await button("ปิด"));
   await user.click(nav("ภาพรวม"));
-  await screen.findByText("ยังไม่มีข้อมูลให้ดู");
+  await screen.findByRole("list", { name: "ควรดูก่อน" });
 });
 
 it("starts the engine again, and says so when it cannot", async () => {
