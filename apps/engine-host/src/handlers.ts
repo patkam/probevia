@@ -1,0 +1,83 @@
+import {
+  type Driver,
+  displayPath,
+  type EnvironmentVariables,
+  moveTest,
+  setTestTags,
+} from "@probevia/core";
+import type { EngineEvent, MethodHandlers } from "@probevia/protocol";
+import type { Browser } from "@probevia/schema";
+import { ProjectWatcher } from "./project-watcher.js";
+import {
+  changeSettings,
+  changeUrl,
+  create,
+  listRuns,
+  listTests,
+  readSettings,
+  summarize,
+} from "./projects.js";
+import { RunService } from "./runs.js";
+
+export interface EngineOptions {
+  version: string;
+  driver: Driver;
+  processEnv: EnvironmentVariables;
+  isBrowserInstalled(browser: Browser): boolean;
+  installBrowsers(browsers: readonly Browser[]): Promise<number>;
+}
+
+export function createHandlers(
+  options: EngineOptions,
+  send: (event: EngineEvent) => void,
+): MethodHandlers {
+  const { processEnv, driver, version } = options;
+  const runs = new RunService(driver, processEnv, send);
+  const watcher = new ProjectWatcher((path) =>
+    send({ type: "projectChanged", path }),
+  );
+  const installing = new Set<Browser>();
+  const install = async (browser: Browser) => {
+    const code = await options.installBrowsers([browser]).catch(() => 1);
+    installing.delete(browser);
+    send({ type: "browserInstalled", browser, ok: code === 0 });
+  };
+  return {
+    "engine.info": async () => ({ version }),
+    "project.summary": ({ path }) => summarize(path),
+    "project.settings": ({ path }) => readSettings(path, processEnv),
+    "project.update": async ({ path, changes }) => {
+      await changeSettings(path, changes);
+      return readSettings(path, processEnv);
+    },
+    "project.changeUrl": async ({ path, url }) => {
+      await changeUrl(path, url);
+      return readSettings(path, processEnv);
+    },
+    "project.create": create,
+    "project.watch": async ({ path }) => {
+      watcher.watch(path);
+      return null;
+    },
+    "project.runs": ({ path, limit }) => listRuns(path, limit),
+    "tests.list": ({ path }) => listTests(path),
+    "tests.setTags": async ({ path, file, tags }) => {
+      await setTestTags(path, file, tags);
+      return null;
+    },
+    "tests.move": async ({ path, file, suite }) => ({
+      file: displayPath(await moveTest(path, file, suite), path),
+    }),
+    "run.start": (params) => runs.start(params),
+    "browser.status": async ({ browser }) => ({
+      installed: options.isBrowserInstalled(browser),
+    }),
+    "browser.install": async ({ browser }) => {
+      if (!installing.has(browser)) {
+        installing.add(browser);
+        void install(browser);
+      }
+      return null;
+    },
+  };
+}

@@ -249,4 +249,18 @@ describe("a run that passed", () => {
     expect(screen.getByText(/capture.screenshots is off/)).toBeTruthy();
     expect(document.documentElement.lang).toBe("en");
   });
+
+  it("shows the errors of the engine in the chosen language", async () => {
+    await i18n.changeLanguage("en");
+    render(
+      <App
+        results={results([
+          { ...failedTest, error: "ไม่พบ element button (รอ 10 ms)" },
+        ])}
+      />,
+    );
+    expect(
+      screen.getByText("The element button was not found (waited 10 ms)"),
+    ).toBeTruthy();
+  });
 });

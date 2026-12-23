@@ -1,6 +1,7 @@
 import type { Results, TestReport } from "@probevia/schema";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useEngineText } from "./engine-text.js";
 import { formatVideoTime, toRelativeUrl } from "./format.js";
 import { Note } from "./note.js";
 
@@ -39,11 +40,12 @@ function Player({ path, startMs }: { path: string; startMs?: number }) {
 
 export function VideoPanel({ test, selected, mode }: VideoPanelProps) {
   const { t } = useTranslation();
+  const say = useEngineText();
   const { video, videoError, status, steps } = test;
   const step = steps[selected];
   if (!video) {
     if (videoError !== undefined) {
-      return <Note>{t("videoFailed", { reason: videoError })}</Note>;
+      return <Note>{t("videoFailed", { reason: say(videoError) })}</Note>;
     }
     const passed = mode === "on-failure" && status === "passed";
     return <Note>{t(`noVideo.${passed ? "passed" : mode}`)}</Note>;
@@ -63,7 +65,7 @@ export function VideoPanel({ test, selected, mode }: VideoPanelProps) {
       )}
       {videoError !== undefined && (
         <p className="mt-1 text-xs text-failed-ink wrap-anywhere">
-          {videoError}
+          {say(videoError)}
         </p>
       )}
     </figure>

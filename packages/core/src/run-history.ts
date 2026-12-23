@@ -1,8 +1,21 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { type Results, resultsSchema } from "@probevia/schema";
+import { type Results, resultsSchema, type TestReport } from "@probevia/schema";
 import { ProbeviaError } from "./diagnostics.js";
 import { runFolderName } from "./run-folder.js";
+
+const longestHistory = 50;
+
+export interface LastResult {
+  status: TestReport["status"];
+  runId: string;
+  startedAt: string;
+}
+
+export interface TestIdentity {
+  file: string;
+  name: string;
+}
 
 export async function listRunIds(resultsDir: string): Promise<string[]> {
   const names = await readdir(resultsDir).catch(() => []);
@@ -28,4 +41,30 @@ export async function readResults(
   } catch {
     throw new ProbeviaError({ file, message: "อ่านผลของการ run นี้ไม่ได้" });
   }
+}
+
+const keyOf = ({ file, name }: TestIdentity) => JSON.stringify([file, name]);
+
+export async function lastResults(
+  resultsDir: string,
+  tests: readonly TestIdentity[],
+): Promise<(file: string, name: string) => LastResult | undefined> {
+  const wanted = new Set(tests.map(keyOf));
+  const found = new Map<string, LastResult>();
+  const ids = await listRunIds(resultsDir);
+  for (const runId of ids.slice(0, longestHistory)) {
+    if ([...wanted].every((key) => found.has(key))) break;
+    const results = await readResults(resultsDir, runId).catch(() => undefined);
+    const inRun = new Map<string, LastResult>();
+    for (const { file, name, status, startedAt } of results?.tests ?? []) {
+      const key = keyOf({ file, name });
+      if (inRun.get(key)?.status !== "failed") {
+        inRun.set(key, { status, runId, startedAt });
+      }
+    }
+    for (const [key, result] of inRun) {
+      if (!found.has(key)) found.set(key, result);
+    }
+  }
+  return (file, name) => found.get(keyOf({ file, name }));
 }

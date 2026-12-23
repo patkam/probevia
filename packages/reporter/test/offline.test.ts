@@ -99,6 +99,17 @@ async function openNetwork() {
   await page.getByRole("list", { name: "รายการ request" }).waitFor();
 }
 
+it("opens in the language it was written in", async () => {
+  const template = new URL("../dist/report.html", import.meta.url);
+  const file = join(dir, "english.html");
+  const text = await readFile(template, "utf8");
+  await writeFile(file, toHtml(text, results([failedTest]), "en"));
+  page = await browser.newPage();
+  await page.goto(pathToFileURL(file).href);
+  await page.getByRole("navigation", { name: "Tests" }).waitFor();
+  expect(await page.evaluate(() => document.documentElement.lang)).toBe("en");
+});
+
 it("scrolls through 2,000 requests in a moved folder", async () => {
   await openNetwork();
   const list = page.getByRole("list", { name: "รายการ request" });

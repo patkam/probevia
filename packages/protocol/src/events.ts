@@ -1,0 +1,56 @@
+import type { EngineMessage } from "@probevia/messages";
+import type { Browser, Step } from "@probevia/schema";
+import type { PlannedStep, RunStatus, StepPhase } from "./project.js";
+
+export interface RunningTest {
+  file: string;
+  name: string;
+  browser: Browser;
+  steps: PlannedStep[];
+}
+
+export interface FinishedStep {
+  phase: StepPhase;
+  step: Step;
+  status: "passed" | "failed" | "skipped";
+  durationMs: number;
+  reusedSession: boolean;
+  error?: EngineMessage;
+}
+
+export type EngineEvent =
+  | { type: "projectChanged"; path: string }
+  | {
+      type: "runStarted";
+      runId: string;
+      path: string;
+      environment?: string;
+      tests: RunningTest[];
+    }
+  | { type: "testStarted"; runId: string; test: number }
+  | { type: "testRestarted"; runId: string; test: number; attempt: number }
+  | { type: "stepFinished"; runId: string; test: number; result: FinishedStep }
+  | {
+      type: "testFinished";
+      runId: string;
+      test: number;
+      status: RunStatus;
+      durationMs: number;
+      flaky: boolean;
+      error?: EngineMessage;
+    }
+  | { type: "runWarning"; runId: string; message: EngineMessage }
+  | {
+      type: "runFinished";
+      runId: string;
+      status: RunStatus;
+      durationMs: number;
+      reportFile: string;
+    }
+  | { type: "runBroken"; runId: string; message: EngineMessage }
+  | { type: "browserInstalled"; browser: Browser; ok: boolean };
+
+export type EventOf<Type extends EngineEvent["type"]> = Extract<
+  EngineEvent,
+  { type: Type }
+>;

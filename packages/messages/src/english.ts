@@ -1,0 +1,221 @@
+export const english: Readonly<Record<string, string>> = {
+  'มีเว็บเป้าหมาย "{0}" อยู่แล้ว': 'The target "{0}" already exists',
+  ยังไม่มี: "none yet",
+  "เปิดได้เฉพาะ URL ที่ขึ้นต้นด้วย http:// หรือ https://":
+    "Only URLs that start with http:// or https:// can be opened",
+  'ไม่อนุญาตให้เปิด {0} โดเมนที่อนุญาตคือ {1} ถ้าต้องการใช้เว็บนี้ ให้เจ้าของ project เพิ่ม "{2}" ใน mcp.allowlist ของ probevia.config.yaml':
+    'Opening {0} is not allowed. The allowed domains are {1}. To use this site, ask the project owner to add "{2}" to mcp.allowlist in probevia.config.yaml',
+  'ไม่มี environment "{0}"{1} ที่มีคือ {2}':
+    'There is no environment "{0}".{1} Available: {2}',
+  "มีหลาย environment ให้เลือกด้วย --env หรือใส่ defaultEnv ที่มีคือ {0}":
+    "There are several environments. Choose one with --env or set defaultEnv. Available: {0}",
+  'ไม่มีเว็บเป้าหมาย "{0}" ใน targets{1}':
+    'There is no target "{0}" in targets.{1}',
+  '"{0}" ดูเป็นค่าลับ ให้ย้ายไป .env แล้วเรียกด้วย "${env.NAME}"':
+    '"{0}" looks like a secret. Move it to .env and use "${env.NAME}" instead',
+  'เลือก environment "{0}" ไม่ได้ เพราะไม่พบ {1}':
+    'The environment "{0}" cannot be used, because {1} was not found',
+  "ไม่พบ {0} ใช้ค่าเริ่มต้นแทน": "{0} was not found, so the defaults are used",
+  "ไม่พบไฟล์ config {0}": "The config file {0} was not found",
+  "ffmpeg จบด้วย code {0}": "ffmpeg ended with code {0}",
+  "ไม่พบ ffmpeg": "ffmpeg was not found",
+  '"{0}" ไม่ใช่ URL ต้องขึ้นต้นด้วย http:// หรือ https://':
+    '"{0}" is not a URL. It must start with http:// or https://',
+  "มี project อยู่แล้ว ใช้ --force ถ้าต้องการเขียนทับ":
+    "A project already exists here. Use --force to overwrite it",
+  "ไฟล์ .probe.ts ต้อง run ด้วยคำสั่ง probevia run":
+    "A .probe.ts file must be run with probevia run",
+  'test ต้องมีฟังก์ชัน เช่น test("ชื่อ", async (p) => { ... })':
+    'test needs a function, such as test("name", async (p) => { ... })',
+  "{0} ต้องมีฟังก์ชัน เช่น {1}(async (p) => { ... })":
+    "{0} needs a function, such as {1}(async (p) => { ... })",
+  '"{0}" ใช้กับแอป desktop ซึ่งเวอร์ชันนี้ยังไม่รองรับ':
+    '"{0}" is for desktop apps, which this version does not support yet',
+  " (เรียกจาก {0})": " (called from {0})",
+  "{0} ไม่ใช่ test file ต้องลงท้ายด้วย {1}":
+    "{0} is not a test file. The name must end with {1}",
+  " หรือ ": " or ",
+  "{0} หรือ {1}": "{0} or {1}",
+  'ระยะเวลา "{0}" ใช้ไม่ได้': 'The duration "{0}" is not valid',
+  'variable "{0}" ยังไม่มีค่า เพราะ step ที่เก็บค่านี้ไม่ได้ run':
+    'The variable "{0}" has no value, because the step that saves it did not run',
+  "reusable steps เรียกวนกลับ: {0}":
+    "The reusable steps call themselves in a loop: {0}",
+  'ไม่มี reusable steps "{0}" ใน {1}/{2} ที่มีคือ {3}':
+    'There are no reusable steps "{0}" in {1}/.{2} Available: {3}',
+  'reusable steps "{0}" ไม่รับค่า "{1}"{2}':
+    'The reusable steps "{0}" do not take a value "{1}".{2}',
+  'reusable steps "{0}" ต้องได้ค่า "{1}" ให้ใส่ใน with':
+    'The reusable steps "{0}" need a value "{1}". Add it under with',
+  "ไม่มีโฟลเดอร์ {0}": "There is no folder {0}",
+  โฟลเดอร์นี้ว่าง: "The folder is empty",
+  " และอีก {0}": " and {0} more",
+  "{0} และอีก {1}": "{0} and {1} more",
+  "ในโฟลเดอร์นี้มี {0}{1}": "The folder has {0}{1}",
+  'ไม่พบ "{0}" ใน {1}': '"{0}" was not found in {1}',
+  "{0} ซึ่งไม่ใช่ไฟล์ข้อความ": "{0}, which is not a text file",
+  "{0} ซึ่งเป็นไฟล์ว่าง": "{0}, which is an empty file",
+  '{0} เนื้อหาเริ่มด้วย "{1}"': '{0}. The content starts with "{1}"',
+  "{0} มีขนาด {1} byte": "{0} is {1} bytes",
+  "{0} แต่คาดว่าไม่น้อยกว่า {1} byte": "{0}, but expected at least {1} bytes",
+  "{0} แต่คาดว่าไม่เกิน {1} byte": "{0}, but expected at most {1} bytes",
+  "sha256 ของ {0} คือ {1} แต่คาดว่า {2}":
+    "The sha256 of {0} is {1}, but expected {2}",
+  "ไม่พบไฟล์ {0} {1}": "The file {0} was not found. {1}",
+  "คาดว่าไม่มี {0} แต่มีอยู่": "Expected {0} not to exist, but it does",
+  "{0} เป็นโฟลเดอร์ ไม่ใช่ไฟล์": "{0} is a folder, not a file",
+  "{0} (รอ {1} ms)": "{0} (waited {1} ms)",
+  "ไม่ได้เก็บเนื้อหา เพราะใหญ่เกิน 1 MB":
+    "The content was not kept, because it is larger than 1 MB",
+  "ไม่ได้เก็บเนื้อหา เพราะมีค่าลับอยู่ในไฟล์":
+    "The content was not kept, because the file holds a secret",
+  "เก็บไฟล์ที่ดาวน์โหลดได้เฉพาะตอน run test":
+    "Downloaded files can be kept only while running a test",
+  "browser นี้อ่านหน้าเว็บให้ AI ไม่ได้":
+    "This browser cannot read the page for the AI",
+  'ไม่มีเว็บเป้าหมาย "{0}"{1} ที่มีคือ {2}':
+    'There is no target "{0}".{1} Available: {2}',
+  "ไม่รู้ว่าเป็นเว็บไหน ใส่ target ใน test หรือใช้ URL เต็ม":
+    "The site is not known. Set target in the test or use a full URL",
+  'keepSession: ไม่มี reusable steps "{0}"{1}':
+    'keepSession: there are no reusable steps "{0}".{1}',
+  "เรียก p.{0} หลัง test จบแล้ว": "p.{0} was called after the test had ended",
+  '"{0}" ไม่ใช่ id ของการ run': '"{0}" is not a run id',
+  'ไม่พบผลของการ run "{0}"': 'The results of run "{0}" were not found',
+  "อ่านผลของการ run นี้ไม่ได้": "The results of this run cannot be read",
+  "บันทึก video ไม่ได้: {0}": "The video could not be recorded: {0}",
+  "แปลงเป็น MP4 ไม่ได้ ({0})": "it could not be converted to MP4 ({0})",
+  "เก็บ video เป็น WebM เพราะ{0}": "The video was kept as WebM, because {0}",
+  "บันทึก network ไม่ได้: {0}": "The network could not be recorded: {0}",
+  "ไม่พบโฟลเดอร์ {0}": "The folder {0} was not found",
+  "เปิดคำสั่งไม่ได้: {0}": "The command could not be started: {0}",
+  "คำสั่งไม่จบใน {0} ms จึงถูกปิด":
+    "The command did not end within {0} ms, so it was stopped",
+  "ถูกปิดด้วย {0}": "was stopped by {0}",
+  "จบด้วย exit code {0}": "ended with exit code {0}",
+  "คำสั่ง{0} แต่คาดว่า exit code {1}":
+    "The command {0}, but expected exit code {1}",
+  'คำสั่งไม่ได้พิมพ์ค่าใน stdout จึงเก็บเป็น "{0}" ไม่ได้':
+    'The command printed nothing to stdout, so nothing can be saved as "{0}"',
+  ' หมายถึง "{0}" ใช่ไหม': ' Did you mean "{0}"?',
+  " เช่น {0}: ...": ", such as {0}: ...",
+  "step ต้องมีชื่อและค่า{0}": "A step needs a name and a value{0}",
+  'field "{0}" ใช้ใน step "{1}" ไม่ได้{2}':
+    'The field "{0}" cannot be used in the step "{1}".{2}',
+  'step "{0}" ไม่รู้จัก{1}': 'Unknown step "{0}".{1}',
+  "step ต้องมีคำสั่งหนึ่งอย่าง เช่น click": "A step needs one command, such as click",
+  "หนึ่ง step มีได้คำสั่งเดียว แต่เจอ {0} ให้แยกเป็นคนละ step":
+    "A step can have only one command, but found {0}. Split them into separate steps",
+  'ชื่อ test "{0}" ซ้ำกันในไฟล์นี้':
+    'The test name "{0}" is used more than once in this file',
+  "ไม่มี test ในไฟล์ ให้เรียก test หรือ defineTest จาก @probevia/test":
+    "The file has no test. Call test or defineTest from @probevia/test",
+  " ใช้ได้เฉพาะ syntax ที่ลบ type แล้วเป็น JavaScript เช่น ใช้ object แทน enum":
+    " Only syntax that becomes JavaScript once its types are removed can be used, such as an object instead of an enum",
+  "{0} ใช้ได้เฉพาะ syntax ที่ลบ type แล้วเป็น JavaScript เช่น ใช้ object แทน enum":
+    "{0} Only syntax that becomes JavaScript once its types are removed can be used, such as an object instead of an enum",
+  "โหลดไฟล์ไม่ได้: {0}{1}": "The file could not be loaded: {0}{1}",
+  "TypeScript ผิดรูปแบบ: {0}": "Invalid TypeScript: {0}",
+  ข้อความ: "text",
+  ตัวเลข: "a number",
+  จำนวนเต็ม: "a whole number",
+  "true หรือ false": "true or false",
+  "รายการ (ขึ้นต้นแต่ละข้อด้วย -)": "a list (start each item with -)",
+  "ชุดของ field": "a set of fields",
+  ' ใส่เครื่องหมายคำพูดครอบ เช่น "{0}"': '. Put it in quotes, such as "{0}"',
+  '{0} ใส่เครื่องหมายคำพูดครอบ เช่น "{1}"': '{0}. Put it in quotes, such as "{1}"',
+  "ต้องเป็น{0}{1}": "Must be {0}{1}",
+  "ต้องเป็น {0}": "Must be {0}",
+  ต้องไม่ว่าง: "Must not be empty",
+  "ต้องไม่น้อยกว่า {0}": "Must be at least {0}",
+  "ต้องไม่เกิน {0}": "Must be at most {0}",
+  "ชื่อ{0}": "The name is not valid: {0}",
+  ค่านี้ใช้ไม่ได้: "This value is not valid",
+  'field "{0}" ใช้ตรงนี้ไม่ได้': 'The field "{0}" cannot be used here',
+  'field "{0}" ไม่รู้จัก{1}': 'Unknown field "{0}".{1}',
+  'ต้องมี field "{0}"': 'The field "{0}" is required',
+  "ต้องมี field ใดหนึ่งใน {0}": "One of these fields is required: {0}",
+  "ไม่พบค่าของ env.{0} ตั้งใน .env หรือ environment variable ของเครื่อง":
+    "env.{0} has no value. Set it in .env or in the environment variables of this computer",
+  'variable "{0}" เขียนไม่ถูกรูปแบบ': 'The variable "{0}" is not written correctly',
+  'variable "{0}" ไม่มีค่า{1}': 'The variable "{0}" has no value.{1}',
+  "เกินเวลา {0} ms": "Took longer than {0} ms",
+  ' ใส่เครื่องหมายคำพูดครอบ variable ที่อยู่ใน { } เช่น "${name}"':
+    ' Put quotes around a variable inside { }, such as "${name}"',
+  '{0} ใส่เครื่องหมายคำพูดครอบ variable ที่อยู่ใน { } เช่น "${name}"':
+    '{0} Put quotes around a variable inside { }, such as "${name}"',
+  "YAML ผิดรูปแบบ: {0}{1}": "Invalid YAML: {0}{1}",
+  "ไม่มีไฟล์ที่ดาวน์โหลดจาก step ก่อนหน้า":
+    "The steps before this one downloaded no file",
+  "ไม่เสร็จใน {0} ms": "did not finish within {0} ms",
+  "ไม่สำเร็จ: {0}": "failed: {0}",
+  'ดาวน์โหลด "{0}" {1}': 'The download of "{0}" {1}',
+  "ยังไม่ได้ลง {0} ให้ run คำสั่ง probevia install-browsers {1}":
+    "{0} is not installed. Run probevia install-browsers {1}",
+  "เปิด {0} ไม่ได้: {1}": "{0} could not be opened: {1}",
+  "มี element อื่นบังอยู่": "another element covers it",
+  "element ถูกซ่อนอยู่": "the element is hidden",
+  "element ถูกปิดใช้งานอยู่ (disabled)": "the element is disabled",
+  "element แก้ไขไม่ได้ (readonly)": "the element is read-only",
+  ไม่มีตัวเลือกนี้ในรายการ: "the list does not have this option",
+  "เจอ {0} element ที่ตรงกัน ระบุ locator ให้เหลือตัวเดียว":
+    "{0} elements match. Make the locator match only one",
+  'คาดว่ามีคำว่า "{0}" แต่เจอ "{1}"':
+    'Expected it to contain "{0}", but found "{1}"',
+  'คาดว่าเป็น "{0}" แต่เจอ "{1}"': 'Expected "{0}", but found "{1}"',
+  "อย่างน้อย {0}": "at least {0}",
+  "ไม่เกิน {0}": "at most {0}",
+  "คาดว่ามี {0} รายการ แต่เจอ {1}": "Expected {0} items, but found {1}",
+  " และ ": " and ",
+  "{0} และ {1}": "{0} and {1}",
+  "element หายไประหว่างตรวจ": "The element disappeared during the check",
+  "คาดว่าไม่เห็น {0} แต่ยังเห็นอยู่": "Expected {0} not to be visible, but it still is",
+  "มี element นี้แต่ถูกซ่อนอยู่": "The element exists but is hidden",
+  "ไม่พบ element {0}": "The element {0} was not found",
+  'คาดว่า URL มี "{0}" แต่เจอ "{1}"':
+    'Expected the URL to contain "{0}", but found "{1}"',
+  'คาดว่า URL ตรงกับ /{0}/ แต่เจอ "{1}"':
+    'Expected the URL to match /{0}/, but found "{1}"',
+  'คาดว่า URL เป็น "{0}" แต่เจอ "{1}"': 'Expected the URL "{0}", but found "{1}"',
+  "iframe (ใช้ element ข้างในไม่ได้)":
+    "iframe (the elements inside cannot be used)",
+  '"{0}" (เลือกอยู่)': '"{0}" (selected)',
+  'step "{0}" ยัง run ไม่ได้ในเวอร์ชันนี้':
+    'The step "{0}" cannot run in this version yet',
+  "กด {0} ไม่ได้: {1}": "{0} could not be pressed: {1}",
+  "ไม่พบไฟล์ {0}": "The file {0} was not found",
+  "ไม่รู้ว่าเป็นเว็บไหน ใส่ target ใน test หรือย้าย step นี้ไปหลัง goto":
+    "The site is not known. Set target in the test or move this step after goto",
+  'ตั้ง cookie "{0}" ไม่ได้: {1}': 'The cookie "{0}" could not be set: {1}',
+  'ตั้ง cookie "{0}" ไม่ได้: browser ไม่รับค่านี้':
+    'The cookie "{0}" could not be set: the browser rejected the value',
+  "คาดว่ามีค่า แต่ไม่พบ": "Expected a value, but there is none",
+  "คาดว่าไม่มีค่า แต่เจอ {0}": "Expected no value, but found {0}",
+  ไม่พบค่า: "found no value",
+  "เจอ {0}": "found {0}",
+  "คาดว่ามีคำว่า {0} แต่{1}": "Expected it to contain {0}, but {1}",
+  "คาดว่าเป็น {0} แต่{1}": "Expected {0}, but {1}",
+  "ต้องมีหน่วย เช่น {0}s หรือ {1}ms": "Add a unit, such as {0}s or {1}ms",
+  "ต้องเป็นแบบ 500ms, 5s หรือ 1m": "Must look like 500ms, 5s or 1m",
+  "ใช้ได้เฉพาะตัวอักษรไทยหรืออังกฤษ ตัวเลข และ _ และห้ามขึ้นต้นด้วยตัวเลข":
+    "use only Thai or English letters, numbers and _, and do not start with a number",
+  "ต้องเป็น window หรือเลขคู่แบบ 1280x720":
+    "Must be window or even numbers such as 1280x720",
+  "ต้องเป็น false หรือรายการชื่อ reusable steps เช่น [login]":
+    "Must be false or a list of reusable steps, such as [login]",
+  "ต้องเป็นโดเมน เช่น shop.example.com, *.staging.example.com หรือ localhost:3000":
+    "Must be a domain, such as shop.example.com, *.staging.example.com or localhost:3000",
+  "ต้องมี min หรือ max": "min or max is required",
+  "ต้องมี exists, sizeMin, sizeMax, contains หรือ sha256":
+    "exists, sizeMin, sizeMax, contains or sha256 is required",
+  "exists: false ใช้คู่กับการตรวจอื่นไม่ได้":
+    "exists: false cannot be used with other checks",
+  "sizeMin ต้องไม่เกิน sizeMax": "sizeMin must not be larger than sizeMax",
+  "ใช้ชื่อปุ่ม Control, Meta, Alt หรือ ControlOrMeta (Ctrl บน Windows และ Cmd บน macOS)":
+    "Use the key names Control, Meta, Alt or ControlOrMeta (Ctrl on Windows and Cmd on macOS)",
+  '"{0}" อยู่นอกโฟลเดอร์ tests/': '"{0}" is outside the tests/ folder',
+  "แก้ tag ของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น":
+    "The tags of a TypeScript test can be changed only in its file",
+  'มีไฟล์ {0} อยู่ในชุด "{1}" แล้ว': 'The suite "{1}" already has a file named {0}',
+  "มี browser ซ้ำกัน": "The same browser is listed more than once",
+};

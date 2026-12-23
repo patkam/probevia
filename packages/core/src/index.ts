@@ -20,6 +20,8 @@ export * from "./diagnostics.js";
 export * from "./discover.js";
 export * from "./driver.js";
 export * from "./duration.js";
+export * from "./edit-config.js";
+export * from "./edit-test.js";
 export * from "./expand.js";
 export * from "./flows.js";
 export * from "./kept-session.js";
@@ -29,11 +31,13 @@ export * from "./run.js";
 export { type RunFolder, safeFileName } from "./run-folder.js";
 export * from "./run-history.js";
 export * from "./run-results.js";
+export * from "./secret-status.js";
 export {
   hideIfSecret,
   looksSecret,
   SecretRegistry,
 } from "./secrets.js";
+export * from "./survey-tests.js";
 export * from "./test-loader.js";
 export type { EnvironmentVariables } from "./variables.js";
 export { withinTime } from "./within-time.js";

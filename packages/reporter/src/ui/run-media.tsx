@@ -1,6 +1,7 @@
 import type { Results, ScreenshotReport, StepReport } from "@probevia/schema";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useEngineText } from "./engine-text.js";
 import { toRelativeUrl } from "./format.js";
 import { Note } from "./note.js";
 
@@ -43,9 +44,12 @@ function Screenshot({
 
 export function RunMedia({ step, mode }: RunMediaProps) {
   const { t } = useTranslation();
+  const say = useEngineText();
   const { screenshots, screenshotError, status } = step;
   if (screenshotError !== undefined && screenshots.length === 0) {
-    return <Note>{t("screenshotFailed", { reason: screenshotError })}</Note>;
+    return (
+      <Note>{t("screenshotFailed", { reason: say(screenshotError) })}</Note>
+    );
   }
   if (status === "skipped") {
     return <Note>{t(step.reusedSession ? "sessionReused" : "notRun")}</Note>;

@@ -67,6 +67,22 @@ function findElement(node: SyntaxNode, index: number) {
   return elements[index] ?? undefined;
 }
 
+export interface TestOutline {
+  name: string | undefined;
+  tags: string[];
+}
+
+function stringsIn(node: unknown): string[] {
+  const list = unwrap(node);
+  if (list?.type !== "ArrayExpression") return [];
+  return (list.elements as unknown[]).flatMap((element) => {
+    const item = unwrap(element);
+    return item?.type === "Literal" ? [String(item.value)] : [];
+  });
+}
+
+const testFunctions = new Set(["test", "defineTest"]);
+
 export class TypeScriptFile {
   readonly #file: string;
   readonly #nodes: SyntaxNode[];
@@ -109,6 +125,35 @@ export class TypeScriptFile {
       return flow === undefined
         ? []
         : [{ flow, position: { file: this.#file, ...positionOfNode(node) } }];
+    });
+  }
+
+  outline(): TestOutline[] {
+    return this.#nodes.flatMap((node) => {
+      if (node.type !== "CallExpression") return [];
+      const callee = unwrap(node.callee);
+      if (callee?.type !== "Identifier") return [];
+      if (!testFunctions.has(String(callee.name))) return [];
+      const args = (node.arguments as SyntaxNode[]).map(unwrap);
+      const options = args.find((arg) => arg?.type === "ObjectExpression");
+      const field = (name: string) =>
+        options ? unwrap(findProperty(options, name)?.value) : undefined;
+      const title = args[0] === options ? field("name") : args[0];
+      return [
+        {
+          name: title?.type === "Literal" ? textOf(title) : undefined,
+          tags: stringsIn(field("tags")),
+        },
+      ];
+    });
+  }
+
+  usesStep(name: string): boolean {
+    return this.#nodes.some((node) => {
+      if (node.type === "ObjectExpression") {
+        return findProperty(node, name) !== undefined;
+      }
+      return node.type === "MemberExpression" && textOf(node.property) === name;
     });
   }
 

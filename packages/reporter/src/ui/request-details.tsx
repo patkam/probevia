@@ -2,6 +2,7 @@ import type { HarEntry, HarPair } from "@probevia/schema";
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CopyButton } from "./copy-button.js";
+import { useEngineText } from "./engine-text.js";
 import { formatSize, formatTime } from "./format.js";
 import { isText, rawQuery, readable, toCurl, typeOf } from "./request-text.js";
 import { StatusText } from "./status-text.js";
@@ -113,6 +114,7 @@ function RequestTab({ entry }: { entry: HarEntry }) {
 
 function ResponseTab({ entry }: { entry: HarEntry }) {
   const { t } = useTranslation();
+  const say = useEngineText();
   const { content } = entry.response;
   const { text = "", comment, mimeType, size } = content;
   const shown = isText(content) && text !== "";
@@ -128,7 +130,9 @@ function ResponseTab({ entry }: { entry: HarEntry }) {
       {shown ? (
         <Body text={text} />
       ) : (
-        <Empty>{[reason, comment].filter(Boolean).join(" · ")}</Empty>
+        <Empty>
+          {[reason, say(comment ?? "")].filter(Boolean).join(" · ")}
+        </Empty>
       )}
     </Section>
   );
