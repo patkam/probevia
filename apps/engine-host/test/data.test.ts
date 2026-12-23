@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { OpenedTest } from "@probevia/protocol";
 import { describe, expect, it } from "vitest";
-import { engine, fakeDriver, shop } from "./helpers.js";
+import { engine, fakeDriver, seenChange, shop } from "./helpers.js";
 
 const file = "tests/find.probe.yaml";
 const table = "word,password\nหูฟัง,hunter22\nลำโพง,hunter33\n";
@@ -111,8 +111,9 @@ describe("test data", () => {
   it("tells the app when a data file changes", async () => {
     const { path, client, next } = await project();
     await client.call("project.watch", { path });
-    await writeFile(join(path, data.file), "word,password\na,b\n");
-    expect(await next("projectChanged")).toMatchObject({ path });
+    const change = () =>
+      writeFile(join(path, data.file), "word,password\na,b\n");
+    expect(await seenChange(next, change)).toMatchObject({ path });
   });
 });
 
