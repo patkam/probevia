@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
+import { parse } from "yaml";
 import { loadProject, updateConfig } from "../src/index.js";
 import { failure, project } from "./helpers.js";
 
@@ -75,6 +76,24 @@ it("removes a value and the empty group it was in", async () => {
   expect(text).toContain("baseUrl: https://dev.example.com");
 });
 
+it("keeps an environment when its last value is removed", async () => {
+  const url = ["environments", "staging", "targets", "web"] as const;
+  const { text } = await edited({ path: url }, { path: url });
+  expect(text).toContain("  staging: {}\n");
+  const { text: added } = await edited(
+    { path: url },
+    { path: [...url, "baseUrl"], value: "https://new.example.com" },
+  );
+  expect(parse(added).environments.staging).toEqual({
+    targets: { web: { baseUrl: "https://new.example.com" } },
+  });
+});
+
+it("removes an environment when asked to", async () => {
+  const { text } = await edited({ path: ["environments", "staging"] });
+  expect(Object.keys(parse(text).environments)).toEqual(["dev"]);
+});
+
 it("keeps Windows line endings", async () => {
   const dir = await project({
     "probevia.config.yaml": config.replaceAll("\n", "\r\n"),
@@ -136,13 +155,4 @@ it("changes nothing when the value to delete is already gone", async () => {
     { path: ["environments", "other", "targets", "web"] },
   ]);
   expect(await readFile(file, "utf8")).toBe(text);
-});
-
-it("keeps an environment that has nothing of its own left", async () => {
-  const { dir } = await edited(
-    { path: ["environments", "staging", "targets", "web"] },
-    { path: ["defaultEnv"], value: "staging" },
-  );
-  const { config } = await loadProject({ cwd: dir });
-  expect(config.targets.web?.baseUrl).toBe("https://example.com");
 });

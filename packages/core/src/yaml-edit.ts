@@ -37,15 +37,16 @@ export function setYamlValue(
 export function deleteYamlValue(
   text: string,
   path: YamlPath,
-  keptParents = 0,
+  isKept: (group: YamlPath) => boolean = () => false,
 ): string {
   const document = parseDocument(text);
   if (!document.hasIn(path)) return text;
   let removed = path;
   document.deleteIn(removed);
-  while (removed.length > keptParents + 1) {
+  while (removed.length > 1) {
     removed = removed.slice(0, -1);
     const parent = document.getIn(removed, true);
+    if (isKept(removed)) break;
     if (!isMap(parent) || parent.items.length > 0) break;
     document.deleteIn(removed);
   }
