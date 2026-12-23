@@ -56,7 +56,7 @@ it("creates a project with one site and two environments, like probevia init", a
   await user.click(await button("สร้างโปรเจกต์"));
   await screen.findByRole("heading", { name: "สร้างโปรเจกต์ ร้านใหม่ แล้ว" });
   await user.click(await button("อัดเทสต์แรก"));
-  await screen.findByRole("heading", { name: "อัดเทสต์" });
+  await screen.findByRole("heading", { name: "อัดเทสต์ใหม่" });
   await waitFor(() => expect(calls.title).toBe("Probevia — ร้านใหม่"));
 
   const path = join(location, "ร้านใหม่");
@@ -201,7 +201,9 @@ it("offers to create the config again when it is gone", async () => {
   await writeFile(join(path, "probevia.config.yaml"), "version: 1\nname: x\n");
   await screen.findByRole("heading", { name: "โปรเจกต์นี้ยังไม่มีเทสต์" });
   await user.click(await button("อัดเทสต์แรก"));
-  await user.click(await button("ไปหน้าเทสต์"));
+  await screen.findByRole("heading", { name: "อัดเทสต์ใหม่" });
   await user.click(nav("ขั้นตอนใช้ซ้ำ"));
   await screen.findByText(/\.flow\.yaml/);
+  await user.click(await button("ไปหน้าเทสต์"));
+  await screen.findByRole("heading", { name: "โปรเจกต์นี้ยังไม่มีเทสต์" });
 });

@@ -34,7 +34,7 @@ function ProjectScreen({ screen, path }: { screen: Screen; path: string }) {
     case "reusableSteps":
       return <ReusableStepsPage />;
     case "recorder":
-      return <RecorderPage />;
+      return <RecorderPage path={path} />;
     case "runs":
       return <RunsPage path={path} />;
     case "run":

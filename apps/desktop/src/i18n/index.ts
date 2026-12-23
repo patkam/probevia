@@ -4,9 +4,11 @@ import { initReactI18next } from "react-i18next";
 import enCommon from "./en/common.json";
 import enDashboard from "./en/dashboard.json";
 import enErrors from "./en/errors.json";
+import enInspector from "./en/inspector.json";
 import enLater from "./en/later.json";
 import enLayout from "./en/layout.json";
 import enProjects from "./en/projects.json";
+import enRecorder from "./en/recorder.json";
 import enRuns from "./en/runs.json";
 import enSettings from "./en/settings.json";
 import enSteps from "./en/steps.json";
@@ -14,9 +16,11 @@ import enTests from "./en/tests.json";
 import thCommon from "./th/common.json";
 import thDashboard from "./th/dashboard.json";
 import thErrors from "./th/errors.json";
+import thInspector from "./th/inspector.json";
 import thLater from "./th/later.json";
 import thLayout from "./th/layout.json";
 import thProjects from "./th/projects.json";
+import thRecorder from "./th/recorder.json";
 import thRuns from "./th/runs.json";
 import thSettings from "./th/settings.json";
 import thSteps from "./th/steps.json";
@@ -26,9 +30,11 @@ const th = {
   common: thCommon,
   dashboard: thDashboard,
   errors: thErrors,
+  inspector: thInspector,
   later: thLater,
   layout: thLayout,
   projects: thProjects,
+  recorder: thRecorder,
   runs: thRuns,
   settings: thSettings,
   steps: thSteps,
@@ -39,9 +45,11 @@ const en = {
   common: enCommon,
   dashboard: enDashboard,
   errors: enErrors,
+  inspector: enInspector,
   later: enLater,
   layout: enLayout,
   projects: enProjects,
+  recorder: enRecorder,
   runs: enRuns,
   settings: enSettings,
   steps: enSteps,
