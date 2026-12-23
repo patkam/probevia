@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [macos-15-intel]
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -54,35 +54,4 @@ jobs:
         if: always()
         with:
           name: trial-${{ matrix.os }}
-          path: trial-out
-
-  junit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile && pnpm build && pnpm probevia install-browsers chromium
-      - name: make JUnit
-        run: |
-          node examples/demo-shop/server.mjs &
-          sleep 2
-          node packages/cli/dist/main.js run "examples/demo-shop/{tests,failing}/*.probe.yaml" --config examples/demo-shop/probevia.config.yaml --timeout 2s --junit test-results/junit.xml || true
-          cat test-results/junit.xml
-      - uses: mikepenz/action-junit-report@v5
-        with:
-          report_paths: test-results/junit.xml
-          annotate_only: true
-          include_passed: true
-          detailed_summary: true
-      - name: GitLab
-        run: bash trial/gitlab.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: trial-gitlab
           path: trial-out
