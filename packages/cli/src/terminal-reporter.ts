@@ -209,6 +209,7 @@ export function createTerminalReporter(
   const events: RunEvents = new EventEmitter();
   const printer = new Printer(context, options);
   events.on("runStart", ({ dir }) => printer.startRun(dir));
+  events.on("warning", (message) => context.err(`คำเตือน: ${message}`));
   if (name === "pretty") printPretty(events, printer);
   if (name === "dot") printDots(events, printer, () => context.write("\n"));
   return events;

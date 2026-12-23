@@ -8,8 +8,10 @@ import {
   durationSchema,
   flowFileJsonSchema,
   flowFileSchema,
+  outcomeOf,
   resultsJsonSchema,
   resultsSchema,
+  settingsSchema,
   stepNameOf,
   stepNames,
   type TestFile,
@@ -170,7 +172,12 @@ describe("results", () => {
     status: "passed",
     startedAt: "2026-12-23T07:10:23.000Z",
     durationMs: 10,
-    capture: { screenshots: "off" },
+    capture: {
+      screenshots: "off",
+      video: "off",
+      network: true,
+      storage: true,
+    },
     tests: [],
   };
 
@@ -181,4 +188,41 @@ describe("results", () => {
     expect(resultsSchema.safeParse(next).success).toBe(false);
     expect(valid(next)).toBe(false);
   });
+});
+
+it.each([
+  ["1280x720", true],
+  ["window", true],
+  ["1281x720", false],
+  ["720p", false],
+])("accepts the video resolution %s: %s", (resolution, accepted) => {
+  const parsed = settingsSchema.safeParse({ capture: { resolution } });
+  expect(parsed.success).toBe(accepted);
+  if (!accepted) {
+    expect(parsed.error?.issues[0]?.message).toBe(
+      "ต้องเป็น window หรือเลขคู่แบบ 1280x720",
+    );
+  }
+});
+
+it.each([
+  [200, undefined, "ok"],
+  [409, undefined, "failed"],
+  [-1, "net::ERR_CONNECTION_REFUSED", "failed"],
+  [-1, "net::ERR_ABORTED", "cancelled"],
+  [-1, "NS_BINDING_ABORTED", "cancelled"],
+  [-1, undefined, "pending"],
+])("reads the outcome of status %s with %s", (status, failure, outcome) => {
+  expect(
+    outcomeOf({
+      status,
+      statusText: "",
+      headers: [],
+      cookies: [],
+      content: { size: 0, mimeType: "" },
+      redirectURL: "",
+      bodySize: 0,
+      ...(failure && { _failureText: failure }),
+    }),
+  ).toBe(outcome);
 });

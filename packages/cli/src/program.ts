@@ -4,7 +4,11 @@ import {
   parseDuration,
   projectTemplates,
 } from "@probevia/core";
-import { type Browser, browserSchema } from "@probevia/schema";
+import {
+  type Browser,
+  browserSchema,
+  captureModeSchema,
+} from "@probevia/schema";
 import {
   Argument,
   Command,
@@ -62,6 +66,11 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
     .option("--config <file>", "ที่อยู่ของ probevia.config.yaml")
     .option("--timeout <duration>", "เวลารอสูงสุดต่อ step", duration)
     .option("--retries <count>", "run test ที่พังซ้ำได้กี่ครั้ง", wholeNumber)
+    .addOption(
+      new Option("--video <mode>", "เก็บ video ของ test เมื่อไร").choices(
+        captureModeSchema.options,
+      ),
+    )
     .option("--headed", "เปิดหน้าต่าง browser ให้ดูระหว่าง run")
     .option("--fresh-session", "login ใหม่ทุก test ไม่ใช้ session เดิม")
     .option("--junit <file>", "เขียน JUnit XML ไว้ที่นี่ด้วย")

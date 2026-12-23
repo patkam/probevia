@@ -2,14 +2,29 @@ import type { Results, TestReport } from "@probevia/schema";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatTime } from "./format.js";
+import { useNetwork } from "./load-network.js";
+import { NetworkPanel } from "./network-panel.js";
+import { Note } from "./note.js";
 import { RunMedia } from "./run-media.js";
+import { Segmented } from "./segmented.js";
 import { StepDownloads } from "./step-downloads.js";
 import { StepOutput } from "./step-output.js";
 import { StepTimeline } from "./step-timeline.js";
+import { StoragePanel } from "./storage-panel.js";
+import { VideoPanel } from "./video-panel.js";
 
 interface TestDetailsProps {
   test: TestReport;
-  mode: Results["capture"]["screenshots"];
+  capture: Results["capture"];
+}
+
+const views = ["video", "screenshots", "network", "storage"] as const;
+
+type View = (typeof views)[number];
+
+function firstView({ video, steps }: TestReport, selected: number): View {
+  const pictured = steps[selected]?.screenshots.length;
+  return video && !pictured ? "video" : "screenshots";
 }
 
 function firstStepToShow({ steps }: TestReport): number {
@@ -83,10 +98,35 @@ function EarlierAttempts({ test }: { test: TestReport }) {
   );
 }
 
-export function TestDetails({ test, mode }: TestDetailsProps) {
+function NetworkView({ test, capture }: TestDetailsProps) {
+  const { t } = useTranslation();
+  const { network, networkError } = test;
+  const loaded = useNetwork(network);
+  if (networkError !== undefined) {
+    return <Note>{t("network.failed", { reason: networkError })}</Note>;
+  }
+  if (!network) {
+    return (
+      <Note>{t(capture.network ? "network.nothing" : "network.off")}</Note>
+    );
+  }
+  if (loaded.state === "loading") return <Note>{t("network.loading")}</Note>;
+  if (loaded.state === "missing") {
+    return <Note>{t("network.missing", { path: network.script })}</Note>;
+  }
+  return <NetworkPanel har={loaded.har} test={test} />;
+}
+
+export function TestDetails({ test, capture }: TestDetailsProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState(() => firstStepToShow(test));
+  const [view, setView] = useState<View>(() => firstView(test, selected));
+  const [networkOpened, setNetworkOpened] = useState(false);
   const step = test.steps[selected];
+  const show = (next: View) => {
+    if (next === "network") setNetworkOpened(true);
+    setView(next);
+  };
   return (
     <article className="flex min-w-0 flex-col gap-3">
       <header>
@@ -114,9 +154,41 @@ export function TestDetails({ test, mode }: TestDetailsProps) {
       <EarlierAttempts test={test} />
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
         <div className="flex min-w-0 flex-col gap-2 max-xl:order-2">
-          {step && (
+          <div className="max-w-full overflow-x-auto">
+            <Segmented<View>
+              label={t("view")}
+              value={view}
+              options={views.map((value) => ({
+                value,
+                label: t(`views.${value}`),
+              }))}
+              onChange={show}
+            />
+          </div>
+          {view === "video" && (
+            <VideoPanel test={test} selected={selected} mode={capture.video} />
+          )}
+          {networkOpened && (
+            <div hidden={view !== "network"}>
+              <NetworkView test={test} capture={capture} />
+            </div>
+          )}
+          {view === "storage" && (
+            <StoragePanel
+              steps={test.steps}
+              selected={selected}
+              enabled={capture.storage}
+            />
+          )}
+          {step && (view === "screenshots" || view === "video") && (
             <>
-              <RunMedia key={selected} step={step} mode={mode} />
+              {view === "screenshots" && (
+                <RunMedia
+                  key={selected}
+                  step={step}
+                  mode={capture.screenshots}
+                />
+              )}
               <StepDownloads downloads={step.downloads} />
               {step.output && <StepOutput output={step.output} />}
               {step.usedFallback !== undefined && (
@@ -148,6 +220,7 @@ export function TestDetails({ test, mode }: TestDetailsProps) {
           steps={test.steps}
           selected={selected}
           onSelect={setSelected}
+          videoTimes={view === "video"}
         />
       </div>
     </article>

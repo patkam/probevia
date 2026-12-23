@@ -12,15 +12,16 @@ import {
   type Page,
   webkit,
 } from "playwright-core";
-import { Downloads } from "./downloads.js";
 import { explain } from "./errors.js";
 import { PageActivity } from "./page-activity.js";
+import { openRecordedPage } from "./recording.js";
 import {
   isWebSessionState,
   openSavedPage,
   readSessionState,
 } from "./session-state.js";
 import { StepRunner } from "./steps.js";
+import { readStorage } from "./storage.js";
 
 const loginSettleMs = 2000;
 
@@ -53,11 +54,11 @@ async function open(options: SessionOptions): Promise<DriverSession> {
   const browser = await launch(options.browser, options.headed ?? false);
   try {
     const state = isWebSessionState(options.state) ? options.state : undefined;
-    const context = await browser.newContext(
+    const { page, downloads, finish } = await openRecordedPage(
+      browser,
       state ? { storageState: state.storage } : {},
+      options.recording,
     );
-    const downloads = new Downloads(context);
-    const page = await context.newPage();
     const activity = new PageActivity(page);
     if (state) {
       const timeoutMs = parseDuration(options.config.settings.timeout);
@@ -80,6 +81,8 @@ async function open(options: SessionOptions): Promise<DriverSession> {
         await settle(page, loginSettleMs);
         return readSessionState(page);
       },
+      readStorage: () => readStorage(page, options.baseUrl),
+      stopRecording: finish,
       close: () => browser.close(),
     };
   } catch (error) {

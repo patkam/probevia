@@ -239,7 +239,7 @@ describe("a run that passed", () => {
         results={results([test()], {
           project: undefined,
           environment: undefined,
-          capture: { screenshots: "off" },
+          capture: { ...results([]).capture, screenshots: "off" },
         })}
       />,
     );

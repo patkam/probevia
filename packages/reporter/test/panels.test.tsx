@@ -1,0 +1,425 @@
+// @vitest-environment jsdom
+import type { Har, HarEntry, StepReport } from "@probevia/schema";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "../src/ui/app.js";
+import { copyText } from "../src/ui/copy-button.js";
+import { formatSize, formatVideoTime } from "../src/ui/format.js";
+import i18n from "../src/ui/i18n.js";
+import {
+  rawQuery,
+  readable,
+  shortUrl,
+  toCurl,
+  typeOf,
+} from "../src/ui/request-text.js";
+import { harFileName } from "../src/ui/save-har.js";
+import { failedTest, results, step, test } from "./sample.js";
+
+const button = (name: RegExp | string) => screen.getByRole("button", { name });
+const open = (name: string) => userEvent.click(button(name));
+
+beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue();
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(288);
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(600);
+});
+
+afterEach(async () => {
+  cleanup();
+  vi.restoreAllMocks();
+  document.head.replaceChildren();
+  await i18n.changeLanguage("th");
+});
+
+describe("video", () => {
+  const filmed = test({
+    video: { path: "assets/01-a #1/video.mp4" },
+    steps: [
+      step("goto /", { videoTimeMs: 40 }),
+      step("click #a", { videoTimeMs: 61_250 }),
+      step("press Enter", { status: "skipped" }),
+    ],
+  });
+  const player = () => screen.getByLabelText("Video", { selector: "video" });
+
+  it("jumps to the step that is picked", async () => {
+    const seek = vi.spyOn(HTMLMediaElement.prototype, "currentTime", "set");
+    render(<App results={results([filmed])} />);
+    expect(player().getAttribute("src")).toBe("assets/01-a%20%231/video.mp4");
+    await userEvent.click(button(/2\. click #a\s*1:01\.25/));
+    expect(seek).toHaveBeenLastCalledWith(61.25);
+    fireEvent.loadedMetadata(player());
+    expect(seek).toHaveBeenCalledTimes(3);
+    await userEvent.click(button(/3\. press/));
+    expect(seek).toHaveBeenCalledTimes(3);
+    expect(screen.getByText(/ไม่มีใน video/)).toBeTruthy();
+  });
+
+  it("says when the file is gone", () => {
+    render(<App results={results([filmed])} />);
+    fireEvent.error(player());
+    expect(
+      screen.getByText(/เล่น assets\/01-a #1\/video.mp4 ไม่ได้/),
+    ).toBeTruthy();
+  });
+
+  it("explains why there is no video", async () => {
+    const { capture } = results([]);
+    const reasonFor = async (
+      extra: Parameters<typeof test>[0],
+      mode = capture.video,
+    ) => {
+      cleanup();
+      const item = test(extra);
+      render(
+        <App
+          results={results([item], { capture: { ...capture, video: mode } })}
+        />,
+      );
+      await open("Video");
+      return document.body.textContent;
+    };
+    expect(await reasonFor({})).toContain("เพราะ test นี้ผ่าน");
+    expect(await reasonFor({}, "off")).toContain("เป็น off");
+    expect(await reasonFor({ status: "failed" })).toContain(
+      "ไม่มี video ของ test นี้",
+    );
+    expect(await reasonFor({ videoError: "no ffmpeg" })).toContain(
+      "บันทึก video ไม่ได้: no ffmpeg",
+    );
+    const asWebm = { video: { path: "a.webm" }, videoError: "เก็บเป็น WebM" };
+    expect(await reasonFor(asWebm)).toContain("เก็บเป็น WebM");
+  });
+});
+
+const request = (
+  url: string,
+  status: number,
+  extra: Partial<HarEntry> = {},
+): HarEntry => ({
+  startedDateTime: "2026-12-23T07:10:23.456Z",
+  time: 12,
+  request: {
+    method: "GET",
+    url: `https://shop.example${url}`,
+    headers: [{ name: "Accept", value: "*/*" }],
+    cookies: [],
+    queryString: [],
+    bodySize: 0,
+  },
+  response: {
+    status,
+    statusText: "",
+    headers: [{ name: "Content-Type", value: "text/html" }],
+    cookies: [],
+    content: { size: 5, mimeType: "text/html; charset=utf-8", text: "<p>ก" },
+    redirectURL: "",
+    bodySize: 5,
+  },
+  _resourceType: "document",
+  _probeviaStep: 1,
+  ...extra,
+});
+
+const save = request("/api/save?q=%E0%B8%81&x=1", 500, {
+  _resourceType: "fetch",
+  _probeviaStep: 2,
+});
+save.request.method = "POST";
+save.request.queryString = [
+  { name: "q", value: "ก" },
+  { name: "x", value: "1" },
+];
+save.request.postData = { mimeType: "application/json", text: '{"a":"ข"}' };
+save.response.content = {
+  size: 30,
+  mimeType: "application/json",
+  text: '{"error":"\\u0e01","ids":[12345678901234567890,{}],"none":[]}',
+};
+const picture = request("/a.png", 200, { _resourceType: "image" });
+picture.response.content = {
+  size: 2048,
+  mimeType: "image/png",
+  encoding: "base64",
+  text: "AAAA",
+};
+const refused = request("/gone", -1, { _resourceType: "fetch" });
+refused.response._failureText = "net::ERR_CONNECTION_REFUSED";
+refused.response.content = { size: -1, mimeType: "x-unknown" };
+const cancelled = request("/late", -1, { _probeviaStep: undefined });
+cancelled.response._failureText = "net::ERR_ABORTED";
+
+const harOf = (entries: HarEntry[]): Har => ({
+  log: { version: "1.2", creator: { name: "a", version: "1" }, entries },
+});
+
+const withNetwork = {
+  ...failedTest,
+  network: {
+    har: "assets/a/network.har",
+    script: "assets/a/network.js",
+    requests: 5,
+    failed: 2,
+    bytes: 1,
+  },
+};
+
+function answerScript(har: Har | undefined) {
+  const script = document.head.querySelector("script");
+  if (!script) throw new Error("expected a script");
+  expect(script.getAttribute("src")).toBe("assets/a/network.js");
+  if (har) {
+    vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
+    (
+      globalThis as never as Record<string, (har: Har) => void>
+    ).__probeviaNetwork?.(har);
+  }
+  fireEvent(script, new Event(har ? "load" : "error"));
+}
+
+async function openNetwork(entries: HarEntry[]) {
+  render(<App results={results([withNetwork])} />);
+  await open("Network");
+  answerScript(harOf(entries));
+  await screen.findByRole("list", { name: "รายการ request" });
+}
+
+const rows = () =>
+  screen.queryAllByRole("button", { name: /^(GET|POST)/ }).map((row) => ({
+    text: row.textContent,
+    current: row.getAttribute("aria-current") === "true",
+  }));
+
+describe("network", () => {
+  const all = [request("/", 200), picture, save, refused, cancelled];
+
+  it("opens on the request that failed in the failed step", async () => {
+    await openNetwork(all);
+    expect(rows()).toEqual([
+      { text: "GET/200document5 B12 ms1", current: false },
+      { text: "GET/a.png200image2.0 KB12 ms1", current: false },
+      { text: "POST/api/save?q=ก&x=1500fetch30 B12 ms2", current: true },
+      { text: "GET/goneล้มเหลวfetch–12 ms1", current: false },
+      { text: "GET/lateยกเลิกdocument5 B12 ms–", current: false },
+    ]);
+    expect(screen.getByText("request นี้เกิดใน step ที่พัง")).toBeTruthy();
+    expect(screen.getByText(/5 จาก 5 request/)).toBeTruthy();
+    expect(screen.getByText(/ไฟล์ HAR อาจมีข้อมูล/)).toBeTruthy();
+  });
+
+  it("shows headers, request and response, also with the keyboard", async () => {
+    await openNetwork(all);
+    expect(screen.getByText("Content-Type")).toBeTruthy();
+    screen.getByRole("tab", { name: "Header" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement?.textContent).toBe("Request");
+    expect(screen.getByText('{ "a": "ข" }')).toBeTruthy();
+    await userEvent.keyboard("a{ArrowRight}");
+    expect(screen.getByRole("tabpanel").querySelector("pre")?.textContent).toBe(
+      '{\n  "error": "ก",\n  "ids": [\n    12345678901234567890,\n    {}\n  ],\n  "none": []\n}',
+    );
+    await userEvent.click(button(/a\.png/));
+    expect(
+      screen.getByText(/ไม่ใช่ข้อความ \(image\/png\) ขนาด 2.0 KB/),
+    ).toBeTruthy();
+    await userEvent.click(button(/gone/));
+    expect(screen.getByText("net::ERR_CONNECTION_REFUSED")).toBeTruthy();
+    expect(screen.getByRole("tabpanel").textContent).toContain("ไม่มี");
+    await userEvent.click(screen.getByRole("tab", { name: "Request" }));
+    expect(screen.getByRole("tabpanel").textContent).toContain("ไม่มี");
+  });
+
+  it("filters by URL, status and type", async () => {
+    await openNetwork(all);
+    const search = screen.getByRole("searchbox");
+    await userEvent.type(search, "SAVE?Q=ก");
+    expect(rows()).toHaveLength(1);
+    await userEvent.clear(search);
+    await userEvent.selectOptions(screen.getByLabelText("Status"), "2xx");
+    expect(rows()).toHaveLength(2);
+    expect(screen.queryByRole("tablist")).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText("ชนิด"), "fetch");
+    expect(screen.getByText(/ไม่มี request ที่ตรง/)).toBeTruthy();
+    await userEvent.selectOptions(screen.getByLabelText("Status"), "failed");
+    expect(rows().map(({ text }) => text)).toEqual([
+      "GET/goneล้มเหลวfetch–12 ms1",
+    ]);
+  });
+
+  it("draws only the rows in view", async () => {
+    await openNetwork(
+      Array.from({ length: 2000 }, (_, index) => request(`/${index}`, 200)),
+    );
+    expect(rows().length).toBeGreaterThan(10);
+    expect(rows().length).toBeLessThan(60);
+    expect(screen.getByText(/2000 จาก 2000 request/)).toBeTruthy();
+  });
+
+  it("cuts long bodies on the screen", async () => {
+    const long = request("/", 200);
+    long.response.content.text = "x".repeat(100_001);
+    await openNetwork([long]);
+    await userEvent.click(screen.getByRole("tab", { name: "Response" }));
+    expect(screen.getByText(/100,000 ตัวอักษรแรก/)).toBeTruthy();
+  });
+
+  it("copies the text as it was sent", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openNetwork(all);
+    await user.click(screen.getByRole("tab", { name: "Request" }));
+    await user.click(button("คัดลอก query"));
+    expect(await navigator.clipboard.readText()).toBe("q=%E0%B8%81&x=1");
+    await user.click(button("คัดลอก body"));
+    expect(await navigator.clipboard.readText()).toBe('{"a":"ข"}');
+    expect(screen.getAllByRole("button", { name: "คัดลอกแล้ว" })).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(screen.queryByRole("button", { name: "คัดลอกแล้ว" })).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Response" }));
+    await user.click(button("คัดลอก body"));
+    expect(await navigator.clipboard.readText()).toBe(
+      save.response.content.text,
+    );
+    vi.useRealTimers();
+  });
+
+  it("copies without the clipboard API too", async () => {
+    vi.stubGlobal("navigator", {});
+    let copied = "";
+    document.execCommand = () => {
+      copied = (document.activeElement as HTMLTextAreaElement).value;
+      return true;
+    };
+    expect(await copyText("ก")).toBe(true);
+    expect(copied).toBe("ก");
+    document.execCommand = () => false;
+    expect(await copyText("ก")).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it("explains missing data", async () => {
+    render(<App results={results([withNetwork])} />);
+    await open("Network");
+    expect(screen.getByText("กำลังโหลด")).toBeTruthy();
+    answerScript(undefined);
+    expect(
+      await screen.findByText(/ไม่พบไฟล์ assets\/a\/network.js/),
+    ).toBeTruthy();
+    cleanup();
+    render(<App results={results([test({ networkError: "closed" })])} />);
+    await open("Network");
+    expect(screen.getByText("บันทึก network ไม่ได้: closed")).toBeTruthy();
+    cleanup();
+    render(<App results={results([test()])} />);
+    await open("Network");
+    expect(screen.getByText("ไม่มีข้อมูล network ของ test นี้")).toBeTruthy();
+    cleanup();
+    const capture = { ...results([]).capture, network: false, storage: false };
+    render(<App results={results([test()], { capture })} />);
+    await open("Network");
+    expect(screen.getByText(/ตั้ง network เป็น false/)).toBeTruthy();
+    await open("Storage");
+    expect(screen.getByText(/ตั้ง storage เป็น false/)).toBeTruthy();
+  });
+});
+
+describe("storage", () => {
+  const origin = "https://shop.example";
+  const at = (
+    changes: NonNullable<StepReport["storage"]>["changes"],
+    site = origin,
+  ): Partial<StepReport> => ({ storage: { origin: site, changes } });
+  const local = { type: "localStorage" as const, key: "cart_id" };
+  const steps = [
+    step("wait", {}),
+    step("goto /", at([{ ...local, change: "added", value: "1" }])),
+    step(
+      "click #a",
+      at([
+        { ...local, change: "changed", value: "2" },
+        {
+          type: "cookie",
+          key: "sid",
+          scope: "shop.example/",
+          httpOnly: true,
+          change: "added",
+          value: "a8f3…e21",
+        },
+      ]),
+    ),
+    step("goto other", at([], "https://other.example")),
+    step("goto back", at([{ ...local, change: "removed" }])),
+    step("press Enter", { status: "skipped" }),
+  ];
+  const group = (name: string) =>
+    screen.getByRole("region", { name }).textContent;
+
+  it("shows the values after the picked step, and what is new", async () => {
+    render(<App results={results([test({ steps })])} />);
+    await open("Storage");
+    expect(screen.getByText(/ยังไม่ได้เปิดเว็บ/)).toBeTruthy();
+    await userEvent.click(button(/2\. goto/));
+    expect(group("localStorage")).toBe("localStorage1 ค่าcart_id1ใหม่ใน step นี้");
+    expect(group("Cookies")).toBe("Cookies0 ค่ายังไม่มีค่า");
+    await userEvent.click(button(/3\. click/));
+    expect(group("localStorage")).toContain("2เปลี่ยนใน step นี้");
+    expect(group("Cookies")).toContain("a8f3…e21shop.example/ · HttpOnlyใหม่");
+    await userEvent.click(button(/4\. goto/));
+    expect(screen.getByText("https://other.example")).toBeTruthy();
+    expect(group("localStorage")).toContain("0 ค่า");
+    await userEvent.click(button(/5\. goto/));
+    expect(group("localStorage")).toBe("localStorage0 ค่าcart_id2ถูกลบใน step นี้");
+    expect(group("Cookies")).toBe(
+      "Cookies1 ค่าsida8f3…e21shop.example/ · HttpOnly",
+    );
+    await userEvent.click(button(/6\. press/));
+    expect(screen.getByText(/ไม่ได้อ่านค่าหลัง step 6/)).toBeTruthy();
+    expect(group("localStorage")).toBe("localStorage0 ค่ายังไม่มีค่า");
+  });
+});
+
+describe("texts", () => {
+  it("formats sizes and video times", () => {
+    expect([-1, 12, 2048, 3 * 2 ** 20].map(formatSize)).toEqual([
+      "–",
+      "12 B",
+      "2.0 KB",
+      "3.0 MB",
+    ]);
+    expect([0, 1259, 59_999, 600_000].map(formatVideoTime)).toEqual([
+      "0:00.00",
+      "0:01.25",
+      "0:59.99",
+      "10:00.00",
+    ]);
+  });
+
+  it("reads URLs, bodies and types", () => {
+    expect(rawQuery("https://a.example/?a=1#b?c")).toBe("a=1");
+    expect(rawQuery("https://a.example/#b?c")).toBe("");
+    expect(shortUrl("••••/a")).toBe("••••/a");
+    expect(readable("a b")).toBe("a b");
+    const { _resourceType: _, ...untyped } = request("/", 200);
+    expect(typeOf(untyped)).toBe("text/html");
+  });
+
+  it("writes cURL commands that a shell can run", () => {
+    const { request: sent } = save;
+    const headers = [
+      { name: ":path", value: "/" },
+      { name: "Host", value: "a" },
+      { name: "X-Name", value: "it's" },
+    ];
+    expect(toCurl({ ...sent, headers })).toBe(
+      `curl 'https://shop.example/api/save?q=%E0%B8%81&x=1' \\\n  -H 'X-Name: it'\\''s' \\\n  --data-raw '{"a":"ข"}' \\\n  --compressed`,
+    );
+    const { postData: _, ...empty } = sent;
+    expect(toCurl({ ...empty, method: "DELETE" })).toContain("-X 'DELETE'");
+  });
+
+  it("names the HAR after the test file and the day", () => {
+    expect(harFileName(test())).toBe("search-run-2026-12-23.har");
+  });
+});

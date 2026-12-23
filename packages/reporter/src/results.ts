@@ -51,6 +51,10 @@ function toStep(result: StepResult, root: string, mask: Mask): StepReport {
     column: position.column,
     status: result.status,
     durationMs: wholeMs(result.durationMs),
+    ...(result.videoTimeMs === undefined
+      ? {}
+      : { videoTimeMs: wholeMs(result.videoTimeMs) }),
+    ...(result.storage === undefined ? {} : { storage: result.storage }),
     ...(result.reusedSession ? { reusedSession: true } : {}),
     ...(error === undefined ? {} : { error: mask(error) }),
     ...(usedFallback === undefined ? {} : { usedFallback: mask(usedFallback) }),
@@ -123,6 +127,14 @@ function toTest(result: TestResult, root: string, mask: Mask): TestReport {
           attempts: result.attempts.map((item) => toAttempt(item, root, mask)),
         }),
     ...(result.session === undefined ? {} : { session: result.session }),
+    ...(result.video === undefined ? {} : { video: { path: result.video } }),
+    ...(result.videoError === undefined
+      ? {}
+      : { videoError: mask(result.videoError) }),
+    ...(result.network === undefined ? {} : { network: result.network }),
+    ...(result.networkError === undefined
+      ? {}
+      : { networkError: mask(result.networkError) }),
     steps: result.steps.map((step) => toStep(step, root, mask)),
   };
 }
@@ -138,7 +150,12 @@ export function toResults(prepared: PreparedRun, run: RunResult): Results {
     status: run.status,
     startedAt: run.startedAt.toISOString(),
     durationMs: wholeMs(run.durationMs),
-    capture: { screenshots: config.settings.capture.screenshots },
+    capture: {
+      screenshots: config.settings.capture.screenshots,
+      video: config.settings.capture.video,
+      network: config.settings.network,
+      storage: config.settings.storage,
+    },
     tests: run.tests.map((test) => toTest(test, config.root, mask)),
   };
 }

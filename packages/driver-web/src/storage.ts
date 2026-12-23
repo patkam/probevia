@@ -1,4 +1,4 @@
-import { hideIfSecret } from "@probevia/core";
+import { hideIfSecret, type StorageSnapshot } from "@probevia/core";
 import type { StepOf } from "@probevia/schema";
 import type { Cookie, Page } from "playwright-core";
 import { explain } from "./errors.js";
@@ -209,4 +209,43 @@ export async function runStorage(
     else await call("clear");
     return undefined;
   });
+}
+
+async function savedOnDisk(page: Page, origin: string) {
+  const { origins } = await page.context().storageState();
+  const saved = origins.find((site) => site.origin === origin);
+  return Object.fromEntries(
+    (saved?.localStorage ?? []).map(({ name, value }) => [name, value]),
+  );
+}
+
+export async function readStorage(
+  page: Page,
+  baseUrl: string | undefined,
+): Promise<StorageSnapshot | undefined> {
+  const opened = page.url() !== notOpened;
+  const url = opened ? page.url() : baseUrl;
+  if (url === undefined || !/^https?:/.test(url)) return undefined;
+  const { origin, hostname } = new URL(url);
+  const [webStorage, cookies] = await Promise.all([
+    opened
+      ? page.evaluate<Pick<StorageSnapshot, "localStorage" | "sessionStorage">>(
+          "({ localStorage: { ...localStorage }, sessionStorage: { ...sessionStorage } })",
+        )
+      : savedOnDisk(page, origin).then((localStorage) => ({ localStorage })),
+    page.context().cookies(),
+  ]);
+  return {
+    origin,
+    ...webStorage,
+    cookies: cookies
+      .filter((cookie) => belongsTo(hostname, cookie))
+      .map(({ name, value, domain, path, httpOnly }) => ({
+        name,
+        value,
+        domain,
+        path,
+        httpOnly,
+      })),
+  };
 }

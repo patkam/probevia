@@ -1,10 +1,17 @@
+import { join } from "node:path";
 import type { SessionReport, Step } from "@probevia/schema";
+import type { AssetFolder } from "./asset-folder.js";
 import { positionInStack } from "./call-site.js";
 import type { ProjectContext } from "./config.js";
 import type { HookName } from "./define-test.js";
 import { type FilePosition, ProbeviaError } from "./diagnostics.js";
 import type { DownloadFolder } from "./download-folder.js";
-import type { Driver, DriverSession, SessionState } from "./driver.js";
+import type {
+  Driver,
+  DriverSession,
+  SessionRecording,
+  SessionState,
+} from "./driver.js";
 import { parseDuration } from "./duration.js";
 import { executeStep } from "./execute-step.js";
 import { type ExpandedStep, lastDownloadName } from "./expand.js";
@@ -12,25 +19,27 @@ import type { KeptSession } from "./kept-session.js";
 import type { PreparedPart, PreparedScript, PreparedTest } from "./prepare.js";
 import { createProbe } from "./probe.js";
 import type { RunOptions, StepResult } from "./run-results.js";
-import type { ScreenshotFolder } from "./screenshot-folder.js";
 import { looksSecret } from "./secrets.js";
 import { type FinishedStep, StepRecorder } from "./step-recorder.js";
+import { StorageDiff } from "./storage-diff.js";
 import { withinTime } from "./within-time.js";
 
 const screenshotTimeoutMs = 5000;
 const settleMs = 500;
 const saveStateTimeoutMs = 5000;
 const stopCommandMs = 5000;
+const readStorageTimeoutMs = 1000;
 
 export interface AttemptOptions {
   test: PreparedTest;
   project: ProjectContext;
   driver: Driver;
-  images: ScreenshotFolder;
+  images: AssetFolder;
   downloads: DownloadFolder;
   options: RunOptions;
   sessions: Map<string, SessionState>;
   renewing: boolean;
+  recordingDir: string;
 }
 
 export interface Failure {
@@ -43,6 +52,7 @@ export interface AttemptOutcome {
   failure?: Failure;
   session?: SessionReport;
   expiredFlow?: string;
+  recording: SessionRecording;
 }
 
 function messageOf(error: unknown): string {
@@ -81,9 +91,13 @@ export class TestAttempt {
   #cannotOpen = false;
   #session: SessionReport | undefined;
   #uncheckedKey: string | undefined;
+  #recording: SessionRecording = {};
+  #opened = 0;
+  readonly #storage: StorageDiff;
 
   constructor(options: AttemptOptions) {
     this.#options = options;
+    this.#storage = new StorageDiff(options.project.secrets);
     this.#recorder = new StepRecorder({
       photograph: (settle) => this.#photograph(settle),
       attach: ({ number, result, photoName = "" }, png) =>
@@ -111,10 +125,15 @@ export class TestAttempt {
     this.#failure ??= closeFailure;
     if (this.#failure && this.#session && this.#uncheckedKey !== undefined) {
       sessions.delete(this.#uncheckedKey);
-      return { steps: [], expiredFlow: this.#session.flow };
+      return {
+        steps: [],
+        expiredFlow: this.#session.flow,
+        recording: this.#recording,
+      };
     }
     return {
       steps: this.#steps,
+      recording: this.#recording,
       ...(this.#failure ? { failure: this.#failure } : {}),
       ...(this.#session ? { session: this.#session } : {}),
     };
@@ -246,11 +265,16 @@ export class TestAttempt {
     } catch {
       return undefined;
     }
+    const saved = await this.#readStorage();
     const results: StepResult[] = [];
     this.#resumed = results;
     for (const [index, step] of steps.entries()) {
       if (index < checksFrom) {
-        results.push({ ...this.#skipped(step), reusedSession: true });
+        results.push({
+          ...this.#skipped(step),
+          reusedSession: true,
+          ...(index + 1 === checksFrom ? saved : {}),
+        });
         continue;
       }
       const result = await this.#perform(step, index + 1);
@@ -284,6 +308,7 @@ export class TestAttempt {
     const session = this.#driverSession as DriverSession;
     const result = this.#skipped(expanded);
     const started = performance.now();
+    result.startedAt = Date.now();
     try {
       if (complete) result.step = complete(this.#saved);
       const { step } = result;
@@ -319,11 +344,24 @@ export class TestAttempt {
       result.error = this.#mask(error);
     }
     result.durationMs = performance.now() - started;
+    Object.assign(result, await this.#readStorage());
     const photoName = this.#photoNameFor(result);
     const finished: FinishedStep = { number, result };
     this.#recorder.add(photoName ? { ...finished, photoName } : finished);
     if (result.status === "failed" || !photoName) await this.#recorder.flush();
     return result;
+  }
+
+  async #readStorage(): Promise<Pick<StepResult, "storage">> {
+    if (!this.#options.project.config.settings.storage) return {};
+    try {
+      const snapshot = await withinTime(readStorageTimeoutMs, async () =>
+        this.#driverSession?.readStorage?.(),
+      );
+      return snapshot ? { storage: this.#storage.next(snapshot) } : {};
+    } catch {
+      return {};
+    }
   }
 
   #photoNameFor({ status, screenshots }: StepResult): string | undefined {
@@ -355,7 +393,7 @@ export class TestAttempt {
   ): Promise<void> {
     const { images, project } = this.#options;
     const shown = project.secrets.mask(name);
-    const path = await images.save(stepNumber, shown, png);
+    const path = await images.saveScreenshot(stepNumber, shown, png);
     screenshots.push({ name: shown, path, automatic });
   }
 
@@ -383,7 +421,9 @@ export class TestAttempt {
   }
 
   #open(state?: SessionState): Promise<DriverSession> {
-    const { test, project, driver, options } = this.#options;
+    const { test, project, driver, options, recordingDir } = this.#options;
+    const { capture, network } = project.config.settings;
+    this.#opened += 1;
     return driver.open({
       config: project.config,
       testFile: test.file,
@@ -391,12 +431,19 @@ export class TestAttempt {
       headed: options.headed ?? false,
       ...(test.baseUrl ? { baseUrl: test.baseUrl } : {}),
       ...(state === undefined ? {} : { state }),
+      recording: {
+        dir: join(recordingDir, String(this.#opened)),
+        video: capture.video !== "off",
+        network,
+      },
     });
   }
 
   async #close(): Promise<Failure | undefined> {
+    const session = this.#driverSession;
     try {
-      await this.#driverSession?.close();
+      this.#recording = (await session?.stopRecording?.()) ?? {};
+      await session?.close();
       return undefined;
     } catch (error) {
       return { message: this.#mask(error) };

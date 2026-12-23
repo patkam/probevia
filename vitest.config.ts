@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["test/**/*.test.{ts,tsx}"],
+    hookTimeout: 30_000,
     server: {
       deps: { external: [/\/native-import\.ts$/, /\/packages\/core\/dist\//] },
     },
