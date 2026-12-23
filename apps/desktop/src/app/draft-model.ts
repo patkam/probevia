@@ -10,7 +10,11 @@ import {
   stepSchema,
   variableNameSchema,
 } from "@probevia/schema";
-import { savedBy, variablesIn } from "../features/editor/used-variables.js";
+import {
+  lastDownload,
+  savedBy,
+  variablesIn,
+} from "../features/editor/used-variables.js";
 
 export const phases: readonly StepPhase[] = [
   "beforeEach",
@@ -144,13 +148,15 @@ export function withLineSelected(
 
 let added = 0;
 
+function addedStep(phase: StepPhase, step: Step): DraftStep {
+  added += 1;
+  return { id: `added:${added}`, phase, step };
+}
+
 export function withSteps(draft: Draft, newSteps: readonly Step[]): Draft {
   const at = draft.steps.findIndex(({ id }) => id === draft.selected);
   const phase = draft.steps[at]?.phase ?? "steps";
-  const items = newSteps.map((step): DraftStep => {
-    added += 1;
-    return { id: `added:${added}`, phase, step };
-  });
+  const items = newSteps.map((step) => addedStep(phase, step));
   const last = items.at(-1);
   if (!last) return draft;
   const steps =
@@ -158,6 +164,15 @@ export function withSteps(draft: Draft, newSteps: readonly Step[]): Draft {
       ? inOrder([...draft.steps, ...items])
       : draft.steps.toSpliced(at + 1, 0, ...items);
   return { ...draft, steps, selected: last.id };
+}
+
+export function withStepBefore(draft: Draft, id: string, step: Step): Draft {
+  const at = draft.steps.findIndex((item) => item.id === id);
+  const next = draft.steps[at];
+  if (!next) return draft;
+  const item = addedStep(next.phase, step);
+  const steps = draft.steps.toSpliced(at, 0, item);
+  return { ...draft, steps, selected: item.id };
 }
 
 export function withStepsAtEnd(draft: Draft, newSteps: readonly Step[]): Draft {
@@ -335,11 +350,9 @@ export function typedField(former: object, next: object): string | undefined {
     : undefined;
 }
 
-const givenByEngine = "lastDownload";
-
 export function sentVariables(steps: readonly PlannedStep[]): string[] {
   const saved = new Set([
-    givenByEngine,
+    lastDownload,
     ...steps.flatMap(({ step }) => savedBy(step)),
   ]);
   const used = steps.flatMap(({ step }) => variablesIn(step));

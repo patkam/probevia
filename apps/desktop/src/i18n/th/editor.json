@@ -26,7 +26,8 @@
     "use": "เรียกใช้ขั้นตอน",
     "storageSet": "ตั้งค่า storage",
     "storageCheck": "ตรวจค่า storage",
-    "other": "อื่น ๆ"
+    "other": "อื่น ๆ",
+    "file": "ตรวจไฟล์"
   },
   "kind": {
     "click": "คลิก",
@@ -138,7 +139,7 @@
   "badKey": "ใช้ชื่อปุ่ม Control, Meta, Alt หรือ ControlOrMeta",
   "pressInField": "กดในช่องที่ระบุ",
   "waitTime": "เวลา",
-  "waitTimeHelp": "เช่น 500ms หรือ 2s การรอ element มักแน่นอนกว่า",
+  "waitTimeHelp": "เช่น 500ms หรือ 2s",
   "waitFor": "รอจน",
   "waitState": {
     "visible": "มองเห็น",
@@ -169,7 +170,7 @@
   "cookieDomainHelp": "เว้นว่างเพื่อใช้ domain ของเว็บที่ทดสอบ",
   "cookiePath": "Path",
   "filePath": "ไฟล์",
-  "filePathHelp": "path จากโฟลเดอร์โปรเจกต์ หรือ ${lastDownload}",
+  "filePathHelp": "path จากโฟลเดอร์โปรเจกต์ เช่น data/report.csv",
   "fileIs": {
     "exists": "ต้องมีไฟล์",
     "missing": "ต้องไม่มีไฟล์"
@@ -234,5 +235,17 @@
   "useProblems": "แก้ก่อนรัน เพราะ step เหล่านี้จะรันไม่ได้",
   "goToStep": "ไปที่ step {{number}}",
   "undo": "ย้อนกลับ",
-  "redo": "ทำซ้ำ"
+  "redo": "ทำซ้ำ",
+  "waitTimeWarning": "รอ element แน่นอนกว่า",
+  "waitTimeAdvice": "ถ้าเว็บช้ากว่าเวลานี้ เทสต์จะพัง ถ้าเว็บเร็วกว่า เทสต์จะรอเปล่า",
+  "waitForElement": "เปลี่ยนเป็นรอ element",
+  "fileFrom": "ตรวจไฟล์ไหน",
+  "fileFromIs": {
+    "latest": "ที่ดาวน์โหลดล่าสุด",
+    "path": "ระบุ path"
+  },
+  "fileNotEmpty": "ไฟล์ต้องไม่ว่าง",
+  "noDownload": "ยังไม่มี step เก็บไฟล์ที่ดาวน์โหลดก่อน step นี้",
+  "noDownloadHelp": "ถ้าไม่มี เทสต์จะไม่รู้ว่าไฟล์ล่าสุดคือไฟล์ไหน",
+  "addDownload": "เพิ่ม step เก็บไฟล์"
 }

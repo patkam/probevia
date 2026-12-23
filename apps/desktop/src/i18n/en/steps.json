@@ -14,7 +14,18 @@
   "screenshot": "Take screenshot {{name}}",
   "use": "Use steps {{flow}}",
   "download": "Save the download as {{name}}",
-  "file": "Check file {{path}}",
+  "file": {
+    "latest": "the latest download",
+    "named": "file {{path}}",
+    "exists": "Check that {{file}} exists",
+    "notEmpty": "Check that {{file}} exists and is not empty",
+    "missing": "Check that {{file}} does not exist",
+    "sizeMin": "Check that {{file}} is at least {{least}} bytes",
+    "sizeMax": "Check that {{file}} is at most {{most}} bytes",
+    "sizeBetween": "Check that {{file}} is {{least}} to {{most}} bytes",
+    "contains": "Check that {{file}} contains {{text}}",
+    "sha256": "Check that {{file}} has SHA-256 {{hash}}"
+  },
   "shell": "Run command {{command}}",
   "storage": {
     "set": "Set {{type}} {{key}} = {{value}}",

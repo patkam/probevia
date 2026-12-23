@@ -2,6 +2,7 @@ import type { Locator, SimpleLocator, Step, StepOf } from "@probevia/schema";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type en from "../../i18n/en/steps.json";
+import { latestFile } from "../editor/used-variables.js";
 import { type FlowName, type FlowNames, useFlowNames } from "./flow-names.js";
 
 type Keys<Tree, Prefix extends string = ""> = {
@@ -138,6 +139,36 @@ function storageSentence(action: StepOf<"storage">["storage"]): Sentence {
   return { key: expect.exists ? "storage.exists" : "storage.missing", values };
 }
 
+function fileSentences({ path, expect }: StepOf<"file">["file"]): Sentence[] {
+  const { exists, sizeMin, sizeMax, contains, sha256 } = expect;
+  const file: Sentence =
+    path === latestFile
+      ? { key: "file.latest", values: {} }
+      : { key: "file.named", values: { path } };
+  if (exists === false) return [{ key: "file.missing", values: { file } }];
+  const checks: Sentence[] = [];
+  const least = String(sizeMin);
+  const most = String(sizeMax);
+  if (sizeMin !== undefined && sizeMax !== undefined) {
+    checks.push({ key: "file.sizeBetween", values: { file, least, most } });
+  } else if (sizeMin === 1) {
+    checks.push({ key: "file.notEmpty", values: { file } });
+  } else if (sizeMin !== undefined) {
+    checks.push({ key: "file.sizeMin", values: { file, least } });
+  } else if (sizeMax !== undefined) {
+    checks.push({ key: "file.sizeMax", values: { file, most } });
+  }
+  if (contains !== undefined) {
+    checks.push({ key: "file.contains", values: { file, text: contains } });
+  }
+  if (sha256 !== undefined) {
+    checks.push({ key: "file.sha256", values: { file, hash: sha256 } });
+  }
+  return checks.length > 0
+    ? checks
+    : [{ key: "file.exists", values: { file } }];
+}
+
 function flowSentence(use: string, flow: FlowName | undefined): Sentence {
   if (!flow) return { key: "use", values: { flow: use } };
   const { name, count } = flow;
@@ -199,7 +230,7 @@ export function sentencesOf(step: Step, flows?: FlowNames): Sentence[] {
   if ("storage" in step) return [storageSentence(step.storage)];
   if ("use" in step) return [flowSentence(step.use, flows?.get(step.use))];
   if ("download" in step) return one("download", { name: step.download });
-  if ("file" in step) return one("file", { path: step.file.path });
+  if ("file" in step) return fileSentences(step.file);
   return one("shell", { command: step.shell.run });
 }
 

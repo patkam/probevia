@@ -69,9 +69,49 @@ const sentences: [Step, string, string][] = [
     "Save the download as a.csv",
   ],
   [
-    { file: { path: "a.csv", expect: { exists: true } } },
-    "ตรวจไฟล์ a.csv",
-    "Check file a.csv",
+    { file: { path: "report.csv", expect: { exists: true, sizeMin: 1 } } },
+    "ตรวจว่าไฟล์ report.csv มีอยู่และไม่ว่าง",
+    "Check that file report.csv exists and is not empty",
+  ],
+  [
+    { file: { path: "report.csv", expect: { exists: true } } },
+    "ตรวจว่าไฟล์ report.csv มีอยู่",
+    "Check that file report.csv exists",
+  ],
+  [
+    { file: { path: "report.csv", expect: { exists: false } } },
+    "ตรวจว่าไม่มีไฟล์ report.csv ",
+    "Check that file report.csv does not exist",
+  ],
+  [
+    { file: { path: "report.csv", expect: { sizeMin: 9 } } },
+    "ตรวจว่าไฟล์ report.csv มีขนาดอย่างน้อย 9 byte",
+    "Check that file report.csv is at least 9 bytes",
+  ],
+  [
+    { file: { path: "report.csv", expect: { sizeMax: 9 } } },
+    "ตรวจว่าไฟล์ report.csv มีขนาดไม่เกิน 9 byte",
+    "Check that file report.csv is at most 9 bytes",
+  ],
+  [
+    { file: { path: "report.csv", expect: { sizeMin: 1, sizeMax: 9 } } },
+    "ตรวจว่าไฟล์ report.csv มีขนาด 1 ถึง 9 byte",
+    "Check that file report.csv is 1 to 9 bytes",
+  ],
+  [
+    {
+      file: {
+        path: "report.csv",
+        expect: { sizeMin: 1, contains: "id", sha256: "ab" },
+      },
+    },
+    "ตรวจว่าไฟล์ report.csv มีอยู่และไม่ว่าง · ตรวจว่าไฟล์ report.csv มีข้อความ id · ตรวจว่าไฟล์ report.csv มี SHA-256 เป็น ab",
+    "Check that file report.csv exists and is not empty \u00b7 Check that file report.csv contains id \u00b7 Check that file report.csv has SHA-256 ab",
+  ],
+  [
+    { file: { path: "${lastDownload}", expect: { contains: "id" } } },
+    "ตรวจว่าไฟล์ที่ดาวน์โหลดล่าสุดมีข้อความ id",
+    "Check that the latest download contains id",
   ],
   [{ shell: { run: "ls" } }, "รันคำสั่ง ls", "Run command ls"],
   [

@@ -35,6 +35,7 @@ import {
   withPhase,
   withSelected,
   withStep,
+  withStepBefore,
   withSteps,
   withStepsAtEnd,
 } from "./draft-model.js";
@@ -119,6 +120,7 @@ export interface OpenDraft {
   changedOutside: boolean;
   flow?: FlowEditor;
   addSteps(steps: readonly Step[]): void;
+  addStepBefore(id: string, step: Step): void;
   appendSteps(steps: readonly Step[]): void;
   changeStep(id: string, step: Step): void;
   removeStep(id: string): void;
@@ -270,6 +272,8 @@ export function useDraft(path: string, file: string): OpenedDraft {
     changedOutside: draft.version !== opened.version,
     ...(flow ? { flow } : {}),
     addSteps: (steps) => change((current) => withSteps(current, steps)),
+    addStepBefore: (id, step) =>
+      change((current) => withStepBefore(current, id, step)),
     appendSteps: (steps) => change((current) => withStepsAtEnd(current, steps)),
     changeStep,
     removeStep: (id) => change((current) => withoutStep(current, id)),

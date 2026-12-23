@@ -12,8 +12,11 @@ export function variablesIn(value: unknown): string[] {
   return [...new Set(Object.values(value).flatMap(variablesIn))];
 }
 
+export const lastDownload = "lastDownload";
+export const latestFile = `\${${lastDownload}}`;
+
 export function savedBy(step: Step): string[] {
-  if ("download" in step) return ["lastDownload"];
+  if ("download" in step) return [lastDownload];
   return "shell" in step && step.shell.saveAs !== undefined
     ? [step.shell.saveAs]
     : [];
