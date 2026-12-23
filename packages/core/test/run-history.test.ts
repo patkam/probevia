@@ -8,6 +8,7 @@ import { expect, it } from "vitest";
 import {
   listRuns,
   openRun,
+  readOverview,
   readProjectStats,
   rebuildHistory,
   recordRuns,
@@ -325,13 +326,18 @@ it("takes runs from several programs at the same time", async () => {
 it("counts results, days and tests that need a look", async () => {
   const failed = { status: "failed", error: "พัง" } as const;
   const other = { name: "two", file: "b" };
+  const broken = {
+    ...other,
+    ...failed,
+    steps: [step(), step({ status: "failed" }), step({ status: "skipped" })],
+  };
   const dir = await project({
     [file(1)]: report("r1", [{ ...failed }], { startedAt: at(1) }),
     [file(2)]: report("r2", [{}, { ...other }], { startedAt: at(20) }),
     [file(3)]: report("r3", [{ ...failed }, { ...other, ...failed }], {
       startedAt: at(21),
     }),
-    [file(4)]: report("r4", [{}, { ...other, ...failed }], {
+    [file(4)]: report("r4", [{}, broken], {
       startedAt: at(22),
       durationMs: 3000,
     }),
@@ -350,6 +356,7 @@ it("counts results, days and tests that need a look", async () => {
     passed: 4,
     failed: 3,
     averageMs: 1667,
+    averageTestMs: 1,
     days: [
       { day: "2026-12-20", passed: 2, failed: 0 },
       { day: "2026-12-21", passed: 0, failed: 2 },
@@ -380,9 +387,38 @@ it("counts results, days and tests that need a look", async () => {
       failures: 2,
       failing: true,
       flaky: false,
-      error: "พัง",
+      lastFailure: { runId: "r4", browser: "chromium", error: "พัง", step: 2 },
     },
   ]);
   const later = await readProjectStats(dir, new Date(at(30)));
   expect(later).toEqual({ runs: 0, passed: 0, failed: 0, days: [], tests: [] });
+});
+
+it("looks only at tests that are still written, and finds those never run", async () => {
+  const yaml = (name: string) => `name: ${name}\nsteps:\n  - goto: /\n`;
+  const rows = [1, 2].map((number) => ({
+    file: "tests/a.probe.yaml",
+    name: "a",
+    status: "failed" as const,
+    row: { number, label: "", file: "data/a.csv", line: number + 1 },
+  }));
+  const root = await project({
+    "tests/a.probe.yaml": yaml("a"),
+    "tests/b.probe.yaml": yaml("b"),
+    "tests/unreadable.probe.yaml": "nam: x\n",
+    [`results/${file(1)}`]: report("r1", [
+      ...rows,
+      { file: "tests/old.probe.yaml", name: "old", status: "failed" },
+    ]),
+  });
+  const from = new Date(at(20));
+  const overview = await readOverview(root, join(root, "results"), from);
+  expect(overview).toMatchObject({
+    runs: 1,
+    failed: 3,
+    written: 3,
+    neverRun: [{ file: "tests/b.probe.yaml", name: "b" }],
+    tests: [{ name: "a", failing: true, lastFailure: { runId: "r1", row: 2 } }],
+  });
+  expect(overview.tests).toHaveLength(1);
 });

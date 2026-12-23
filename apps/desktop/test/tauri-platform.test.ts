@@ -23,6 +23,7 @@ it("asks the app shell for everything outside the page", async () => {
   expect(await platform.loadState()).toEqual({ projects: [] });
   await platform.saveState({ projects: [1] });
   expect(await platform.pickFolder("Folder")).toBeUndefined();
+  expect(await platform.pickCsvFile("CSV")).toBeUndefined();
   await platform.showInFolder("/a");
   await platform.openReport("/a/report.html");
   await platform.setTitle("Probevia");

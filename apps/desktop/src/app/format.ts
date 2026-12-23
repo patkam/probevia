@@ -23,8 +23,15 @@ export function useFormat() {
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(iso));
+  const localDay = (day: string) => new Date(`${day}T00:00`);
   return {
     date,
+    day: (day: string) =>
+      new Intl.DateTimeFormat(locale, {
+        day: "numeric",
+        month: "short",
+      }).format(localDay(day)),
+    dayOfMonth: (day: string) => localDay(day).getDate(),
     ago: (iso: string) => {
       const passed = Date.now() - Date.parse(iso);
       if (passed >= absoluteAfterMs) return date(iso);

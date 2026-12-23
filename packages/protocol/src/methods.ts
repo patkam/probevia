@@ -22,6 +22,7 @@ import type {
   PoolImport,
   PoolRow,
   PoolSummary,
+  ProjectOverview,
   ProjectSettings,
   ProjectSummary,
   RunPage,
@@ -93,6 +94,7 @@ export const methodParams = {
     limit: z.int().min(1).max(200),
     offset: z.int().min(0).optional(),
   }),
+  "project.overview": z.strictObject({ path, from: z.iso.datetime() }),
   "tests.list": z.strictObject({ path }),
   "tests.setTags": z.strictObject({
     path,
@@ -258,6 +260,7 @@ export interface MethodResults {
   "project.create": ProjectSummary;
   "project.watch": null;
   "project.runs": RunPage;
+  "project.overview": ProjectOverview;
   "tests.list": TestList;
   "tests.setTags": null;
   "tests.move": { file: string };

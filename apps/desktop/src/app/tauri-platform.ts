@@ -18,6 +18,11 @@ export function tauriPlatform(): Platform {
     },
     pickFolder: async (title) =>
       (await open({ directory: true, title })) ?? undefined,
+    pickCsvFile: async (title) =>
+      (await open({
+        title,
+        filters: [{ name: "CSV", extensions: ["csv"] }],
+      })) ?? undefined,
     pickSaveFile: async (name) =>
       (await save({ defaultPath: name })) ?? undefined,
     showInFolder: (path) => invoke("show_project", { path }),

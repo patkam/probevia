@@ -39,6 +39,7 @@ import {
   create,
   listRuns,
   listTests,
+  readOverview,
   readSettings,
   summarize,
 } from "./projects.js";
@@ -99,6 +100,7 @@ export function createHandlers(
       return null;
     },
     "project.runs": listRuns,
+    "project.overview": (params) => inTurn(() => readOverview(params)),
     "tests.list": ({ path }) => inTurn(() => listTests(path, defaultBrowser())),
     "tests.setTags": async ({ path, file, tags }) => {
       await inTurn(() => setTestTags(path, file, tags));

@@ -39,6 +39,36 @@ export interface RunPage {
   environments: string[];
 }
 
+export interface AttentionTest {
+  file: string;
+  name: string;
+}
+
+export interface FailingTest extends AttentionTest {
+  runId: string;
+  browser: Browser;
+  row?: number;
+  step?: number;
+  error?: EngineMessage;
+}
+
+export interface FlakyTest extends AttentionTest {
+  runs: number;
+  failures: number;
+}
+
+export interface ProjectOverview {
+  written: number;
+  passed: number;
+  failed: number;
+  averageMs?: number;
+  averageTestMs?: number;
+  days: { day: string; passed: number; failed: number }[];
+  failing: FailingTest[];
+  flaky: FlakyTest[];
+  neverRun: AttentionTest[];
+}
+
 export type ProjectState = "ready" | "missing" | "noConfig" | "invalid";
 
 export interface ProjectSummary {
