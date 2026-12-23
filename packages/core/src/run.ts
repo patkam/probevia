@@ -202,8 +202,13 @@ async function runTests(
   options.events?.emit("runStart", folder);
   const git = await readGitState(prepared.project.config.root, process.env);
   const recordingDir = await mkdtemp(join(tmpdir(), "probevia-recording-"));
-  const removeRecordings = () =>
-    rmSync(recordingDir, { recursive: true, force: true });
+  const removeRecordings = () => {
+    try {
+      rmSync(recordingDir, { recursive: true, force: true, maxRetries: 3 });
+    } catch {
+      return;
+    }
+  };
   process.once("exit", removeRecordings);
   const warned = new Set<string>();
   const context: RunContext = {

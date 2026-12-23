@@ -1,6 +1,6 @@
 import { parsePoolReference } from "@probevia/schema";
 import { useAppState } from "../../app/app-state.js";
-import type { Draft, DraftStep } from "../../app/drafts.js";
+import type { Draft, DraftStep } from "../../app/draft-model.js";
 import { useProjectQuery } from "../../app/engine.js";
 import { chosenEnvironment } from "../runs/environment.js";
 import { savedBy } from "./used-variables.js";
@@ -10,7 +10,7 @@ const environmentPrefix = "env.";
 export function useMissingVariables(
   path: string,
   own: readonly string[],
-  { steps }: Draft,
+  { steps, flow: ownFlow }: Draft,
   item: DraftStep,
 ): (name: string) => boolean {
   const { saved } = useAppState();
@@ -40,7 +40,9 @@ export function useMissingVariables(
       const pool = pools.find(({ name }) => name === reference.pool);
       return !pool?.columns.some(({ name }) => name === reference.column);
     }
-    if (!name.startsWith(environmentPrefix)) return !known.has(name);
+    if (!name.startsWith(environmentPrefix)) {
+      return !ownFlow && !known.has(name);
+    }
     const secret = settings.secrets.find(
       (item) => item.name === name.slice(environmentPrefix.length),
     );

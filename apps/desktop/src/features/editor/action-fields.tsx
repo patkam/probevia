@@ -1,19 +1,13 @@
-import type { FlowSummary } from "@probevia/protocol";
 import {
   durationSchema,
   type Locator,
-  type Scalar,
   type Step,
-  type StepOf,
   stepActionSchemas,
   variableNameSchema,
 } from "@probevia/schema";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useProjectQuery } from "../../app/engine.js";
-import { Select } from "../../components/ui/select.js";
 import { Tick } from "../../components/ui/tick.js";
-import { StepText } from "../tests/step-text.js";
 import { CheckFields } from "./check-fields.js";
 import {
   ChoiceField,
@@ -24,6 +18,7 @@ import {
 } from "./fields.js";
 import { LocatorFields } from "./locator-fields.js";
 import { StorageFields } from "./storage-fields.js";
+import { UseFields } from "./use-fields.js";
 
 interface FieldsProps<Name extends string> {
   step: Extract<Step, Record<Name, unknown>>;
@@ -178,89 +173,6 @@ function ScreenshotFields({ step, onChange }: FieldsProps<"screenshot">) {
   );
 }
 
-function FlowValues({
-  flow,
-  step,
-  onChange,
-}: {
-  flow: FlowSummary;
-  step: StepOf<"use">;
-  onChange(step: Step): void;
-}) {
-  const given = step.with ?? {};
-  const change = (name: string, value: string) => {
-    const { [name]: _former, ...others } = given;
-    const values: Record<string, Scalar> =
-      value === "" ? others : { ...given, [name]: value };
-    const { with: _with, ...plain } = step;
-    onChange(
-      Object.keys(values).length > 0 ? { ...plain, with: values } : plain,
-    );
-  };
-  return (
-    <>
-      {Object.entries(flow.params).map(([name, preset]) => (
-        <TextField
-          key={name}
-          label={name}
-          value={String(given[name] ?? "")}
-          required={preset === null}
-          placeholder={preset === null ? undefined : String(preset)}
-          onChange={(value) => change(name, value)}
-        />
-      ))}
-      <ol className="rounded border border-line bg-canvas py-1 text-soft text-xs">
-        {flow.steps.map((inner, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the list is read-only
-          <li key={index} className="flex gap-2 px-2 py-0.5">
-            <span className="text-muted">{`${index + 1}.`}</span>
-            <span className="min-w-0 [overflow-wrap:anywhere]">
-              <StepText step={inner} />
-            </span>
-          </li>
-        ))}
-      </ol>
-    </>
-  );
-}
-
-function UseFields({
-  path,
-  step,
-  onChange,
-}: FieldsProps<"use"> & { path: string }) {
-  const { t } = useTranslation("editor");
-  const { data: flows } = useProjectQuery("flows.list", { path });
-  if (!flows) return null;
-  const chosen = flows.find(({ flow }) => flow === step.use);
-  if (flows.length === 0) {
-    return <p className="text-muted">{t("noFlows")}</p>;
-  }
-  const options = flows.map(({ flow, name }) => ({ value: flow, label: name }));
-  if (!chosen) {
-    options.unshift({ value: step.use, label: step.use || t("chooseFlow") });
-  }
-  return (
-    <>
-      <div className="flex flex-col gap-1.5">
-        <span aria-hidden className="text-soft">
-          {t("flow")}
-        </span>
-        <Select
-          label={t("flow")}
-          value={step.use}
-          options={options}
-          onChange={(use) => {
-            const { with: _with, ...plain } = step as StepOf<"use">;
-            onChange({ ...plain, use });
-          }}
-        />
-      </div>
-      {chosen && <FlowValues flow={chosen} step={step} onChange={onChange} />}
-    </>
-  );
-}
-
 function FileFields({ step, onChange }: FieldsProps<"file">) {
   const { t } = useTranslation("editor");
   const { path, expect } = step.file;
@@ -383,10 +295,12 @@ function ShellFields({ step, onChange }: FieldsProps<"shell">) {
 
 export function ActionFields({
   path,
+  file,
   step,
   onChange,
 }: {
   path: string;
+  file: string;
   step: Step;
   onChange(step: Step): void;
 }): ReactNode {
@@ -481,7 +395,9 @@ export function ActionFields({
     return <ScreenshotFields step={step} onChange={onChange} />;
   }
   if ("use" in step) {
-    return <UseFields path={path} step={step} onChange={onChange} />;
+    return (
+      <UseFields path={path} file={file} step={step} onChange={onChange} />
+    );
   }
   if ("file" in step) return <FileFields step={step} onChange={onChange} />;
   if ("shell" in step) return <ShellFields step={step} onChange={onChange} />;

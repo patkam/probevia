@@ -52,5 +52,7 @@
     "field": "the field {{name}}",
     "testId": "test id {{name}}",
     "css": "the element {{name}}"
-  }
+  },
+  "useOne": "Use {{flow}} (1 step)",
+  "useMany": "Use {{flow}} ({{number}} steps)"
 }

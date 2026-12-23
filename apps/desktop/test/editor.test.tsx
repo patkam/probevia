@@ -48,7 +48,7 @@ async function fill(user: UserEvent, name: string | RegExp, value: string) {
   }
 }
 
-const choose = async (user: UserEvent, group: string, name: string) =>
+const choose = async (user: UserEvent, group: string, name: string | RegExp) =>
   user.click(
     within(await screen.findByRole("group", { name: group })).getByRole(
       "button",
@@ -575,8 +575,9 @@ describe("variables and reusable steps", () => {
     );
     await add(user, "เรียกใช้ขั้นตอน");
     await user.click(await button("เลื่อน step 2 ขึ้น"));
-    await pick(user, "ขั้นตอนที่เรียกใช้", "เข้าสู่ระบบ");
+    await choose(user, "ขั้นตอนที่เรียกใช้", /^เข้าสู่ระบบ/);
     await screen.findByText("/login");
+    await screen.findByText("ยังไม่ได้ส่งค่า password");
     await screen.findByText("ต้องใส่ค่า");
     await fill(user, "password", "1");
     await fill(user, "user", "me");

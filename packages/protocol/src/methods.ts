@@ -5,6 +5,7 @@ import {
   configSchema,
   downloadableBrowserSchema,
   elementKinds,
+  flowFileShape,
   locatorSchema,
   nonEmptyString,
   poolNameSchema,
@@ -15,6 +16,7 @@ import { z } from "zod";
 import type {
   BrowserState,
   FlowSummary,
+  OpenedFlow,
   OpenedTest,
   PoolImport,
   PoolRow,
@@ -23,6 +25,7 @@ import type {
   ProjectSummary,
   RunResults,
   RunSummary,
+  SavedSteps,
   TestList,
   TestRun,
 } from "./project.js";
@@ -44,6 +47,8 @@ const pool = {
 const editedSteps = z.array(
   z.strictObject({ step: stepSchema, from: z.int().min(0).optional() }),
 );
+
+const flowParams = flowFileShape.params.unwrap();
 
 export const methodParams = {
   "engine.info": z.strictObject({}),
@@ -84,10 +89,34 @@ export const methodParams = {
       steps: editedSteps,
       afterEach: editedSteps,
     }),
+    earlier: z.string().optional(),
   }),
   "test.markReviewed": z.strictObject({ path, file: nonEmptyString }),
   "step.yaml": z.strictObject({ step: stepSchema }),
   "flows.list": z.strictObject({ path }),
+  "flow.open": z.strictObject({ path, file: nonEmptyString }),
+  "flow.create": z.strictObject({
+    path,
+    name: nonEmptyString,
+    params: flowParams,
+    steps: z.array(stepSchema).min(1),
+  }),
+  "flow.save": z.strictObject({
+    path,
+    file: nonEmptyString,
+    version: nonEmptyString,
+    name: nonEmptyString,
+    params: flowParams,
+    steps: editedSteps,
+    earlier: z.string().optional(),
+  }),
+  "flow.keepSession": z.strictObject({
+    path,
+    file: nonEmptyString,
+    version: nonEmptyString,
+    keep: z.boolean(),
+  }),
+  "flow.delete": z.strictObject({ path, file: nonEmptyString }),
   "run.start": z.strictObject({
     path,
     files: z.array(nonEmptyString).min(1).optional(),
@@ -112,7 +141,10 @@ export const methodParams = {
   "record.add": z.strictObject({ step: stepSchema }),
   "record.remove": z.strictObject({ index: z.int().min(0) }),
   "record.tryLocator": z.strictObject({ locator: locatorSchema }),
-  "record.save": z.strictObject({ name: nonEmptyString }),
+  "record.save": z.strictObject({
+    name: nonEmptyString,
+    as: z.enum(["test", "flow"]).optional(),
+  }),
   "record.close": z.strictObject({}),
   "thumbnail.read": z.strictObject({ path, file: nonEmptyString }),
   "run.results": z.strictObject({ path, runId: nonEmptyString }),
@@ -169,10 +201,15 @@ export interface MethodResults {
   "tests.setTags": null;
   "tests.move": { file: string };
   "test.open": OpenedTest;
-  "test.save": { version: string };
+  "test.save": SavedSteps;
   "test.markReviewed": null;
   "step.yaml": { text: string };
   "flows.list": FlowSummary[];
+  "flow.open": OpenedFlow;
+  "flow.create": { file: string };
+  "flow.save": SavedSteps;
+  "flow.keepSession": null;
+  "flow.delete": null;
   "run.start": { runId: string };
   "run.stop": null;
   "record.start": null;

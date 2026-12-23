@@ -71,6 +71,21 @@ export function deleteYamlLine(text: string, key: string): string {
   return `${text.slice(0, start)}${end === -1 ? "" : text.slice(end + 1)}`;
 }
 
+export function insertYamlAfter(
+  text: string,
+  key: string,
+  added: string,
+): string {
+  const { contents } = parseDocument(text);
+  const pairs = isMap(contents) ? contents.items : [];
+  const pair = pairs.find((item) => String(item.key) === key);
+  const [, end = 0] = rangeOf(pair) ?? [];
+  const nextLine = text[end - 1] === "\n" ? end : text.indexOf("\n", end) + 1;
+  return nextLine === 0
+    ? `${text}\n${added}`
+    : `${text.slice(0, nextLine)}${added}${text.slice(nextLine)}`;
+}
+
 export function setYamlList(
   text: string,
   key: string,

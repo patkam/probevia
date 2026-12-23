@@ -18,6 +18,7 @@ type Resting = "recording" | "paused";
 
 export type RecordingPurpose =
   | { for: "newTest" }
+  | { for: "newFlow" }
   | { for: "append"; file: string }
   | { for: "point"; file: string };
 

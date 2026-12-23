@@ -32,6 +32,7 @@ describe("editing a test", () => {
     const { open } = await opened();
     expect(await open()).toEqual({
       written: "yaml",
+      text,
       file,
       name: "ค้นหา",
       version: expect.stringMatching(/^[0-9a-f]{64}$/),
@@ -123,20 +124,72 @@ describe("editing a test", () => {
       "flows/login.flow.yaml":
         "name: เข้าสู่ระบบ\nparams: { user: a }\nsteps:\n  - goto: /login\n",
       "flows/broken.flow.yaml": "steps: 1\n",
+      "flows/shop/buy.flow.yaml": "name: buy\nsteps:\n  - use: login\n",
+      "tests/a.probe.yaml": "name: a\nsteps:\n  - use: shop/buy\n",
     });
     const flows = await client.call("flows.list", { path });
-    expect(flows).toHaveLength(2);
+    expect(flows).toHaveLength(3);
     expect(flows).toContainEqual({
       flow: "login",
+      file: "flows/login.flow.yaml",
       name: "เข้าสู่ระบบ",
+      readable: true,
       params: { user: "a" },
+      keepSession: false,
       steps: [{ goto: "/login" }],
+      tests: ["tests/a.probe.yaml"],
+      callers: ["flows/shop/buy.flow.yaml"],
     });
     expect(flows).toContainEqual({
       flow: "broken",
+      file: "flows/broken.flow.yaml",
       name: "broken",
+      readable: false,
       params: {},
+      keepSession: false,
       steps: [],
+      tests: [],
+      callers: [],
     });
+  });
+
+  it("creates, changes and deletes reusable steps", async () => {
+    const { path, client } = await opened({});
+    const { file } = await client.call("flow.create", {
+      path,
+      name: "เข้าสู่ระบบ",
+      params: { user: null },
+      steps: [{ goto: "/login?u=${user}" }],
+    });
+    const read = () => client.call("flow.open", { path, file });
+    const flow = await read();
+    expect(flow).toMatchObject({
+      file,
+      name: "เข้าสู่ระบบ",
+      params: { user: null },
+      steps: [{ phase: "steps", step: { goto: "/login?u=${user}" }, line: 5 }],
+    });
+    const change = {
+      path,
+      file,
+      version: flow.version,
+      name: "login",
+      params: {},
+      steps: [{ step: { goto: "/in" } }],
+    };
+    const saved = await client.call("flow.save", change);
+    expect(await read()).toMatchObject({ ...saved, name: "login", params: {} });
+    await expect(client.call("flow.save", change)).rejects.toMatchObject({
+      reason: "fileChanged",
+    });
+    await client.call("flow.keepSession", {
+      path,
+      file,
+      version: saved.version,
+      keep: true,
+    });
+    expect((await read()).text).toContain("keepSession: true");
+    await client.call("flow.delete", { path, file });
+    await expect(read()).rejects.toThrow();
   });
 });

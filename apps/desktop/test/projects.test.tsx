@@ -204,7 +204,9 @@ it("offers to create the config again when it is gone", async () => {
   await user.click(await button("อัดเทสต์แรก"));
   await screen.findByRole("heading", { name: "อัดเทสต์ใหม่" });
   await user.click(nav("ขั้นตอนใช้ซ้ำ"));
-  await screen.findByText(/\.flow\.yaml/);
-  await user.click(await button("ไปหน้าเทสต์"));
+  await screen.findByRole("heading", {
+    name: "โปรเจกต์นี้ยังไม่มีขั้นตอนใช้ซ้ำ",
+  });
+  await user.click(nav("เทสต์ทั้งหมด"));
   await screen.findByRole("heading", { name: "โปรเจกต์นี้ยังไม่มีเทสต์" });
 });

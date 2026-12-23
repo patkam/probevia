@@ -153,8 +153,7 @@
     "element": "One element"
   },
   "flow": "Reusable steps",
-  "chooseFlow": "Choose steps",
-  "noFlows": "This project has no reusable steps yet. Put a .flow.yaml file in the flows/ folder.",
+  "noFlows": "This project has no reusable steps yet. Create them on the Reusable steps page.",
   "store": "Store",
   "storageKey": "Key",
   "value": "Value",
@@ -223,5 +222,18 @@
   "removeLocator": "Delete way {{number}}",
   "tryLocators": "Try in the browser",
   "foundCount_one": "{{count}} found",
-  "foundCount_other": "{{count}} found"
+  "foundCount_other": "{{count}} found",
+  "openFlow": "Open these steps",
+  "openFlows": "Go to Reusable steps",
+  "innerSteps": "Steps inside. Edit them on the Reusable steps page",
+  "removeValue": "Remove the value of {{name}}",
+  "useProblem": {
+    "notFound": "No reusable steps called {{names}}",
+    "missing": "No value sent for {{names}}",
+    "unknown": "These steps do not take {{names}}"
+  },
+  "useProblems": "Fix these steps before you run. They cannot run yet",
+  "goToStep": "Go to step {{number}}",
+  "undo": "Undo",
+  "redo": "Redo"
 }

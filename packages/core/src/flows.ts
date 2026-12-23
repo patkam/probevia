@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import type { Step } from "@probevia/schema";
 import glob from "fast-glob";
 import {
@@ -20,7 +20,14 @@ import { TypeScriptFile } from "./typescript-source.js";
 
 export const flowsFolder = "flows";
 
-const flowSuffix = ".flow.yaml";
+export const flowSuffix = ".flow.yaml";
+
+export function flowNameOf(root: string, file: string): string {
+  return relative(join(root, flowsFolder), file)
+    .slice(0, -flowSuffix.length)
+    .split(sep)
+    .join("/");
+}
 
 export interface FlowEntry {
   file: string;
