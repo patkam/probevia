@@ -1,0 +1,59 @@
+import type { EventEmitter } from "node:events";
+import type { Browser, SessionReport, Step } from "@probevia/schema";
+import type { StepOrigin } from "./expand.js";
+import type { PreparedTest } from "./prepare.js";
+
+export type StepStatus = "passed" | "failed" | "skipped";
+
+export interface Screenshot {
+  name: string;
+  path: string;
+  automatic: boolean;
+}
+
+export interface StepResult {
+  step: Step;
+  position: StepOrigin;
+  status: StepStatus;
+  durationMs: number;
+  reusedSession?: true;
+  error?: string;
+  usedFallback?: string;
+  screenshots: Screenshot[];
+  screenshotError?: string;
+}
+
+export interface TestResult {
+  file: string;
+  name: string;
+  tags: string[];
+  browser: Browser;
+  status: "passed" | "failed";
+  startedAt: Date;
+  durationMs: number;
+  steps: StepResult[];
+  session?: SessionReport;
+  error?: string;
+}
+
+export interface RunResult {
+  id: string;
+  dir: string;
+  startedAt: Date;
+  durationMs: number;
+  status: "passed" | "failed";
+  tests: TestResult[];
+}
+
+export type RunEvents = EventEmitter<{
+  testStart: [test: PreparedTest];
+  stepEnd: [step: StepResult, test: PreparedTest];
+  sessionExpired: [test: PreparedTest];
+  testEnd: [result: TestResult];
+  runEnd: [result: RunResult];
+}>;
+
+export interface RunOptions {
+  headed?: boolean;
+  events?: RunEvents;
+}

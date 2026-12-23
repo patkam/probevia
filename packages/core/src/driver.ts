@@ -1,12 +1,15 @@
 import type { Browser, Step } from "@probevia/schema";
 import type { ResolvedConfig } from "./config.js";
 
+export type SessionState = unknown;
+
 export interface SessionOptions {
   config: ResolvedConfig;
   testFile: string;
   browser: Browser;
   baseUrl?: string;
   headed?: boolean;
+  state?: SessionState;
 }
 
 export interface StepContext {
@@ -24,6 +27,7 @@ export interface ScreenshotOptions {
 export interface DriverSession {
   execute(step: Step, context: StepContext): Promise<void>;
   screenshot(options: ScreenshotOptions): Promise<Uint8Array>;
+  saveState?(): Promise<SessionState>;
   close(): Promise<void>;
 }
 

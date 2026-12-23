@@ -31,18 +31,21 @@ settings:
 
 ## settings
 
-| field                 | ค่าที่ใช้ได้                           | ค่าเริ่มต้น            |
-| --------------------- | --------------------------------- | ------------------ |
-| `browser`             | `chromium`, `firefox`, `webkit`   | `chromium`         |
-| `timeout`             | เวลาต่อ step เช่น `5s`              | `10s`              |
-| `retries`             | จำนวนเต็มตั้งแต่ 0                    | `0`                |
-| `capture.screenshots` | `off`, `every-step`, `on-failure` | `on-failure`       |
-| `capture.video`       | `off`, `always`, `on-failure`     | `on-failure`       |
-| `capture.resolution`  | เช่น `1280x720`                    | `1280x720`         |
-| `capture.frameRate`   | 1 ถึง 60                           | `25`               |
-| `network`             | `true`, `false`                   | `true`             |
-| `resultsDir`          | path จากราก project               | `probevia-results` |
-| `keepRuns`            | จำนวนการ run ล่าสุดที่เก็บไว้ ตั้งแต่ 1    | `50`               |
+| field                 | ค่าที่ใช้ได้                                | ค่าเริ่มต้น            |
+| --------------------- | -------------------------------------- | ------------------ |
+| `browser`             | `chromium`, `firefox`, `webkit`        | `chromium`         |
+| `timeout`             | เวลาต่อ step เช่น `5s`                   | `10s`              |
+| `retries`             | จำนวนเต็มตั้งแต่ 0                         | `0`                |
+| `capture.screenshots` | `off`, `every-step`, `on-failure`      | `on-failure`       |
+| `capture.video`       | `off`, `always`, `on-failure`          | `on-failure`       |
+| `capture.resolution`  | เช่น `1280x720`                         | `1280x720`         |
+| `capture.frameRate`   | 1 ถึง 60                                | `25`               |
+| `network`             | `true`, `false`                        | `true`             |
+| `keepSession`         | `false` หรือรายการชื่อ flow เช่น `[login]` | `[]`               |
+| `resultsDir`          | path จากราก project                    | `probevia-results` |
+| `keepRuns`            | จำนวนการ run ล่าสุดที่เก็บไว้ ตั้งแต่ 1         | `50`               |
+
+`keepSession` อธิบายไว้ใน [reusable steps](reusable-steps.md#login-ครั้งเดียวต่อการ-run)
 
 ลำดับความสำคัญ: flag ของ CLI, `settings` ของ environment, `settings` ของ project แล้วจึงค่าเริ่มต้น
 

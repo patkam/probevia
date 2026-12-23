@@ -91,6 +91,27 @@ describe("reusable steps", () => {
   });
 });
 
+describe("a kept session", () => {
+  it.each([
+    ["created", /เก็บ session ไว้ให้ test ต่อไป/],
+    ["reused", "ใช้ session เดิมของ login"],
+    ["renewed", /จึง login ใหม่/],
+  ] as const)("says that it was %s", (state, text) => {
+    const session = { flow: "login", state };
+    render(<App results={results([test({ session })])} />);
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it("explains the steps that did not run", () => {
+    const skipped = step("goto /login", {
+      status: "skipped",
+      reusedSession: true,
+    });
+    render(<App results={results([test({ steps: [skipped] })])} />);
+    expect(screen.getByText(/ใช้ session ที่ login ไว้แล้ว/)).toBeTruthy();
+  });
+});
+
 describe("a run that passed", () => {
   const pictured = test({
     steps: [
