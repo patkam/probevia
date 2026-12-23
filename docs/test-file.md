@@ -110,6 +110,8 @@ step `shell` และ `file` ตรวจรูปแบบได้แล้�
 
 การตั้ง cookie ใส่ `domain`, `path`, `httpOnly` และ `secure` ได้ ถ้าไม่ใส่จะใช้ host ของเว็บและ path `/` ส่วน `expect` ใช้ `equals`, `contains` หรือ `exists` และรอจนค่าตรงหรือหมด timeout
 
+WebKit ไม่ส่ง cookie ที่ตั้ง `secure` ให้เว็บที่เปิดด้วย `http` แม้เป็น `127.0.0.1` ต่างจาก Chromium และ Firefox
+
 - ก่อน `goto` แรก step นี้ใช้กับเว็บใน `target` หน้าเว็บจึงอ่านค่าที่ตั้งไว้ได้ตั้งแต่โหลดครั้งแรก
 - หลัง `goto` ใช้กับเว็บที่เปิดอยู่ตอนนั้น
 - `clear` ของ `localStorage` และ `sessionStorage` ล้างเฉพาะเว็บนั้น ส่วน `clear` ของ `cookie` ล้าง cookie ทั้งหมดของ test

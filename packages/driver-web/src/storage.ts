@@ -95,8 +95,9 @@ async function setCookie(
   url: string,
   { key, value, domain, path = "/", httpOnly, secure }: CookieToSet,
 ): Promise<void> {
+  const context = page.context();
   try {
-    await page.context().addCookies([
+    await context.addCookies([
       {
         name: key,
         value,
@@ -109,6 +110,10 @@ async function setCookie(
   } catch (error) {
     throw new Error(`ตั้ง cookie "${key}" ไม่ได้: ${explain(error)}`);
   }
+  const stored = (await context.cookies()).some(
+    (cookie) => cookie.name === key && cookie.path === path,
+  );
+  if (!stored) throw new Error(`ตั้ง cookie "${key}" ไม่ได้: browser ไม่รับค่านี้`);
 }
 
 function compare(
