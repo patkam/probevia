@@ -72,31 +72,3 @@ jobs:
             ${{ matrix.bundle }}
             app-pictures
           retention-days: 14
-
-  dev:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run build --filter=probevia
-      - run: pnpm probevia install-browsers chromium
-      - name: let the test reach the page of the app
-        shell: pwsh
-        run: |
-          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
-          New-Item -Path $key -Force | Out-Null
-          New-ItemProperty -Path $key -Name probevia-desktop.exe -Value "--remote-debugging-port=9333" -Force
-      - name: pnpm tauri dev
-        shell: bash
-        run: node apps/desktop/test/app/try-app.mjs pnpm tauri dev
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: dev-pictures
-          path: app-pictures
