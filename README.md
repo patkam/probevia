@@ -6,11 +6,11 @@ Probevia tests websites in Chromium, Firefox and WebKit. A test is a short YAML 
 
 There are three ways in, all on the same engine and the same test files:
 
-| For             | Use                                                                | State       |
-| --------------- | ------------------------------------------------------------------ | ----------- |
-| Developers      | The CLI: `probevia run` with YAML or TypeScript tests              | Works today |
-| AI agents       | An MCP server that runs tests and drafts new ones for you to check | Being built |
-| QA without code | A desktop app that records tests, for Windows and macOS            | Being built |
+| For             | Use                                                                        | State       |
+| --------------- | -------------------------------------------------------------------------- | ----------- |
+| Developers      | The CLI: `probevia run` with YAML or TypeScript tests                      | Works today |
+| AI agents       | [MCP server](docs/mcp.md): runs tests and drafts new ones for you to check | Works today |
+| QA without code | A desktop app that records tests, for Windows and macOS                    | Being built |
 
 ![Report of a run in which one of three tests failed](docs/images/report-en.png)
 

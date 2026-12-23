@@ -6,7 +6,7 @@
 
 ## เตรียมเครื่อง
 
-1. ต้องมีคำสั่ง `probevia` ใน PATH ลองด้วย `probevia --version`
+1. [ติดตั้ง Probevia](install.md) แล้วลอง `probevia --version` ใน terminal ใหม่
 2. ลง browser ด้วย `probevia install-browsers chromium`
 3. ต้องมีโฟลเดอร์ project ถ้ายังไม่มี สร้างด้วย `probevia init shop --url https://shop.example.com`
 
@@ -114,7 +114,7 @@ test ที่ AI บันทึกมี `needsReview: true` และยั�
 
 ### Before you start
 
-1. Have the `probevia` command in your PATH. Check with `probevia --version`.
+1. [Install Probevia](install.md) (Thai), then try `probevia --version` in a new terminal.
 2. Install a browser with `probevia install-browsers chromium`.
 3. Have a project folder. To make one, run `probevia init shop --url https://shop.example.com`.
 
