@@ -5,7 +5,7 @@ import {
   ReportSourceContext,
   toRelativeUrl,
 } from "@probevia/reporter/ui";
-import { stepSchema } from "@probevia/schema";
+import { stepSchema, type TestReport } from "@probevia/schema";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCall, useEngine } from "../../app/engine.js";
@@ -19,24 +19,33 @@ function pathInFolder(folder: string, path: string): string {
   return [folder, ...path.split("/")].join(separator);
 }
 
+export type SaveHar = (test: TestReport) => void;
+
 export function useSaveHar(path: string, runId: string) {
   const call = useCall();
   const attempt = useAttempt();
   const platform = usePlatform();
-  return (har: string, fileName: string) =>
+  const [savedTo, setSavedTo] = useState<string>();
+  const save: SaveHar = (test) =>
     void attempt(async () => {
-      const to = await platform.pickSaveFile(fileName);
-      if (to !== undefined) await call("run.saveHar", { path, runId, har, to });
+      const har = test.network?.har;
+      if (har === undefined) return;
+      const to = await platform.pickSaveFile(harFileName(test));
+      if (to === undefined) return;
+      setSavedTo(undefined);
+      await call("run.saveHar", { path, runId, har, to });
+      setSavedTo(to);
     });
+  return { save, savedTo };
 }
 
 export function ReportSourceProvider({
-  path,
   run,
+  saveHar,
   children,
 }: {
-  path: string;
   run: RunResults;
+  saveHar: SaveHar;
   children: ReactNode;
 }) {
   const { t } = useTranslation("results");
@@ -44,8 +53,7 @@ export function ReportSourceProvider({
   const attempt = useAttempt();
   const platform = usePlatform();
   const [picture, setPicture] = useState<string>();
-  const { folder, files, results } = run;
-  const save = useSaveHar(path, results.id);
+  const { folder, files } = run;
   const port = status.phase === "ready" ? status.port : undefined;
   const links = useMemo(() => {
     const urlOf = (file: string) =>
@@ -68,9 +76,7 @@ export function ReportSourceProvider({
         void attempt(() => platform.showInFolder(pathInFolder(folder, file)));
       }
     },
-    saveHar: (_har, test) => {
-      if (test.network) save(test.network.har, harFileName(test));
-    },
+    saveHar: (_har, test) => saveHar(test),
     stepText: ({ step, description }) => {
       const known = stepSchema.safeParse(step);
       return known.success ? <StepText step={known.data} /> : description;

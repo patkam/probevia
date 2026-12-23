@@ -129,6 +129,21 @@ steps:
     }
   });
 
+  it("shows the picture of an element that was recorded", async () => {
+    const path = await shop({
+      "tests/a.probe.yaml":
+        "name: a\nsteps:\n  - click: { text: ซื้อ }\n    thumbnail: .probevia/thumbs/one.png\n  - click: { text: ลบ }\n    thumbnail: .probevia/thumbs/gone.png\n",
+      ".probevia/thumbs/one.png": "png",
+    });
+    const { user } = await openApp({ projects: [path] });
+    await user.click(await button("a"));
+    const picture = await screen.findByRole<HTMLImageElement>("img", {
+      name: "ภาพของ element ใน step 1",
+    });
+    expect(picture.src).toMatch(/^data:image\/png;base64,/);
+    expect(screen.queryByRole("img", { name: /step 2/ })).toBeNull();
+  });
+
   it("moves a step before the test and back into an empty test", async () => {
     const { user, save } = await openEditor(
       "name: ซื้อของ\nsteps:\n  - goto: /\n",

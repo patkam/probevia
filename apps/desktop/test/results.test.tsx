@@ -318,6 +318,9 @@ describe("the files of a run", () => {
     await waitFor(async () =>
       expect(await readFile(join(path, "mine.har"), "utf8")).toBe(emptyHar),
     );
+    await screen.findByText("บันทึกไฟล์ HAR แล้วที่");
+    await user.click(await button(join(path, "mine.har")));
+    expect(calls.shown).toEqual([join(path, "mine.har")]);
     await user.click(await button("ดูรายงาน"));
     expect(calls.reports).toEqual([join(folder, "report.html")]);
   });

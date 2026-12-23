@@ -57,5 +57,7 @@
   "actual": "เจอ",
   "nothing": "ไม่มีค่า",
   "checkUrl": "ตรวจ URL ใน Settings",
-  "saveHar": "Save HAR"
+  "saveHar": "Save HAR",
+  "harSaved": "บันทึกไฟล์ HAR แล้วที่",
+  "showFile": "เปิดโฟลเดอร์ของไฟล์นี้"
 }

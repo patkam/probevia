@@ -105,7 +105,7 @@ export function StepEditor({
       {unsaved && <Unfinished editor={editor} />}
       <div className="flex flex-wrap items-start gap-3.5">
         <div className="flex min-w-0 flex-[3_1_440px] flex-col gap-2">
-          <StepList editor={editor} />
+          <StepList path={path} editor={editor} />
           <AddStep onAdd={(step) => addSteps([step])} />
         </div>
         {selected && <StepPanel path={path} item={selected} editor={editor} />}

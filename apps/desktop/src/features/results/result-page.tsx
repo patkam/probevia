@@ -1,23 +1,28 @@
 import type { RunResults } from "@probevia/protocol";
-import { harFileName, TestDetails } from "@probevia/reporter/ui";
+import { TestDetails } from "@probevia/reporter/ui";
 import type { TestReport } from "@probevia/schema";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentRun } from "../../app/current-run.js";
 import { useProjectQuery } from "../../app/engine.js";
-import { FailureText } from "../../app/failures.js";
+import { FailureText, useAttempt } from "../../app/failures.js";
 import { useFormat } from "../../app/format.js";
 import { type ShownTest, useNavigation } from "../../app/navigation.js";
+import { usePlatform } from "../../app/platform.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
-import { Card, EmptyCard } from "../../components/ui/card.js";
+import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { useOpenReport } from "../runs/run-table.js";
 import { useStartRun } from "../runs/start-run.js";
 import { StepStatus } from "../runs/step-status.js";
 import { History } from "./history.js";
 import { Outcome } from "./outcome.js";
-import { ReportSourceProvider, useSaveHar } from "./report-source.js";
+import {
+  ReportSourceProvider,
+  type SaveHar,
+  useSaveHar,
+} from "./report-source.js";
 
 const isSame = (one: ShownTest, other: ShownTest) =>
   one.file === other.file &&
@@ -28,10 +33,12 @@ function Header({
   path,
   run,
   test,
+  saveHar,
 }: {
   path: string;
   run: RunResults;
   test: TestReport;
+  saveHar: SaveHar;
 }) {
   const { t } = useTranslation(["results", "runs", "common", "report"]);
   const { go } = useNavigation();
@@ -41,8 +48,7 @@ function Header({
   const current = useCurrentRun();
   const { data } = useProjectQuery("tests.list", { path });
   const { file, name, browser, network, session } = test;
-  const { id, environment } = run.results;
-  const saveHar = useSaveHar(path, id);
+  const { environment } = run.results;
   const written = data?.tests.find((item) => item.file === file);
   const about = [
     format.date(test.startedAt),
@@ -65,9 +71,7 @@ function Header({
         }
       >
         {network && (
-          <Button onClick={() => saveHar(network.har, harFileName(test))}>
-            {t("saveHar")}
-          </Button>
+          <Button onClick={() => saveHar(test)}>{t("saveHar")}</Button>
         )}
         <Button onClick={() => openReport(run.reportFile)}>
           {t("openReport")}
@@ -143,6 +147,9 @@ function Result({
   const { t } = useTranslation("results");
   const { results } = run;
   const { id, tests, capture } = results;
+  const { save, savedTo } = useSaveHar(path, id);
+  const platform = usePlatform();
+  const attempt = useAttempt();
   const [chosen, choose] = useState<ShownTest | undefined>(asked);
   const test = chosen
     ? tests.find((item) => isSame(item, chosen))
@@ -152,8 +159,19 @@ function Result({
   }
   const identity = { file: test.file, name: test.name, browser: test.browser };
   return (
-    <ReportSourceProvider path={path} run={run}>
-      <Header path={path} run={run} test={test} />
+    <ReportSourceProvider run={run} saveHar={save}>
+      <Header path={path} run={run} test={test} saveHar={save} />
+      {savedTo !== undefined && (
+        <Notice tone="passed" title={t("harSaved")}>
+          <LinkButton
+            className="[overflow-wrap:anywhere]"
+            title={t("showFile")}
+            onClick={() => void attempt(() => platform.showInFolder(savedTo))}
+          >
+            {savedTo}
+          </LinkButton>
+        </Notice>
+      )}
       {tests.length > 1 && (
         <TestChoice tests={tests} shown={test} onChoose={choose} />
       )}

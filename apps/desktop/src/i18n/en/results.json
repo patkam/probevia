@@ -58,5 +58,7 @@
   "nothing": "nothing",
   "history_one": "Last {{count}} run",
   "checkUrl": "Check the URL in Settings",
-  "saveHar": "Save HAR"
+  "saveHar": "Save HAR",
+  "harSaved": "HAR file saved to",
+  "showFile": "Show this file in its folder"
 }

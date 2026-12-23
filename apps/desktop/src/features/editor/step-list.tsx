@@ -37,6 +37,7 @@ import {
 import { Button } from "../../components/ui/button.js";
 import { Card } from "../../components/ui/card.js";
 import { classNames } from "../../components/ui/class-names.js";
+import { Thumbnail } from "../inspector/thumbnail.js";
 import { StepText } from "../tests/step-text.js";
 import { withEnabled } from "./step-kinds.js";
 
@@ -61,6 +62,7 @@ function useFocusNext() {
 }
 
 interface RowProps {
+  path: string;
   item: DraftStep;
   number: number;
   count: number;
@@ -72,6 +74,7 @@ interface RowProps {
 }
 
 function StepRow({
+  path,
   item,
   number,
   count,
@@ -81,7 +84,7 @@ function StepRow({
   onToggle,
   onRemove,
 }: RowProps) {
-  const { t } = useTranslation("editor");
+  const { t } = useTranslation(["editor", "recorder"]);
   const { id, step } = item;
   const sortable = useSortable({ id });
   const { attributes, listeners, transform, transition } = sortable;
@@ -128,6 +131,13 @@ function StepRow({
           </span>
         )}
       </button>
+      {step.thumbnail && (
+        <Thumbnail
+          path={path}
+          file={step.thumbnail}
+          label={t("recorder:picture", { number })}
+        />
+      )}
       <label className="flex min-h-7 shrink-0 cursor-pointer items-center gap-1.5 text-soft text-xs">
         <input
           type="checkbox"
@@ -193,10 +203,12 @@ function useAnnouncements(steps: readonly DraftStep[]): Announcements {
 }
 
 function PhaseSteps({
+  path,
   phase,
   titled,
   editor,
 }: {
+  path: string;
   phase: StepPhase;
   titled: boolean;
   editor: OpenDraft;
@@ -238,6 +250,7 @@ function PhaseSteps({
               const { id, step } = item;
               return (
                 <StepRow
+                  path={path}
                   key={id}
                   item={item}
                   number={index + 1}
@@ -269,7 +282,13 @@ function PhaseSteps({
   );
 }
 
-export function StepList({ editor }: { editor: OpenDraft }) {
+export function StepList({
+  path,
+  editor,
+}: {
+  path: string;
+  editor: OpenDraft;
+}) {
   const { t } = useTranslation("editor");
   const { steps } = editor.draft;
   const used = phases.filter((phase) => stepsIn(steps, phase).length > 0);
@@ -279,6 +298,7 @@ export function StepList({ editor }: { editor: OpenDraft }) {
   return used.map((phase) => (
     <PhaseSteps
       key={phase}
+      path={path}
       phase={phase}
       titled={used.length > 1 || phase !== "steps"}
       editor={editor}

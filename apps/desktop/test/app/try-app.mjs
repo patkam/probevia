@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { cp, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -29,6 +29,12 @@ const dataFolder = {
 async function prepareProject() {
   const project = join(await mkdtemp(join(tmpdir(), "probevia-try-")), "shop");
   await cp(join(root, "examples/demo-shop"), project, { recursive: true });
+  const config = join(project, "probevia.config.yaml");
+  const text = await readFile(config, "utf8");
+  await writeFile(
+    config,
+    text.replace("settings:\n", "settings:\n  capture: { video: always }\n"),
+  );
   const state = {
     language: "en",
     projects: [{ path: project, name: "shop" }],
@@ -83,10 +89,30 @@ async function closeAndCheck({ app, browser }, close) {
   console.log("closed, nothing left running");
 }
 
+async function openResult(page) {
+  await page.getByRole("button", { name: "See details" }).click();
+  await page.getByText("Every step passed").waitFor();
+  await page.getByRole("button", { name: "Video", exact: true }).click();
+  await page.waitForFunction(
+    () => document.querySelector("video")?.duration > 0,
+  );
+  await page.screenshot({ path: join(pictures, "result-video.png") });
+  await page.getByRole("button", { name: "Network", exact: true }).click();
+  await page.getByText(/\d+ of \d+ requests/).waitFor();
+  await page.getByRole("tab", { name: "Response" }).click();
+  await page.getByRole("button", { name: "Copy body", exact: true }).click();
+  await page.getByRole("button", { name: "Copied" }).waitFor();
+  await page.screenshot({ path: join(pictures, "result-network.png") });
+  await page.getByRole("button", { name: "Storage", exact: true }).click();
+  await page.getByRole("region", { name: "localStorage" }).waitFor();
+  console.log("the video, network and storage of a run opened in the app");
+}
+
 async function runOneTest(page) {
   await page.getByRole("button", { name: "Run ค้นหาสินค้า" }).first().click();
   await page.getByText("All passed").waitFor({ timeout: 60_000 });
   await page.screenshot({ path: join(pictures, "run.png") });
+  await openResult(page);
   await page.getByRole("button", { name: "Tests", exact: true }).click();
   await page.getByRole("table").waitFor();
   await page.screenshot({ path: join(pictures, "tests.png") });
