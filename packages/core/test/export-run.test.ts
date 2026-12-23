@@ -10,7 +10,7 @@ import {
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { Results, StepReport, TestReport } from "@probevia/schema";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   deleteRuns,
   exportMedia,
@@ -24,6 +24,8 @@ import {
   videoFileName,
 } from "../src/index.js";
 import { failure, project } from "./helpers.js";
+
+if (process.platform === "win32") vi.setConfig({ testTimeout: 60_000 });
 
 const run = promisify(execFile);
 const runId = "0b0a7a6e-7f0b-4a55-9f0c-1f1f5f0a0001";
@@ -105,7 +107,7 @@ async function unpack(zip: string, into: string) {
   await mkdir(into);
   if (process.platform === "win32") {
     const command =
-      "Expand-Archive -LiteralPath $env:FROM_ZIP -DestinationPath $env:INTO";
+      "Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($env:FROM_ZIP, $env:INTO)";
     await run("powershell", ["-NoProfile", "-Command", command], {
       env: { ...process.env, FROM_ZIP: zip, INTO: into },
     });
