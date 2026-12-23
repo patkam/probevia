@@ -92,7 +92,7 @@ function TestRow({
         <LastResult test={test} />
       </Cell>
       <Cell>
-        <span className="flex flex-wrap justify-end gap-1.5">
+        <span className="flex justify-end gap-1.5">
           <Button
             size="small"
             aria-label={t("openNamed", { name })}
@@ -275,11 +275,11 @@ export function TestsPage({ path }: { path: string }) {
         <Table>
           <thead>
             <tr>
-              <HeadCell className="w-[34%]">{t("column.name")}</HeadCell>
-              <HeadCell className="w-[14%]">{t("column.browser")}</HeadCell>
-              <HeadCell className="w-[16%]">{t("column.tag")}</HeadCell>
-              <HeadCell className="w-[14%]">{t("column.last")}</HeadCell>
-              <HeadCell className="w-[22%] text-right">
+              <HeadCell className="w-[31%]">{t("column.name")}</HeadCell>
+              <HeadCell className="w-[12%]">{t("column.browser")}</HeadCell>
+              <HeadCell className="w-[14%]">{t("column.tag")}</HeadCell>
+              <HeadCell className="w-[16%]">{t("column.last")}</HeadCell>
+              <HeadCell className="w-[27%] text-right">
                 {t("column.actions")}
               </HeadCell>
             </tr>
