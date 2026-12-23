@@ -66,6 +66,25 @@ export interface PlannedStep {
   step: Step;
 }
 
+export type OpenedTest =
+  | {
+      written: "yaml";
+      file: string;
+      name: string;
+      version: string;
+      needsReview: boolean;
+      variables: string[];
+      steps: PlannedStep[];
+    }
+  | { written: "typescript"; file: string; source: string };
+
+export interface FlowSummary {
+  flow: string;
+  name: string;
+  params: Record<string, Scalar | null>;
+  steps: Step[];
+}
+
 export interface TestSummary {
   file: string;
   suite: string;

@@ -47,10 +47,22 @@ export function deleteYamlValue(text: string, path: YamlPath): string {
   return keepLineEndings(text, document.toString({ lineWidth: 0 }));
 }
 
-function rangeOf(pair: Pair | undefined): [number, number] | undefined {
+export function rangeOf(pair: Pair | undefined): [number, number] | undefined {
   const [start] = (pair?.key as { range?: number[] } | undefined)?.range ?? [];
   const [, end] = (pair?.value as { range?: number[] } | null)?.range ?? [];
   return start === undefined || end === undefined ? undefined : [start, end];
+}
+
+export function deleteYamlLine(text: string, key: string): string {
+  const { contents } = parseDocument(text);
+  const pairs = isMap(contents) ? contents.items : [];
+  const range = rangeOf(
+    pairs.find((pair) => isScalar(pair.key) && pair.key.value === key),
+  );
+  if (!range) return text;
+  const start = text.lastIndexOf("\n", range[0]) + 1;
+  const end = text.indexOf("\n", range[1]);
+  return `${text.slice(0, start)}${end === -1 ? "" : text.slice(end + 1)}`;
 }
 
 export function setYamlList(

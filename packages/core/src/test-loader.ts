@@ -5,6 +5,7 @@ import {
   type Step,
   type StepName,
   stepActionSchemas,
+  stepEnabledSchema,
   stepNames,
   stepTimeoutSchema,
   type TestFile,
@@ -106,7 +107,8 @@ export function checkStep(
   }
   const keys = Object.keys(step);
   const names = keys.filter(isStepName);
-  const allowed = names[0] === "use" ? ["timeout", "with"] : ["timeout"];
+  const options = ["timeout", "enabled"];
+  const allowed = names[0] === "use" ? [...options, "with"] : options;
   const unknown = keys.filter(
     (key) => !isStepName(key) && !allowed.includes(key),
   );
@@ -136,7 +138,7 @@ export function checkStep(
     name,
     stepActionSchemas[name],
   ]);
-  checks.push(["timeout", stepTimeoutSchema]);
+  checks.push(["timeout", stepTimeoutSchema], ["enabled", stepEnabledSchema]);
   if (allowed.includes("with")) checks.push(["with", useWithSchema]);
   for (const [key, schema] of checks) {
     const wrapped = { [key]: values[key] };

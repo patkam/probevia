@@ -1,7 +1,14 @@
 import { languages } from "@probevia/messages";
-import { browserSchema, configSchema, nonEmptyString } from "@probevia/schema";
+import {
+  browserSchema,
+  configSchema,
+  nonEmptyString,
+  stepSchema,
+} from "@probevia/schema";
 import { z } from "zod";
 import type {
+  FlowSummary,
+  OpenedTest,
   ProjectSettings,
   ProjectSummary,
   RunSummary,
@@ -14,6 +21,10 @@ const configChange = z.strictObject({
   path: z.tuple([configSchema.keyof()], nonEmptyString),
   value: z.json().optional(),
 });
+
+const editedSteps = z.array(
+  z.strictObject({ step: stepSchema, from: z.int().min(0).optional() }),
+);
 
 export const methodParams = {
   "engine.info": z.strictObject({}),
@@ -44,6 +55,20 @@ export const methodParams = {
     file: nonEmptyString,
     suite: z.string(),
   }),
+  "test.open": z.strictObject({ path, file: nonEmptyString }),
+  "test.save": z.strictObject({
+    path,
+    file: nonEmptyString,
+    version: nonEmptyString,
+    steps: z.strictObject({
+      beforeEach: editedSteps,
+      steps: editedSteps,
+      afterEach: editedSteps,
+    }),
+  }),
+  "test.markReviewed": z.strictObject({ path, file: nonEmptyString }),
+  "step.yaml": z.strictObject({ step: stepSchema }),
+  "flows.list": z.strictObject({ path }),
   "run.start": z.strictObject({
     path,
     files: z.array(nonEmptyString).min(1).optional(),
@@ -66,6 +91,11 @@ export interface MethodResults {
   "tests.list": TestList;
   "tests.setTags": null;
   "tests.move": { file: string };
+  "test.open": OpenedTest;
+  "test.save": { version: string };
+  "test.markReviewed": null;
+  "step.yaml": { text: string };
+  "flows.list": FlowSummary[];
   "run.start": { runId: string };
   "browser.status": { installed: boolean };
   "browser.install": null;

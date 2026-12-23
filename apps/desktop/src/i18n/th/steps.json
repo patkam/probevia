@@ -17,8 +17,11 @@
   "file": "ตรวจไฟล์ {{path}}",
   "shell": "รันคำสั่ง {{command}}",
   "storage": {
-    "set": "ตั้งค่า {{type}} {{key}}",
-    "check": "ตรวจค่า {{type}} {{key}}",
+    "set": "ตั้งค่า {{type}} {{key}} = {{value}}",
+    "equals": "ตรวจว่า {{type}} {{key}} เท่ากับ {{value}}",
+    "contains": "ตรวจว่า {{type}} {{key}} มีคำว่า {{value}}",
+    "exists": "ตรวจว่ามี {{type}} {{key}}",
+    "missing": "ตรวจว่าไม่มี {{type}} {{key}}",
     "remove": "ลบ {{type}} {{key}}",
     "clear": "ล้าง {{type}} ทั้งหมด"
   },

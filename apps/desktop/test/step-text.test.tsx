@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Step } from "@probevia/schema";
+import { type Step, stepNameOf, stepNames } from "@probevia/schema";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { StepText } from "../src/features/tests/step-text.js";
@@ -76,13 +76,28 @@ const sentences: [Step, string, string][] = [
   [{ shell: { run: "ls" } }, "รันคำสั่ง ls", "Run command ls"],
   [
     { storage: { type: "cookie", key: "a", value: "hidden", set: true } },
-    "ตั้งค่า cookie a",
-    "Set cookie a",
+    "ตั้งค่า cookie a = hidden",
+    "Set cookie a = hidden",
   ],
   [
     { storage: { type: "cookie", key: "a", expect: { exists: true } } },
-    "ตรวจค่า cookie a",
-    "Check cookie a",
+    "ตรวจว่ามี cookie a",
+    "Check that cookie a exists",
+  ],
+  [
+    { storage: { type: "cookie", key: "a", expect: { exists: false } } },
+    "ตรวจว่าไม่มี cookie a",
+    "Check that cookie a does not exist",
+  ],
+  [
+    { storage: { type: "cookie", key: "a", expect: { equals: "b" } } },
+    "ตรวจว่า cookie a เท่ากับ b",
+    "Check that cookie a is b",
+  ],
+  [
+    { storage: { type: "cookie", key: "a", expect: { contains: "b" } } },
+    "ตรวจว่า cookie a มีคำว่า b",
+    "Check that cookie a contains b",
   ],
   [
     { storage: { type: "cookie", key: "a", remove: true } },
@@ -161,4 +176,9 @@ it.each(["th", "en"] as const)("writes every step in %s", async (language) => {
   expect(shown).toEqual(
     sentences.map(([, th, en]) => (language === "th" ? th : en)),
   );
+});
+
+it("has a sentence for every step of the format", () => {
+  const named = new Set(sentences.map(([step]) => stepNameOf(step)));
+  expect(named).toEqual(new Set(stepNames));
 });

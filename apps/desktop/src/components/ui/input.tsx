@@ -15,6 +15,16 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   );
 }
 
+export function TextArea({ className, ...props }: ComponentProps<"textarea">) {
+  return (
+    <textarea
+      spellCheck={false}
+      className={classNames(inputClass, "resize-y py-1", className)}
+      {...props}
+    />
+  );
+}
+
 interface SavedInputProps
   extends Omit<ComponentProps<"input">, "value" | "onChange"> {
   value: string;

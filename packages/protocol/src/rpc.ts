@@ -15,6 +15,7 @@ export type FailureReason =
   | "busy"
   | "noTests"
   | "projectExists"
+  | "fileChanged"
   | "invalidRequest"
   | "disconnected"
   | "internal";
@@ -43,6 +44,7 @@ export const failureCodes: Readonly<Record<FailureReason, number>> = {
   noTests: -32002,
   projectExists: -32003,
   disconnected: -32004,
+  fileChanged: -32005,
 };
 
 export class EngineError extends Error {

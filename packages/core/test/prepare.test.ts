@@ -231,3 +231,28 @@ it("prepares every example in dev and staging", async () => {
   expect(search(staging)).toBe("https://staging.shop.example.com");
   expect(dev.project.secrets.mask("pa55word")).toBe("••••");
 });
+
+describe("steps that are turned off", () => {
+  const withSteps = (steps: string) =>
+    shop({ "tests/a.probe.yaml": `name: a\nsteps:\n${steps}` });
+
+  it("leaves them out of the run, whatever they say", async () => {
+    const cwd = await withSteps(
+      '  - goto: /\n  - click: { text: "${gone}" }\n    enabled: false\n  - wait: 1s\n    enabled: true\n',
+    );
+    const { tests } = await prepareRun({ cwd });
+    expect(tests[0]?.steps).toEqual([
+      { goto: "/" },
+      { wait: "1s", enabled: true },
+    ]);
+  });
+
+  it("does not pass a test that has nothing left to run", async () => {
+    const cwd = await withSteps("  - goto: /\n    enabled: false\n");
+    const [problem] = await failure(() => prepareRun({ cwd }));
+    expect(problem).toMatchObject({
+      message: "ทุก step ใน test นี้ถูกปิดไว้",
+      line: 3,
+    });
+  });
+});

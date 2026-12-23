@@ -1,4 +1,9 @@
-import type { Browser, Settings, Step } from "@probevia/schema";
+import {
+  type Browser,
+  isEnabled,
+  type Settings,
+  type Step,
+} from "@probevia/schema";
 import { CallSource } from "./call-site.js";
 import { loadProject, type ProjectContext } from "./config.js";
 import type { ProbeBody } from "./define-test.js";
@@ -168,6 +173,9 @@ function prepareTest(
     return { ...expanded, ...(keptSession ? { keptSession } : {}) };
   };
   const diagnostics: Diagnostic[] = [];
+  if (!body && !test.steps.some(isEnabled)) {
+    diagnostics.push(source.at(["steps"], "ทุก step ใน test นี้ถูกปิดไว้"));
+  }
   const partOf = (field: StepField): PreparedPart => {
     const expanded = expand(source, test[field] ?? [], { field });
     const { steps, keptSession } = expanded;

@@ -2,11 +2,15 @@ import {
   type Driver,
   displayPath,
   type EnvironmentVariables,
+  markReviewed,
   moveTest,
+  saveSteps,
   setTestTags,
+  stringifyStep,
 } from "@probevia/core";
 import type { EngineEvent, MethodHandlers } from "@probevia/protocol";
 import type { Browser } from "@probevia/schema";
+import { listFlows, openTest } from "./editor.js";
 import { ProjectWatcher } from "./project-watcher.js";
 import {
   changeSettings,
@@ -70,6 +74,16 @@ export function createHandlers(
     "tests.move": async ({ path, file, suite }) => ({
       file: displayPath(await moveTest(path, file, suite), path),
     }),
+    "test.open": ({ path, file }) => openTest(path, file),
+    "test.save": async ({ path, file, version, steps }) => ({
+      version: await inTurn(() => saveSteps(path, file, version, steps)),
+    }),
+    "test.markReviewed": async ({ path, file }) => {
+      await inTurn(() => markReviewed(path, file));
+      return null;
+    },
+    "step.yaml": async ({ step }) => ({ text: stringifyStep(step) }),
+    "flows.list": ({ path }) => listFlows(path),
     "run.start": (params) => runs.start(params),
     "browser.status": async ({ browser }) => ({
       installed: options.isBrowserInstalled(browser),

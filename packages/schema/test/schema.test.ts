@@ -8,12 +8,14 @@ import {
   durationSchema,
   flowFileJsonSchema,
   flowFileSchema,
+  isEnabled,
   outcomeOf,
   resultsJsonSchema,
   resultsSchema,
   settingsSchema,
   stepNameOf,
   stepNames,
+  stepSchema,
   type TestFile,
   testFileJsonSchema,
   testFileSchema,
@@ -225,4 +227,11 @@ it.each([
       ...(failure && { _failureText: failure }),
     }),
   ).toBe(outcome);
+});
+
+it("knows the name of a step and whether it is switched on", () => {
+  const step = stepSchema.parse({ goto: "/", enabled: false });
+  expect(stepNameOf(step)).toBe("goto");
+  expect(isEnabled(step)).toBe(false);
+  expect(isEnabled({ wait: "1s" })).toBe(true);
 });

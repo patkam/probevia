@@ -90,10 +90,10 @@ it("shows the steps of a test and warns about shell commands", async () => {
   expect(
     screen.getByText("This test runs commands on your computer"),
   ).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Before the test" })).toBeTruthy();
+  await screen.findByRole("heading", { name: "Before the test" });
   expect(
     screen.getAllByRole("listitem").map((item) => item.textContent),
-  ).toEqual(["1Open /", "1Run command echo hi"]);
+  ).toEqual(["1Open /On", "1Run command echo hiOn"]);
   await writeFile(
     join(path, "tests/find.probe.yaml"),
     "name: Find a product\nsteps:\n  - goto: /changed\n",

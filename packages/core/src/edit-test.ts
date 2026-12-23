@@ -5,7 +5,7 @@ import { isTypeScriptTest } from "./discover.js";
 import { safeFileName } from "./run-folder.js";
 import { parseTest } from "./test-loader.js";
 import { testsFolder } from "./write-test.js";
-import { setYamlList } from "./yaml-edit.js";
+import { deleteYamlLine, setYamlList } from "./yaml-edit.js";
 
 export function insideTests(root: string, path: string): string {
   const folder = join(root, testsFolder);
@@ -22,24 +22,44 @@ export function suiteOf(root: string, file: string): string {
   return parts.slice(0, -1).join("/");
 }
 
+async function editYamlTest(
+  root: string,
+  path: string,
+  refusal: string,
+  edit: (text: string) => string,
+): Promise<void> {
+  const file = insideTests(root, path);
+  if (isTypeScriptTest(file)) {
+    throw new ProbeviaError({ file, message: refusal });
+  }
+  const text = await readFile(file, "utf8");
+  parseTest(file, text);
+  const updated = edit(text);
+  parseTest(file, updated);
+  if (updated !== text) await writeFile(file, updated);
+}
+
+export async function markReviewed(root: string, path: string): Promise<void> {
+  await editYamlTest(
+    root,
+    path,
+    "test ที่เขียนเป็น TypeScript แก้ได้ในไฟล์เท่านั้น",
+    (text) => deleteYamlLine(text, "needsReview"),
+  );
+}
+
 export async function setTestTags(
   root: string,
   path: string,
   tags: readonly string[],
 ): Promise<void> {
-  const file = insideTests(root, path);
-  if (isTypeScriptTest(file)) {
-    throw new ProbeviaError({
-      file,
-      message: "แก้ tag ของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น",
-    });
-  }
-  const text = await readFile(file, "utf8");
-  parseTest(file, text);
   const unique = [...new Set(tags.map((tag) => tag.trim()).filter(Boolean))];
-  const updated = setYamlList(text, "tags", "name", unique);
-  parseTest(file, updated);
-  await writeFile(file, updated);
+  await editYamlTest(
+    root,
+    path,
+    "แก้ tag ของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น",
+    (text) => setYamlList(text, "tags", "name", unique),
+  );
 }
 
 export async function moveTest(
