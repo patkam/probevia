@@ -45,8 +45,8 @@ steps:
   - expect: { text: "บัญชีของฉัน" }
 ```
 
-- **จบ flow ด้วย `expect`:** step `expect` ท้าย flow ยัง run ทุก test เพื่อตรวจว่า session ใช้ได้ ถ้าไม่ผ่านจะ login ใหม่หนึ่งครั้ง ถ้า flow ไม่มี `expect` ปิดท้าย test ที่พังจะถูก run ใหม่ทั้ง test หนึ่งครั้งด้วยการ login ใหม่
-- **ใช้ session ร่วมกันเมื่อ:** `use` เป็นข้อแรกของ test และ step ของ flow หลังแทน variable แล้วเหมือนกันทั้งหมด ผู้ใช้คนละคน เว็บคนละเว็บ หรือ browser คนละตัวจึง login แยกกัน
+- **จบ flow ด้วย `expect`:** step `expect` ท้าย flow ยัง run ทุก test เพื่อตรวจว่า session ใช้ได้ ถ้าไม่ผ่านจะ login ใหม่หนึ่งครั้ง ถ้า flow ไม่มี `expect` ปิดท้าย test ที่พังจะถูก run ใหม่ทั้ง test หนึ่งครั้งด้วยการ login ใหม่ รวมโค้ดใน test ที่เป็น TypeScript
+- **ใช้ session ร่วมกันเมื่อ:** `use` เป็น step แรกของ test และ step ของ flow หลังแทน variable แล้วเหมือนกันทั้งหมด ผู้ใช้คนละคน เว็บคนละเว็บ หรือ browser คนละตัวจึง login แยกกัน
 - **ตั้งจาก config:** `settings.keepSession: [login]` ให้ผลเหมือนใส่ใน flow
 - **ปิด:** `settings.keepSession: false` ปิดทั้ง project และ `probevia run --fresh-session` ปิดเฉพาะครั้งนั้น
 
@@ -57,6 +57,6 @@ session อยู่ในหน่วยความจำและหายไ
 `findFlowUsage(root)` ใน `@probevia/core` คืนรายการ flow ทั้งหมด แต่ละตัวมี
 
 - **`tests`:** test ที่ใช้ flow นี้ ทั้งที่เรียกตรงและเรียกผ่าน flow อื่น
-- **`calledFrom`:** บรรทัดที่มี `use` ของ flow นี้ ทั้งใน test และ flow อื่น
+- **`calledFrom`:** บรรทัดที่มี `use` ของ flow นี้ ทั้งใน test และ flow อื่น ใน `.probe.ts` หาเจอเฉพาะที่เขียนชื่อตรงๆ เช่น `p.use("login")`
 
 ไฟล์ที่อ่านไม่ได้อยู่ใน `unreadable` ก่อนลบ flow ต้องดูรายการนี้ด้วย เพราะไฟล์เหล่านั้นอาจเรียกใช้อยู่

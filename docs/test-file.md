@@ -28,6 +28,8 @@ steps:
 | `browsers`  | run ครั้งละหนึ่ง browser ตามรายการ ไม่ใส่จะใช้ `browser` ของ settings |
 | `variables` | ค่าที่ใช้ในไฟล์นี้ ทับค่าชื่อเดียวกันของ environment                        |
 
+ถ้าต้องใช้ loop เงื่อนไข หรือเตรียมข้อมูลด้วยโค้ด เขียนเป็น [TypeScript](typescript.md) ได้
+
 ## browsers
 
 ใช้ `chromium`, `firefox` และ `webkit` ได้ ห้ามซ้ำกัน test หนึ่งตัวที่ใส่สอง browser จะ run สองรอบและมีผลแยกกัน ทุก browser ในรายการต้องลงไว้ก่อนด้วย `probevia install-browsers`

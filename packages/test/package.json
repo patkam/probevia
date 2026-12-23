@@ -1,0 +1,28 @@
+{
+  "name": "@probevia/test",
+  "private": true,
+  "version": "0.0.0",
+  "description": "API for writing tests in *.probe.ts",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p ../../examples/demo-shop",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
+  },
+  "dependencies": {
+    "@probevia/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@probevia/schema": "workspace:*"
+  }
+}

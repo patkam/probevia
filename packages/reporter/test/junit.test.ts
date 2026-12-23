@@ -61,6 +61,14 @@ it("reports a failure outside a step, without characters XML forbids", () => {
   expect(toJunitXml(results([unexplained]), "run")).toContain("<failure");
 });
 
+it("points at an error in the code of a TypeScript test", () => {
+  const errorAt = { file: "tests/a.probe.ts", line: 3, column: 9 };
+  const broken = test({ status: "failed", error: "boom", errorAt, steps: [] });
+  expect(toJunitXml(results([broken]), "run")).toContain(
+    ">boom\ntests/a.probe.ts:3:9</failure>",
+  );
+});
+
 it("points into the flow that failed, and at each use step", () => {
   expect(toJunitXml(results([testWithFlows(true)]), "run")).toContain(
     [

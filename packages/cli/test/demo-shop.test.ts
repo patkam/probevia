@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { webDriver } from "@probevia/driver-web";
+import { resultsSchema } from "@probevia/schema";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { execute } from "../src/index.js";
 
@@ -53,9 +54,12 @@ const runDemo = (...args: string[]) =>
     driver: webDriver,
   });
 
+const reportPath = () => output.at(-1)?.replace("report: ", "") ?? "";
+
 async function screenshotsOf(test: string) {
-  const report = output.at(-1)?.replace("report: ", "") ?? "";
-  return readdir(join(cwd, dirname(report), `assets/01-${test}-chromium`));
+  return readdir(
+    join(cwd, dirname(reportPath()), `assets/01-${test}-chromium`),
+  );
 }
 
 it("skips the welcome message by setting localStorage first", async () => {
@@ -69,6 +73,32 @@ it("runs the search example in a real browser", async () => {
   expect(await runDemo("tests/search.probe.yaml"), output.join("\n")).toBe(0);
   expect(output.filter((line) => line.startsWith("  ✓ "))).toHaveLength(7);
   expect(await screenshotsOf("search")).toEqual(["07-หลังค้นหา.png"]);
+}, 30_000);
+
+it("gives a test in TypeScript the same results as in YAML", async () => {
+  expect(await runDemo("--grep", "ค้นหาสินค้า"), output.join("\n")).toBe(0);
+  const file = join(cwd, dirname(reportPath()), "results.json");
+  const { tests } = resultsSchema.parse(
+    JSON.parse(await readFile(file, "utf8")),
+  );
+  const [typescript, yaml] = tests.map(({ steps }) =>
+    steps.map(({ description, status, screenshots }) => ({
+      description,
+      status,
+      screenshots: screenshots.map(({ name }) => name),
+    })),
+  );
+  expect(tests.map((test) => test.file)).toEqual([
+    "tests/search-typescript.probe.ts",
+    "tests/search.probe.yaml",
+  ]);
+  expect(typescript).toEqual(yaml);
+  expect(typescript).toHaveLength(7);
+}, 30_000);
+
+it("runs code between the steps of a TypeScript test", async () => {
+  expect(await runDemo("tests/prices.probe.ts"), output.join("\n")).toBe(0);
+  expect(output.join("\n")).toContain("ผ่าน 2 พัง 0 จาก 2 test");
 }, 30_000);
 
 it("points at the broken step and skips the rest", async () => {

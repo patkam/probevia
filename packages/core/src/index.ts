@@ -1,5 +1,14 @@
 export * from "./config.js";
 export * from "./create-project.js";
+export {
+  defineTest,
+  type Probe,
+  type ProbeBody,
+  type ProbeStepOptions,
+  type ProbeSteps,
+  type TestOptions,
+  test,
+} from "./define-test.js";
 export * from "./describe.js";
 export * from "./diagnostics.js";
 export * from "./discover.js";

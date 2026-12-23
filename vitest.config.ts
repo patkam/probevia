@@ -3,6 +3,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["test/**/*.test.{ts,tsx}"],
+    server: {
+      deps: { external: [/\/native-import\.ts$/, /\/packages\/core\/dist\//] },
+    },
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],

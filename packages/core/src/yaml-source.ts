@@ -9,12 +9,11 @@ import {
   parseDocument,
 } from "yaml";
 import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
-
-export type Path = readonly PropertyKey[];
+import type { Path, Source } from "./source.js";
 
 const unquotedVariable = /[{[,]\s*(?:[\p{L}\p{M}\p{N}_-]+:\s*)?\$\{/u;
 
-export class YamlSource {
+export class YamlSource implements Source {
   readonly file: string;
   readonly value: unknown;
   readonly #document: Document.Parsed;

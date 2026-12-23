@@ -1,4 +1,4 @@
-import { basename } from "node:path";
+import { testFileName } from "./discover.js";
 import type { Driver, SessionState } from "./driver.js";
 import type { PreparedRun, PreparedTest } from "./prepare.js";
 import {
@@ -19,10 +19,6 @@ interface RunContext {
   sessions: Map<string, SessionState>;
 }
 
-function sessionKeyOf({ browser, keptSession }: PreparedTest) {
-  return keptSession && `${browser} ${keptSession.key}`;
-}
-
 async function executeTest(
   test: PreparedTest,
   testNumber: number,
@@ -31,46 +27,30 @@ async function executeTest(
   const { events } = options;
   const startedAt = new Date();
   const started = performance.now();
-  const fileName = safeFileName(basename(test.file, ".probe.yaml"));
+  const fileName = safeFileName(testFileName(test.file));
   const order = String(testNumber).padStart(2, "0");
   const images = new ScreenshotFolder(
     folder,
     `${order}-${fileName}-${test.browser}`,
   );
-  const key = sessionKeyOf(test);
-  const attempt = async (state?: SessionState) => {
-    const outcome = await new TestAttempt({
+  const attempt = (renewing: boolean) =>
+    new TestAttempt({
       test,
       project: run.project,
       driver,
       images,
       options,
-      state,
+      sessions,
+      renewing,
     }).execute();
-    if (key !== undefined && outcome.savedState !== undefined) {
-      sessions.set(key, outcome.savedState);
-    }
-    return outcome;
-  };
   events?.emit("testStart", test);
-  const kept = key === undefined ? undefined : sessions.get(key);
-  let outcome = await attempt(kept);
-  const expired = key !== undefined && outcome.sessionExpired;
-  if (expired) {
-    sessions.delete(key);
+  let outcome = await attempt(false);
+  if (outcome.expiredFlow !== undefined) {
     await images.clear();
-    events?.emit("sessionExpired", test);
-    outcome = await attempt();
+    events?.emit("sessionExpired", outcome.expiredFlow, test);
+    outcome = await attempt(true);
   }
-  const { failure, steps, savedState } = outcome;
-  const state =
-    kept !== undefined && !expired
-      ? "reused"
-      : savedState === undefined
-        ? undefined
-        : expired
-          ? "renewed"
-          : "created";
+  const { failure, steps, session } = outcome;
   const result: TestResult = {
     file: test.file,
     name: test.name,
@@ -80,10 +60,9 @@ async function executeTest(
     status: failure === undefined ? "passed" : "failed",
     durationMs: performance.now() - started,
     steps,
-    ...(test.keptSession && state
-      ? { session: { flow: test.keptSession.flow, state } }
-      : {}),
-    ...(failure === undefined ? {} : { error: failure }),
+    ...(session === undefined ? {} : { session }),
+    ...(failure === undefined ? {} : { error: failure.message }),
+    ...(failure?.at === undefined ? {} : { errorAt: failure.at }),
   };
   events?.emit("testEnd", result);
   return result;

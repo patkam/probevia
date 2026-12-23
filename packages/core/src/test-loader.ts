@@ -12,14 +12,25 @@ import {
   useWithSchema,
 } from "@probevia/schema";
 import { z } from "zod";
+import { CallSource } from "./call-site.js";
+import type { DefinedTest, ProbeBody } from "./define-test.js";
 import { desktopOnly, isDesktopOnly } from "./desktop-only.js";
-import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
+import {
+  type Diagnostic,
+  type FilePosition,
+  ProbeviaError,
+} from "./diagnostics.js";
+import { isTypeScriptTest } from "./discover.js";
+import type { Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
+import { loadTypeScriptTests } from "./typescript-loader.js";
+import { TypeScriptFile } from "./typescript-source.js";
 import { toDiagnostics } from "./validate.js";
 import { YamlSource } from "./yaml-source.js";
 
 const looseSteps = { steps: z.array(z.unknown()).min(1) };
 const testHeaderSchema = z.strictObject({ ...testFileShape, ...looseSteps });
+const optionsSchema = z.strictObject(testFileShape);
 const flowHeaderSchema = z.strictObject({ ...flowFileShape, ...looseSteps });
 
 const actionKeys = [
@@ -48,13 +59,14 @@ const actionKeys = [
 
 export interface LoadedTest {
   file: string;
-  source: YamlSource;
+  source: Source;
   test: TestFile;
+  body?: ProbeBody;
 }
 
 export interface LoadedFlow {
   file: string;
-  source: YamlSource;
+  source: Source;
   flow: FlowFile;
 }
 
@@ -62,8 +74,8 @@ function isStepName(key: string): key is StepName {
   return Object.hasOwn(stepActionSchemas, key);
 }
 
-function checkStep(
-  source: YamlSource,
+export function checkStep(
+  source: Source,
   step: unknown,
   index: number,
 ): Diagnostic[] {
@@ -126,12 +138,10 @@ function checkStep(
 }
 
 function parseStepsFile<Header extends { steps: unknown[] }>(
-  file: string,
-  text: string,
+  source: Source,
   schema: z.ZodType<Header>,
   knownKeys: readonly string[],
 ) {
-  const source = new YamlSource(file, text);
   const header = schema.safeParse(source.value);
   const diagnostics = header.success
     ? []
@@ -153,16 +163,94 @@ function parseStepsFile<Header extends { steps: unknown[] }>(
 
 export function parseTest(file: string, text: string): LoadedTest {
   const keys = Object.keys(testHeaderSchema.shape);
-  const parsed = parseStepsFile(file, text, testHeaderSchema, keys);
+  const parsed = parseStepsFile(
+    new YamlSource(file, text),
+    testHeaderSchema,
+    keys,
+  );
   return { file, source: parsed.source, test: parsed.content };
 }
 
 export function parseFlow(file: string, text: string): LoadedFlow {
   const keys = Object.keys(flowHeaderSchema.shape);
-  const parsed = parseStepsFile(file, text, flowHeaderSchema, keys);
+  const parsed = parseStepsFile(
+    new YamlSource(file, text),
+    flowHeaderSchema,
+    keys,
+  );
   return { file, source: parsed.source, flow: parsed.content };
 }
 
-export async function loadTest(file: string): Promise<LoadedTest> {
-  return parseTest(file, await readFile(file, "utf8"));
+function parseOrUndefined(
+  file: string,
+  text: string,
+): TypeScriptFile | undefined {
+  try {
+    return new TypeScriptFile(file, text);
+  } catch {
+    return undefined;
+  }
+}
+
+function parseDefinedTest(
+  { content, body }: DefinedTest,
+  source: Source,
+): LoadedTest {
+  const { file } = source;
+  if (!body) {
+    const keys = Object.keys(testHeaderSchema.shape);
+    const parsed = parseStepsFile(source, testHeaderSchema, keys);
+    return { file, source, test: parsed.content };
+  }
+  const options = optionsSchema.safeParse(content);
+  if (!options.success) {
+    const keys = Object.keys(optionsSchema.shape);
+    throw new ProbeviaError(
+      toDiagnostics(source, options.error.issues, content, [], keys),
+    );
+  }
+  return { file, source, test: { ...options.data, steps: [] }, body };
+}
+
+function repeatedNames(tests: readonly LoadedTest[]): Diagnostic[] {
+  return tests.flatMap(({ source, test }, index) =>
+    tests.slice(0, index).some((other) => other.test.name === test.name)
+      ? [source.at(["name"], `ชื่อ test "${test.name}" ซ้ำกันในไฟล์นี้`)]
+      : [],
+  );
+}
+
+async function loadTypeScript(file: string): Promise<LoadedTest[]> {
+  const defined = await loadTypeScriptTests(file);
+  if (defined.length === 0) {
+    throw new ProbeviaError({
+      file,
+      message: "ไม่มี test ในไฟล์ ให้เรียก test หรือ defineTest จาก @probevia/test",
+    });
+  }
+  const parsed = parseOrUndefined(file, await readFile(file, "utf8"));
+  const tests: LoadedTest[] = [];
+  const diagnostics: Diagnostic[] = [];
+  for (const item of defined) {
+    const call: FilePosition = item.position ?? { file, line: 1, column: 1 };
+    const source =
+      call.file === file && parsed
+        ? parsed.sourceOf(item.content, call)
+        : new CallSource(call, item.content);
+    try {
+      tests.push({ ...parseDefinedTest(item, source), file });
+    } catch (error) {
+      if (!(error instanceof ProbeviaError)) throw error;
+      diagnostics.push(...error.diagnostics);
+    }
+  }
+  diagnostics.push(...repeatedNames(tests));
+  if (diagnostics.length > 0) throw new ProbeviaError(diagnostics);
+  return tests;
+}
+
+export async function loadTests(file: string): Promise<LoadedTest[]> {
+  return isTypeScriptTest(file)
+    ? loadTypeScript(file)
+    : [parseTest(file, await readFile(file, "utf8"))];
 }

@@ -7,9 +7,10 @@ import {
   type FilePosition,
   ProbeviaError,
 } from "./diagnostics.js";
-import { discoverTests } from "./discover.js";
-import { type LoadedFlow, loadTest, parseFlow } from "./test-loader.js";
-import type { YamlSource } from "./yaml-source.js";
+import { discoverTests, isTypeScriptTest } from "./discover.js";
+import type { Source } from "./source.js";
+import { type LoadedFlow, parseFlow, parseTest } from "./test-loader.js";
+import { TypeScriptFile } from "./typescript-source.js";
 
 export const flowsFolder = "flows";
 
@@ -72,7 +73,7 @@ export async function loadFlows(root: string): Promise<FlowLibrary> {
   return new Map(await Promise.all(entries));
 }
 
-function useSteps(source: YamlSource, steps: readonly Step[]): UseStep[] {
+function useSteps(source: Source, steps: readonly Step[]): UseStep[] {
   return steps.flatMap((step, index) =>
     "use" in step
       ? [
@@ -86,6 +87,15 @@ function useSteps(source: YamlSource, steps: readonly Step[]): UseStep[] {
         ]
       : [],
   );
+}
+
+async function usesInTest(file: string): Promise<UseStep[]> {
+  const text = await readFile(file, "utf8");
+  if (isTypeScriptTest(file)) {
+    return new TypeScriptFile(file, text).usesOfFlows();
+  }
+  const { source, test } = parseTest(file, text);
+  return useSteps(source, test.steps);
 }
 
 function reachableFrom(
@@ -110,7 +120,7 @@ export async function findFlowUsage(root: string): Promise<FlowUsageReport> {
   const tests = await Promise.all(
     files.map(async (file) => ({
       file,
-      ...(await diagnosticsOr(() => loadTest(file))),
+      ...(await diagnosticsOr(() => usesInTest(file))),
     })),
   );
   const usesOfFlow = new Map(
@@ -119,10 +129,11 @@ export async function findFlowUsage(root: string): Promise<FlowUsageReport> {
       loaded ? useSteps(loaded.source, loaded.flow.steps) : [],
     ]),
   );
-  const usesOfTest = tests.map(({ file, value }) => {
-    const uses = value ? useSteps(value.source, value.test.steps) : [];
-    return { file, uses, reached: reachableFrom(uses, usesOfFlow) };
-  });
+  const usesOfTest = tests.map(({ file, value: uses = [] }) => ({
+    file,
+    uses,
+    reached: reachableFrom(uses, usesOfFlow),
+  }));
   const allUses = [
     ...usesOfTest.flatMap(({ uses }) => uses),
     ...[...usesOfFlow.values()].flat(),

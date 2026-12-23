@@ -21,10 +21,14 @@ function countsOf(tests: readonly TestReport[]) {
   };
 }
 
-function describeFailure({ file, steps, error }: TestReport): string {
+function describeFailure({ file, steps, error, errorAt }: TestReport): string {
   const index = steps.findIndex(({ status }) => status === "failed");
   const step = steps[index];
-  if (!step) return error ?? "";
+  if (!step) {
+    const place =
+      errorAt && `${errorAt.file}:${errorAt.line}:${errorAt.column}`;
+    return [error, place].filter(Boolean).join("\n");
+  }
   return [
     `step ${index + 1}: ${step.description}`,
     step.error,

@@ -248,6 +248,12 @@ importers:
       '@probevia/schema':
         specifier: workspace:*
         version: link:../schema
+      '@sveltejs/acorn-typescript':
+        specifier: ^1.0.13
+        version: 1.0.13(acorn@8.19.2)
+      acorn:
+        specifier: ^8.19.2
+        version: 8.19.2
       dotenv:
         specifier: ^18.0.10
         version: 18.0.10
@@ -355,6 +361,16 @@ importers:
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+
+  packages/test:
+    dependencies:
+      '@probevia/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@probevia/schema':
+        specifier: workspace:*
+        version: link:../schema
 
 packages:
 
@@ -922,6 +938,11 @@ packages:
     resolution: {integrity: sha512-YYcodNoko0rmfbnCZIy5m9TXIHNy1c5AxtQBANLZqvUQCVY5EmV4rZNQes15IIk/xJg9ISV0FVie4IzdWTOe8Q==}
     cpu: [x64]
     os: [win32]
+
+  '@sveltejs/acorn-typescript@1.0.13':
+    resolution: {integrity: sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ==}
+    peerDependencies:
+      acorn: ^8.9.0
 
   '@tailwindcss/node@4.3.5':
     resolution: {integrity: sha512-yT53FzV4ke0cr/BguDxhWMpm5MJu1O2muzk+tKw6lKHjODAsYArBbWwFbJiaksfzFv1tpkO9QHGzmfs1hJT66g==}
@@ -2243,6 +2264,10 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.71.1':
     optional: true
+
+  '@sveltejs/acorn-typescript@1.0.13(acorn@8.19.2)':
+    dependencies:
+      acorn: 8.19.2
 
   '@tailwindcss/node@4.3.5':
     dependencies:

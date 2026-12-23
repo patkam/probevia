@@ -2,8 +2,8 @@ import { variableNameRule } from "@probevia/schema";
 import type { z } from "zod";
 import { desktopOnly, isDesktopOnly } from "./desktop-only.js";
 import type { Diagnostic } from "./diagnostics.js";
+import type { Path, Source } from "./source.js";
 import { closest, didYouMean } from "./suggest.js";
-import type { Path, YamlSource } from "./yaml-source.js";
 
 type Issue = z.core.$ZodIssue;
 
@@ -132,7 +132,7 @@ function quotedTextExpected(branches: Issue[][], input: unknown) {
 }
 
 export function toDiagnostics(
-  source: YamlSource,
+  source: Source,
   issues: readonly Issue[],
   input: unknown,
   base: Path,
