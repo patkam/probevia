@@ -8,6 +8,7 @@ import {
   type PreparedTest,
   type RunEvents,
   type RunResult,
+  rowTitle,
   type StepResult,
   type StepStatus,
   type TestResult,
@@ -33,12 +34,14 @@ function formatTime(ms: number): string {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
-type Titled = Pick<PreparedTest, "name" | "browser">;
+type Titled = Pick<PreparedTest, "name" | "browser" | "row">;
 
 export function testTitles(tests: readonly Titled[]) {
   const several = new Set(tests.map(({ browser }) => browser)).size > 1;
-  return ({ name, browser }: Titled) =>
-    several ? `${name} (${browser})` : name;
+  return ({ name, browser, row }: Titled) => {
+    const title = row ? `${name} · ${rowTitle(row)}` : name;
+    return several ? `${title} (${browser})` : title;
+  };
 }
 
 export const reporterNames = ["pretty", "dot", "json"] as const;
@@ -130,11 +133,16 @@ class Printer {
 
   endTest(result: TestResult): void {
     const { cwd, out } = this.#context;
-    const { steps, error, errorAt, status, durationMs } = result;
+    const { steps, error, errorAt, status, durationMs, row } = result;
     const { red, yellow, dim } = this.#colors;
     const reported = steps.some((step) => step.error !== undefined);
     if (error && !reported) out(`  ${red(error)}`);
     if (errorAt) out(`  ${formatPosition(errorAt, cwd)}`);
+    if (row && status === "failed") {
+      const { file, line } = row;
+      const place = formatPosition({ file, line, column: 1 }, cwd);
+      out(yellow(`  ตรวจข้อมูลทดสอบแถวที่ ${row.number} ที่ ${place}`));
+    }
     const mark = colorOf(this.#colors, status)(marks[status]);
     const title = this.#options.titleOf(result);
     const pictures = steps

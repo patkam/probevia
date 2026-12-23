@@ -227,6 +227,24 @@ it("runs the product, price and cart examples, and one test per CSV row", async 
   expect(output.join("\n")).toContain("ผ่าน 8 พัง 0 จาก 8 test");
 }, 60_000);
 
+it("runs a test once per row of a table, and names the row that failed", async () => {
+  const table = join(cwd, "data/keywords.csv");
+  const text = await readFile(table, "utf8");
+  await writeFile(table, text.replace("USB-C", "ผิด"));
+  try {
+    expect(
+      await runDemo("tests/search-data.probe.yaml", "--timeout", "1s"),
+    ).toBe(1);
+  } finally {
+    await writeFile(table, text);
+  }
+  const shown = output.join("\n");
+  expect(shown).toContain("✓ หาสินค้าตามคำในตาราง · แถวที่ 1: หูฟัง");
+  expect(shown).toContain("✗ หาสินค้าตามคำในตาราง · แถวที่ 2: สายชาร์จ");
+  expect(shown).toContain("ตรวจข้อมูลทดสอบแถวที่ 2 ที่ data/keywords.csv:3:1");
+  expect(shown).toContain("ผ่าน 3 พัง 1 จาก 4 รอบ");
+}, 60_000);
+
 it("keeps the tests that fail on purpose under one tag", async () => {
   expect(await runDemo("--tag", "demo-fail")).toBe(2);
   output = [];

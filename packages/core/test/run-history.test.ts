@@ -93,6 +93,20 @@ it("lists the latest runs of one test in one browser", async () => {
   expect(await testHistory(dir, test, 1)).toHaveLength(1);
 });
 
+it("keeps the rows of a table apart", async () => {
+  const row = (number: number) => ({
+    row: { number, label: "", file: "data/a.csv", line: number + 1 },
+  });
+  const dir = await project({
+    [file(1)]: report("r1", [row(1), { ...row(2), status: "failed" }]),
+  });
+  const test = { file: "a", name: "one", browser: "chromium" } as const;
+  expect(await testHistory(dir, test, 8)).toEqual([]);
+  expect(await testHistory(dir, { ...test, row: 2 }, 8)).toMatchObject([
+    { runId: "r1", status: "failed" },
+  ]);
+});
+
 it("keeps what the results say about each test and step", async () => {
   const dir = await project({
     [file(1)]: report(

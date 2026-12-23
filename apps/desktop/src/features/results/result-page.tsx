@@ -1,5 +1,5 @@
 import type { RunResults } from "@probevia/protocol";
-import { TestDetails } from "@probevia/reporter/ui";
+import { TestDetails, useRowTitle } from "@probevia/reporter/ui";
 import type { TestReport } from "@probevia/schema";
 import { Play } from "lucide-react";
 import { useState } from "react";
@@ -8,7 +8,11 @@ import { useCurrentRun } from "../../app/current-run.js";
 import { useProjectQuery } from "../../app/engine.js";
 import { FailureText, useAttempt } from "../../app/failures.js";
 import { useFormat } from "../../app/format.js";
-import { type ShownTest, useNavigation } from "../../app/navigation.js";
+import {
+  type ShownTest,
+  shownTest,
+  useNavigation,
+} from "../../app/navigation.js";
 import { usePlatform } from "../../app/platform.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
 import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
@@ -28,7 +32,8 @@ import { UsedSpares } from "./used-spares.js";
 const isSame = (one: ShownTest, other: ShownTest) =>
   one.file === other.file &&
   one.name === other.name &&
-  one.browser === other.browser;
+  one.browser === other.browser &&
+  one.row === other.row;
 
 function Header({
   path,
@@ -48,7 +53,8 @@ function Header({
   const start = useStartRun();
   const current = useCurrentRun();
   const { data } = useProjectQuery("tests.list", { path });
-  const { file, name, browser, network, session } = test;
+  const rowTitle = useRowTitle();
+  const { file, name, browser, network, session, row } = test;
   const { environment } = run.results;
   const written = data?.tests.find((item) => item.file === file);
   const about = [
@@ -62,7 +68,7 @@ function Header({
   return (
     <>
       <PageHeader
-        title={name}
+        title={row ? `${name} · ${rowTitle(row)}` : name}
         above={
           <span className="flex min-w-0 items-center gap-1.5">
             <LinkButton onClick={() => go({ name: "runs" })}>
@@ -112,11 +118,12 @@ function TestChoice({
   onChoose(test: TestReport): void;
 }) {
   const { t } = useTranslation(["results", "common"]);
+  const rowTitle = useRowTitle();
   return (
-    <Card className="max-h-48 overflow-y-auto">
+    <Card className="max-h-48 shrink-0 overflow-y-auto">
       <ul aria-label={t("tests")}>
         {tests.map((test) => (
-          <li key={`${test.file}:${test.name}:${test.browser}`}>
+          <li key={JSON.stringify(shownTest(test))}>
             <button
               type="button"
               aria-pressed={test === shown}
@@ -126,6 +133,7 @@ function TestChoice({
               <StepStatus state={test.stopped ? "skipped" : test.status} />
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {test.name}
+                {test.row && ` · ${rowTitle(test.row)}`}
               </span>
               <span className="shrink-0 text-muted text-xs">
                 {t(`common:browser.${test.browser}`)}
@@ -155,12 +163,12 @@ function Result({
   const attempt = useAttempt();
   const [chosen, choose] = useState<ShownTest | undefined>(asked);
   const test = chosen
-    ? tests.find((item) => isSame(item, chosen))
+    ? tests.find((item) => isSame(shownTest(item), chosen))
     : (tests.find(({ status }) => status === "failed") ?? tests[0]);
   if (!test) {
     return <EmptyCard title={t("missingTest")}>{chosen?.name}</EmptyCard>;
   }
-  const identity = { file: test.file, name: test.name, browser: test.browser };
+  const identity = shownTest(test);
   return (
     <ReportSourceProvider run={run} saveHar={save}>
       <Header path={path} run={run} test={test} saveHar={save} />
@@ -176,7 +184,11 @@ function Result({
         </Notice>
       )}
       {tests.length > 1 && (
-        <TestChoice tests={tests} shown={test} onChoose={choose} />
+        <TestChoice
+          tests={tests}
+          shown={test}
+          onChoose={(next) => choose(shownTest(next))}
+        />
       )}
       <div className="select-text">
         <TestDetails

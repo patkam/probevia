@@ -146,12 +146,20 @@ export const attemptReportSchema = z.strictObject({
   errorAt: errorPositionSchema.optional(),
 });
 
+export const dataRowSchema = z.strictObject({
+  number: z.int().min(1).describe("ลำดับแถว ไม่นับหัวตาราง"),
+  label: z.string().describe("ค่าแรกของแถว ใช้เรียกแถวใน report"),
+  file: nonEmptyString.describe("ไฟล์ข้อมูลทดสอบจากราก project"),
+  line: z.int().min(1).describe("บรรทัดในไฟล์"),
+});
+
 export const testReportSchema = z.strictObject({
   file: nonEmptyString.describe("path จากราก project"),
   name: z.string(),
   tags: z.array(z.string()),
   browser: browserSchema,
   browserVersion: z.string().optional(),
+  row: dataRowSchema.optional().describe("แถวของข้อมูลทดสอบ มีเมื่อ test ใช้ data"),
   status: finalStatus,
   startedAt: z.iso.datetime(),
   durationMs,
@@ -221,6 +229,7 @@ export type AttemptReport = z.infer<typeof attemptReportSchema>;
 export type SessionReport = z.infer<typeof sessionReportSchema>;
 export type StepProblem = z.infer<typeof stepProblemSchema>;
 export type StepReport = z.infer<typeof stepReportSchema>;
+export type DataRowReport = z.infer<typeof dataRowSchema>;
 export type TestReport = z.infer<typeof testReportSchema>;
 export type GitState = z.infer<typeof gitStateSchema>;
 export type RunSource = z.infer<typeof runSourceSchema>;

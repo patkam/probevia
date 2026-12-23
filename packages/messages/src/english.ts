@@ -1,4 +1,45 @@
 export const english: Readonly<Record<string, string>> = {
+  '"{0}" อยู่นอกโฟลเดอร์ของ project': '"{0}" is outside the project folder',
+  '"{0}" ใช้เป็นข้อมูลทดสอบไม่ได้ ใช้ได้เฉพาะไฟล์ .csv และ .xlsx':
+    '"{0}" cannot be used as test data. Only .csv and .xlsx files can',
+  "ไม่พบไฟล์ข้อมูลทดสอบ {0}": "The test data file {0} was not found",
+  "ไฟล์ข้อมูลทดสอบใหญ่กว่า 10 MB ให้แบ่งเป็นหลายไฟล์":
+    "The test data file is larger than 10 MB. Split it into several files",
+  'ชื่อคอลัมน์ "{0}" ใช้ไม่ได้ {1} เช่น {2}':
+    'The column name "{0}" cannot be used. {1}, such as {2}',
+  'ชื่อคอลัมน์ "{0}" ใช้ไม่ได้ {1}': 'The column name "{0}" cannot be used. {1}',
+  'ชื่อคอลัมน์ "{0}" ซ้ำกัน': 'There are two columns named "{0}"',
+  "ไฟล์นี้ว่าง บรรทัดแรกต้องเป็นชื่อคอลัมน์":
+    "The file is empty. The first line must have the column names",
+  "คอลัมน์ที่ {0} ไม่มีชื่อ": "Column {0} has no name",
+  "มีมากกว่า {0} แถว ให้แบ่งเป็นหลายไฟล์":
+    "There are more than {0} rows. Split them into several files",
+  'แถวนี้มีค่ามากกว่าจำนวนคอลัมน์ ซึ่งมี {0} คอลัมน์ ค่าที่มีเครื่องหมายคั่นต้องอยู่ใน "..."':
+    'This row has more values than the {0} columns. A value that contains the separator must be inside "..."',
+  "sheet ใช้ได้กับไฟล์ .xlsx เท่านั้น": "sheet can only be used with .xlsx files",
+  "บันทึกไม่ได้ เพราะไฟล์นี้เปิดอยู่ในโปรแกรมอื่น ให้ปิดก่อนแล้วลองใหม่":
+    "The file could not be saved, because it is open in another program. Close it there and try again",
+  'ไม่มีคอลัมน์ "{0}"{1}': 'There is no column "{0}".{1}',
+  "ไม่มีข้อมูลแถวที่ {0}": "There is no data row {0}",
+  "เพิ่มและลบแถวของไฟล์ .xlsx ได้ใน Excel เท่านั้น":
+    "Rows of an .xlsx file can only be added and removed in Excel",
+  "ไฟล์นี้มีสูตร ให้แก้ใน Excel เพื่อให้สูตรคำนวณใหม่":
+    "This file has formulas. Edit it in Excel so that they are calculated again",
+  "แก้ช่องนี้จากแอปไม่ได้ ให้แก้ใน Excel แทน":
+    "The app cannot change this cell. Change it in Excel instead",
+  "แถวที่ {0}": "Row {0}",
+  "แถวที่ {0}: {1}": "Row {0}: {1}",
+  'เครื่องหมาย " ในแถวนี้ไม่ครบคู่': 'A " in this row has no closing "',
+  "ไฟล์นี้ขึ้นบรรทัดใหม่หลายแบบปนกัน ให้เปิดแล้วบันทึกใหม่":
+    "The file mixes several kinds of line breaks. Open it and save it again",
+  "อ่านไฟล์ Excel นี้ไม่ได้ ให้เปิดใน Excel แล้วบันทึกใหม่เป็น .xlsx โดยไม่ใส่รหัสผ่าน":
+    "This Excel file could not be read. Open it in Excel and save it again as .xlsx without a password",
+  "ไฟล์นี้ไม่มี sheet": "The file has no sheets",
+  'ไม่มี sheet "{0}"{1} ที่มีคือ {2}': 'There is no sheet "{0}".{1} Available: {2}',
+  "ช่อง {0}{1} เป็นสูตรที่ยังไม่มีผลหรือผลผิด ให้แก้ใน Excel แล้วบันทึก":
+    "Cell {0}{1} is a formula with no result or an error. Fix it in Excel and save the file",
+  "ไฟล์ข้อมูลทดสอบมีแต่ชื่อคอลัมน์ ต้องมีข้อมูลอย่างน้อย 1 แถว":
+    "The test data file only has column names. It needs at least 1 row",
   "ทุก step ใน test นี้ถูกปิดไว้": "Every step in this test is turned off",
   "บันทึกไฟล์นี้จากแอปไม่ได้ ให้แก้ในไฟล์แทน":
     "The app cannot save this file. Edit the file instead",

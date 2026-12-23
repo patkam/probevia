@@ -10,6 +10,7 @@ import type {
   StepProblem,
   StepStorage,
 } from "@probevia/schema";
+import type { RowPlace } from "./data-table.js";
 import type { HookName } from "./define-test.js";
 import type { FilePosition } from "./diagnostics.js";
 import type { RefuseNavigation } from "./driver.js";
@@ -71,6 +72,7 @@ export interface TestResult extends TestRecording {
   tags: string[];
   browser: Browser;
   browserVersion?: string;
+  row?: RowPlace;
   status: "passed" | "failed";
   startedAt: Date;
   durationMs: number;

@@ -7,6 +7,8 @@ import {
 } from "@probevia/schema";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../../components/ui/button.js";
+import { Notice } from "../../components/ui/card.js";
 import { Tick } from "../../components/ui/tick.js";
 import { CheckFields } from "./check-fields.js";
 import {
@@ -17,8 +19,10 @@ import {
   TextField,
 } from "./fields.js";
 import { LocatorFields } from "./locator-fields.js";
+import { changeKind } from "./step-kinds.js";
 import { StorageFields } from "./storage-fields.js";
 import { UseFields } from "./use-fields.js";
+import { latestFile } from "./used-variables.js";
 
 interface FieldsProps<Name extends string> {
   step: Extract<Step, Record<Name, unknown>>;
@@ -94,14 +98,27 @@ function WaitFields({ step, onChange }: FieldsProps<"wait">) {
   const { wait } = step;
   if (typeof wait === "string") {
     return (
-      <TextField
-        label={t("waitTime")}
-        value={wait}
-        required
-        help={t("waitTimeHelp")}
-        check={checkDuration}
-        onChange={(next) => onChange({ ...step, wait: next })}
-      />
+      <>
+        <TextField
+          label={t("waitTime")}
+          value={wait}
+          required
+          help={t("waitTimeHelp")}
+          check={checkDuration}
+          onChange={(next) => onChange({ ...step, wait: next })}
+        />
+        <Notice tone="warning" title={t("waitTimeWarning")}>
+          <p>{t("waitTimeAdvice")}</p>
+          <div className="pt-1">
+            <Button
+              size="small"
+              onClick={() => onChange(changeKind(step, "waitElement"))}
+            >
+              {t("waitForElement")}
+            </Button>
+          </div>
+        </Notice>
+      </>
     );
   }
   const states = ["visible", "hidden"] as const;
@@ -191,17 +208,29 @@ function FileFields({ step, onChange }: FieldsProps<"file">) {
     (expect.sizeMin ?? 0) > (expect.sizeMax ?? Number.POSITIVE_INFINITY)
       ? t("sizeOrder")
       : undefined;
+  const isLatest = path === latestFile;
+  const changePath = (next: string) =>
+    onChange({ ...step, file: { path: next, expect } });
   return (
     <>
-      <TextField
-        label={t("filePath")}
-        value={path}
-        required
-        help={t("filePathHelp")}
-        onChange={(next) =>
-          onChange({ ...step, file: { ...step.file, path: next } })
-        }
+      <ChoiceField
+        label={t("fileFrom")}
+        value={isLatest ? "latest" : "path"}
+        options={(["latest", "path"] as const).map((value) => ({
+          value,
+          label: t(`fileFromIs.${value}`),
+        }))}
+        onChange={(next) => changePath(next === "latest" ? latestFile : "")}
       />
+      {!isLatest && (
+        <TextField
+          label={t("filePath")}
+          value={path}
+          required
+          help={t("filePathHelp")}
+          onChange={changePath}
+        />
+      )}
       <ChoiceField
         label={t("condition")}
         value={expect.exists === false ? "missing" : "exists"}
@@ -218,6 +247,11 @@ function FileFields({ step, onChange }: FieldsProps<"file">) {
       />
       {expect.exists !== false && (
         <>
+          <Tick
+            label={t("fileNotEmpty")}
+            checked={(expect.sizeMin ?? 0) > 0}
+            onChange={(filled) => change("sizeMin", filled ? 1 : undefined)}
+          />
           <TextField
             label={t("fileContains")}
             value={expect.contains ?? ""}

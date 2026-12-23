@@ -14,7 +14,18 @@
   "screenshot": "ถ่ายภาพหน้าจอ {{name}}",
   "use": "เรียกใช้ขั้นตอน {{flow}}",
   "download": "เก็บไฟล์ที่ดาวน์โหลดเป็น {{name}}",
-  "file": "ตรวจไฟล์ {{path}}",
+  "file": {
+    "latest": "ไฟล์ที่ดาวน์โหลดล่าสุด",
+    "named": "ไฟล์ {{path}} ",
+    "exists": "ตรวจว่า{{file}}มีอยู่",
+    "notEmpty": "ตรวจว่า{{file}}มีอยู่และไม่ว่าง",
+    "missing": "ตรวจว่าไม่มี{{file}}",
+    "sizeMin": "ตรวจว่า{{file}}มีขนาดอย่างน้อย {{least}} byte",
+    "sizeMax": "ตรวจว่า{{file}}มีขนาดไม่เกิน {{most}} byte",
+    "sizeBetween": "ตรวจว่า{{file}}มีขนาด {{least}} ถึง {{most}} byte",
+    "contains": "ตรวจว่า{{file}}มีข้อความ {{text}}",
+    "sha256": "ตรวจว่า{{file}}มี SHA-256 เป็น {{hash}}"
+  },
   "shell": "รันคำสั่ง {{command}}",
   "storage": {
     "set": "ตั้งค่า {{type}} {{key}} = {{value}}",

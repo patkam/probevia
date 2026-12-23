@@ -1,14 +1,20 @@
 import {
+  addDataRow,
   type Driver,
   defaultSettings,
   deleteFlow,
   displayPath,
   type EnvironmentVariables,
+  listDataFiles,
   markReviewed,
   moveTest,
+  openData,
+  removeDataRow,
   saveFlow,
   saveSteps,
+  setDataCell,
   setKeepSession,
+  setTestData,
   setTestTags,
   stringifyStep,
   writeNewFlow,
@@ -16,6 +22,7 @@ import {
 import type { EngineEvent, MethodHandlers } from "@probevia/protocol";
 import type { Browser } from "@probevia/schema";
 import { BrowserDownloads, type DownloadBrowser } from "./browsers.js";
+import { toTestData } from "./data.js";
 import { listFlows, openFlow, openTest } from "./editor.js";
 import type { FileShare } from "./file-share.js";
 import { ProjectWatcher } from "./project-watcher.js";
@@ -93,6 +100,28 @@ export function createHandlers(
       await inTurn(() => markReviewed(path, file));
       return null;
     },
+    "test.setData": async ({ path, file, data }) => {
+      await inTurn(() => setTestData(path, file, data ?? undefined));
+      return null;
+    },
+    "data.files": async ({ path }) => ({ files: await listDataFiles(path) }),
+    "data.open": async ({ path, data }) =>
+      toTestData(await inTurn(() => openData(path, data)), path),
+    "data.setCell": async ({ path, data, version, ...change }) =>
+      toTestData(
+        await inTurn(() => setDataCell(path, data, version, change)),
+        path,
+      ),
+    "data.addRow": async ({ path, data, version, values }) =>
+      toTestData(
+        await inTurn(() => addDataRow(path, data, version, values)),
+        path,
+      ),
+    "data.removeRow": async ({ path, data, version, row }) =>
+      toTestData(
+        await inTurn(() => removeDataRow(path, data, version, row)),
+        path,
+      ),
     "step.yaml": async ({ step }) => ({ text: stringifyStep(step) }),
     "flows.list": ({ path }) => inTurn(() => listFlows(path)),
     "flow.open": ({ path, file }) => inTurn(() => openFlow(path, file)),

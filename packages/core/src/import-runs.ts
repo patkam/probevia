@@ -44,16 +44,17 @@ function insertTest(
 ): void {
   const { lastInsertRowid } = database
     .prepare(
-      `INSERT INTO test_results (run_id, position, file, name, browser,
-         browser_version, status, stopped, flaky, retries, started_at,
+      `INSERT INTO test_results (run_id, position, file, name, row_number,
+         browser, browser_version, status, stopped, flaky, retries, started_at,
          duration_ms, error, video, har)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       runId,
       position,
       test.file,
       test.name,
+      test.row?.number ?? null,
       test.browser,
       test.browserVersion ?? null,
       test.status,

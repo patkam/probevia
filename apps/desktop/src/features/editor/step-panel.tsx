@@ -13,7 +13,7 @@ import {
 import type { OpenDraft } from "../../app/drafts.js";
 import { useCall, useProjectQuery } from "../../app/engine.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
-import { Card } from "../../components/ui/card.js";
+import { Card, Notice } from "../../components/ui/card.js";
 import { Select } from "../../components/ui/select.js";
 import { Thumbnail } from "../inspector/thumbnail.js";
 import { ActionFields, useDurationCheck } from "./action-fields.js";
@@ -23,11 +23,13 @@ import {
   changeKind,
   kindOf,
   locatorOf,
+  newStep,
   type StepKind,
   stepKinds,
   withTimeout,
 } from "./step-kinds.js";
 import { useMissingVariables } from "./use-missing-variables.js";
+import { lastDownload, latestFile } from "./used-variables.js";
 
 function StepYaml({ step }: { step: Step }) {
   const { t } = useTranslation("editor");
@@ -63,7 +65,7 @@ export function StepPanel({
   editor: OpenDraft;
 }) {
   const { t } = useTranslation(["editor", "tests"]);
-  const { draft, opened, changeStep, changePhase } = editor;
+  const { draft, opened, addStepBefore, changeStep, changePhase } = editor;
   const { id, phase, step } = item;
   const kind = kindOf(step);
   const number = stepsIn(draft.steps, phase).indexOf(item) + 1;
@@ -71,6 +73,8 @@ export function StepPanel({
   const checkDuration = useDurationCheck();
   const isMissing = useMissingVariables(path, editor.variables, draft, item);
   const { isBusy, isRecording, pointForSelected } = usePointing(path, editor);
+  const lacksDownload =
+    "file" in step && step.file.path === latestFile && isMissing(lastDownload);
   const change = (next: Step) => changeStep(id, next);
   return (
     <Card aria-label={t("stepForm")} className="flex flex-col gap-3.5 p-3.5">
@@ -110,6 +114,19 @@ export function StepPanel({
             {t("pointForStep")}
           </Button>
         </div>
+      )}
+      {lacksDownload && (
+        <Notice tone="warning" title={t("noDownload")}>
+          <p>{t("noDownloadHelp")}</p>
+          <div className="pt-1">
+            <Button
+              size="small"
+              onClick={() => addStepBefore(id, newStep("download"))}
+            >
+              {t("addDownload")}
+            </Button>
+          </div>
+        </Notice>
       )}
       <MissingVariables value={isMissing}>
         <ActionFields

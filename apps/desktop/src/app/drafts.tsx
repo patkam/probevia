@@ -1,5 +1,5 @@
 import type { StepPhase } from "@probevia/protocol";
-import type { Scalar, Step } from "@probevia/schema";
+import type { DataSource, Scalar, Step } from "@probevia/schema";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -35,6 +35,7 @@ import {
   withPhase,
   withSelected,
   withStep,
+  withStepBefore,
   withSteps,
   withStepsAtEnd,
 } from "./draft-model.js";
@@ -114,10 +115,12 @@ export interface OpenDraft {
   draft: Draft;
   opened: OpenedSteps;
   variables: readonly string[];
+  data?: DataSource;
   unsaved: boolean;
   changedOutside: boolean;
   flow?: FlowEditor;
   addSteps(steps: readonly Step[]): void;
+  addStepBefore(id: string, step: Step): void;
   appendSteps(steps: readonly Step[]): void;
   changeStep(id: string, step: Step): void;
   removeStep(id: string): void;
@@ -264,10 +267,13 @@ export function useDraft(path: string, file: string): OpenedDraft {
       : "variables" in data
         ? data.variables
         : [],
+    ...("data" in data && data.data ? { data: data.data } : {}),
     unsaved: isUnsaved(draft),
     changedOutside: draft.version !== opened.version,
     ...(flow ? { flow } : {}),
     addSteps: (steps) => change((current) => withSteps(current, steps)),
+    addStepBefore: (id, step) =>
+      change((current) => withStepBefore(current, id, step)),
     appendSteps: (steps) => change((current) => withStepsAtEnd(current, steps)),
     changeStep,
     removeStep: (id) => change((current) => withoutStep(current, id)),

@@ -6,6 +6,7 @@ import {
   type EnvironmentVariables,
   flowSuffix,
   loadProject,
+  looksSecret,
   type RecordingEvents,
   RecordingSession,
   targetFor,
@@ -114,6 +115,9 @@ export class Recorder {
       defaultBrowser: this.#driver.defaultBrowser?.(),
       ...(environment === undefined ? {} : { envName: environment }),
     });
+    for (const [name, value] of Object.entries(variables)) {
+      if (looksSecret(name)) project.secrets.add(name, String(value));
+    }
     const { targets } = project.config;
     const target =
       params.target ??

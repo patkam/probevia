@@ -5,6 +5,7 @@ import {
   displayPath,
   markReviewed,
   moveTest,
+  setTestData,
   setTestTags,
 } from "../src/index.js";
 import { failure, project } from "./helpers.js";
@@ -86,4 +87,26 @@ it("takes away only the review label", async () => {
   expect(await readFile(join(dir, path), "utf8")).toBe(header + steps);
   await markReviewed(dir, path);
   expect(await readFile(join(dir, path), "utf8")).toBe(header + steps);
+});
+
+it.each([
+  ["name: a\n", { file: "data/a.csv" }, "name: a\ndata: data/a.csv\n"],
+  [
+    "name: a\nvariables:\n  b: 1\n\n# why\n",
+    { file: "data/a.xlsx", sheet: "one" },
+    "name: a\nvariables:\n  b: 1\ndata:\n  file: data/a.xlsx\n  sheet: one\n\n# why\n",
+  ],
+  [
+    "name: a\ndata:\n  file: data/a.xlsx\n  sheet: one\ntags: [b]\n",
+    { file: "data/b.csv" },
+    "name: a\ntags: [b]\ndata: data/b.csv\n",
+  ],
+  ["name: a\ndata: data/a.csv\n", undefined, "name: a\n"],
+  ["name: a\r\n", { file: "a.csv" }, "name: a\r\ndata: a.csv\r\n"],
+])("rewrites only the data of %j", async (header, data, expected) => {
+  const end = header.includes("\r") ? steps.replaceAll("\n", "\r\n") : steps;
+  const dir = await project({ "tests/a.probe.yaml": header + end });
+  await setTestData(dir, "tests/a.probe.yaml", data);
+  const text = await readFile(join(dir, "tests/a.probe.yaml"), "utf8");
+  expect(text).toBe(expected + end);
 });

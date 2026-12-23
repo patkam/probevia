@@ -1,0 +1,9 @@
+name: หาสินค้าตามคำในตาราง
+tags: [search, csv]
+target: shop-web
+data: data/keywords.csv
+steps:
+  - goto: ${path}
+  - type: { into: { testId: search-input }, text: "${keyword}" }
+  - press: Enter
+  - expect: { css: ".card:first-child .name", text: "${first}" }

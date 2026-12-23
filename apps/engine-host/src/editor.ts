@@ -13,17 +13,21 @@ import {
   readConfig,
   readText,
   stepFields,
+  toDataSource,
   versionOf,
 } from "@probevia/core";
 import type { FlowSummary, OpenedFlow, OpenedTest } from "@probevia/protocol";
 import type { Scalar, TestFile } from "@probevia/schema";
+import { dataColumns, firstRow } from "./data.js";
 
 export async function readYamlTest(
   path: string,
   file: string,
 ): Promise<TestFile> {
   const full = insideTests(path, file);
-  return parseTest(full, await readText(full)).test;
+  const { test } = parseTest(full, await readText(full));
+  const row = await firstRow(path, test);
+  return { ...test, variables: { ...test.variables, ...row } };
 }
 
 export async function openTest(
@@ -43,7 +47,11 @@ export async function openTest(
     version: versionOf(text),
     text,
     needsReview: test.needsReview ?? false,
-    variables: Object.keys(test.variables ?? {}),
+    variables: [
+      ...Object.keys(test.variables ?? {}),
+      ...(await dataColumns(path, test)),
+    ],
+    ...(test.data === undefined ? {} : { data: toDataSource(test.data) }),
     steps: stepFields.flatMap((phase) =>
       (test[phase] ?? []).map((step, index) => ({
         phase,
@@ -117,7 +125,10 @@ export async function callerOfFlow(
     .flatMap((phase) => test?.[phase] ?? [])
     .find((step) => "use" in step && step.use === usage?.flow);
   const given = call && "use" in call ? call.with : undefined;
-  const own = test?.variables ?? {};
+  const own = {
+    ...test?.variables,
+    ...(test && (await firstRow(path, test))),
+  };
   const filled = (value: Scalar) =>
     String(value).replace(placeholder, (written, name: string) =>
       String(own[name] ?? written),

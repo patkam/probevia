@@ -304,6 +304,7 @@ describe("forms", () => {
       group: "รอ",
       kind: "รอตามเวลา",
       act: async (user) => {
+        expect(await field("เวลา")).toHaveProperty("value", "2s");
         await fill(user, "เวลา", "2");
         await screen.findByText("ต้องเป็นแบบ 500ms, 10s หรือ 1m");
         await fill(user, "เวลา", "2s");
@@ -438,9 +439,9 @@ describe("forms", () => {
     },
     {
       name: "a file check",
-      group: "อื่น ๆ",
-      kind: "ตรวจไฟล์",
+      group: "ตรวจไฟล์",
       act: async (user) => {
+        await choose(user, "ตรวจไฟล์ไหน", "ระบุ path");
         await fill(user, "ไฟล์", "a.csv");
         await fill(user, "ข้อความที่ต้องมีในไฟล์", "ok");
         await fill(user, "ขนาดเล็กสุด (byte)", "9");
@@ -459,9 +460,9 @@ describe("forms", () => {
     },
     {
       name: "a missing file",
-      group: "อื่น ๆ",
-      kind: "ตรวจไฟล์",
+      group: "ตรวจไฟล์",
       act: async (user) => {
+        await choose(user, "ตรวจไฟล์ไหน", "ระบุ path");
         await fill(user, "ไฟล์", "a.csv");
         await choose(user, "เงื่อนไข", "ต้องไม่มีไฟล์");
       },
@@ -667,4 +668,62 @@ it("shows a TypeScript test without letting it be edited", async () => {
   await screen.findByText(/แก้ในแอปไม่ได้/);
   expect(document.querySelector("pre")?.textContent).toBe(code);
   expect(screen.queryByRole("group", { name: "เพิ่ม step" })).toBeNull();
+});
+
+describe("waiting and checking a downloaded file", () => {
+  it("advises waiting for an element and changes the step to do so", async () => {
+    const { user, firstStep } = await openEditor(
+      "name: ซื้อของ\nsteps:\n  - wait: 3s\n",
+    );
+    await screen.findByText("รอ element แน่นอนกว่า");
+    await user.click(await button("เปลี่ยนเป็นรอ element"));
+    expect(screen.queryByText("รอ element แน่นอนกว่า")).toBeNull();
+    await fill(user, "ชื่อที่เห็น", "จ่ายเงิน");
+    expect(await firstStep()).toEqual({
+      wait: { for: { role: "button", name: "จ่ายเงิน" }, state: "visible" },
+    });
+  });
+
+  it("checks the latest download and adds the step that keeps it", async () => {
+    const { user, save } = await openEditor();
+    await add(user, "ตรวจไฟล์");
+    expect(sentences()[1]).toBe("ตรวจว่าไฟล์ที่ดาวน์โหลดล่าสุดมีอยู่และไม่ว่าง");
+    await screen.findByText("ยังไม่มี step เก็บไฟล์ที่ดาวน์โหลดก่อน step นี้");
+    await user.click(await button("เพิ่ม step เก็บไฟล์"));
+    await fill(user, "ชื่อไฟล์", "report.csv");
+    expect(sentences().slice(1, 3)).toEqual([
+      "เก็บไฟล์ที่ดาวน์โหลดเป็น report.csv",
+      "ตรวจว่าไฟล์ที่ดาวน์โหลดล่าสุดมีอยู่และไม่ว่าง",
+    ]);
+    await user.click(
+      await screen.findByText("ไฟล์ที่ดาวน์โหลดล่าสุด", { exact: false }),
+    );
+    expect(
+      screen.queryByText("ยังไม่มี step เก็บไฟล์ที่ดาวน์โหลดก่อน step นี้"),
+    ).toBeNull();
+    expect(parseTest(file, await save()).test.steps.slice(1, 3)).toEqual([
+      { download: "report.csv" },
+      {
+        file: {
+          path: "${lastDownload}",
+          expect: { exists: true, sizeMin: 1 },
+        },
+      },
+    ]);
+  });
+
+  it("lets a file be empty", async () => {
+    const { user, firstStep } = await openEditor(
+      "name: ซื้อของ\nsteps:\n  - file: { path: a.csv, expect: { exists: true, sizeMin: 1 } }\n",
+    );
+    await user.click(await field("ไฟล์ต้องไม่ว่าง"));
+    expect(await firstStep()).toEqual({
+      file: { path: "a.csv", expect: { exists: true } },
+    });
+    await user.click(await field("ไฟล์ต้องไม่ว่าง"));
+    await choose(user, "ตรวจไฟล์ไหน", "ที่ดาวน์โหลดล่าสุด");
+    expect(await firstStep()).toEqual({
+      file: { path: "${lastDownload}", expect: { exists: true, sizeMin: 1 } },
+    });
+  });
 });

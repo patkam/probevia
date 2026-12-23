@@ -26,7 +26,8 @@
     "use": "Reusable steps",
     "storageSet": "Set storage",
     "storageCheck": "Check storage",
-    "other": "Other"
+    "other": "Other",
+    "file": "Check a file"
   },
   "kind": {
     "click": "Click",
@@ -138,7 +139,7 @@
   "badKey": "Use the key names Control, Meta, Alt or ControlOrMeta",
   "pressInField": "Press it in a certain field",
   "waitTime": "Time",
-  "waitTimeHelp": "For example 500ms or 2s. Waiting for an element is usually more reliable.",
+  "waitTimeHelp": "For example 500ms or 2s",
   "waitFor": "Wait until it is",
   "waitState": {
     "visible": "Visible",
@@ -169,7 +170,7 @@
   "cookieDomainHelp": "Leave empty to use the tested site's domain",
   "cookiePath": "Path",
   "filePath": "File",
-  "filePathHelp": "A path from the project folder, or ${lastDownload}",
+  "filePathHelp": "Path from the project folder, for example data/report.csv",
   "fileIs": {
     "exists": "Must exist",
     "missing": "Must not exist"
@@ -235,5 +236,17 @@
   "useProblems": "Fix these steps before you run. They cannot run yet",
   "goToStep": "Go to step {{number}}",
   "undo": "Undo",
-  "redo": "Redo"
+  "redo": "Redo",
+  "waitTimeWarning": "Waiting for an element is more reliable",
+  "waitTimeAdvice": "If the site is slower than this, the test fails. If it is faster, the test waits for nothing.",
+  "waitForElement": "Wait for an element instead",
+  "fileFrom": "Which file",
+  "fileFromIs": {
+    "latest": "Latest download",
+    "path": "A path"
+  },
+  "fileNotEmpty": "File must not be empty",
+  "noDownload": "No step before this one keeps a download",
+  "noDownloadHelp": "Without it, the test does not know which file is the latest.",
+  "addDownload": "Add a step that keeps the download"
 }

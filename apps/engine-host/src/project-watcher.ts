@@ -1,7 +1,7 @@
 import { type FSWatcher, watch } from "node:fs";
 
 const relevant =
-  /(\.probe\.(yaml|ts)|\.flow\.yaml|probevia\.config\.yaml|results\.json|(^|[\\/])\.env(\.[\w-]+)?|(^|[\\/])[^.\\/]+)$/;
+  /(\.probe\.(yaml|ts)|\.flow\.yaml|probevia\.config\.yaml|results\.json|\.csv|\.xlsx|(^|[\\/])\.env(\.[\w-]+)?|(^|[\\/])[^.\\/]+)$/;
 const ignored = /(^|[\\/])(node_modules|\.git)([\\/]|$)/;
 const settleMs = 200;
 

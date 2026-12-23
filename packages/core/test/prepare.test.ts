@@ -273,3 +273,90 @@ describe("steps that are turned off", () => {
     });
   });
 });
+
+describe("tests with a table of data", () => {
+  const search = (data: string, rest = "") =>
+    `name: Search\ndata: ${data}\n${rest}steps:\n  - goto: /?q=\${word}&n=\${count}\n`;
+  const withTable = (table: string, content = search("data/words.csv")) =>
+    shop({ "tests/a.probe.yaml": content, "data/words.csv": table });
+
+  it("prepares one test per row and browser", async () => {
+    const cwd = await withTable(
+      "word,count\nหูฟัง,2\n${word}+,${env.COUNT}\n",
+      search(
+        "{ file: data/words.csv }",
+        "variables: { count: 9 }\nbrowsers: [chromium, firefox]\n",
+      ),
+    );
+    const { tests, found, selected } = await prepareRun({
+      cwd,
+      processEnv: { COUNT: "7" },
+    });
+    expect({ found, selected }).toEqual({ found: 1, selected: 1 });
+    expect(
+      tests.map(({ browser, row, steps }) => [browser, row?.number, steps]),
+    ).toEqual([
+      ["chromium", 1, [{ goto: "/?q=หูฟัง&n=2" }]],
+      ["firefox", 1, [{ goto: "/?q=หูฟัง&n=2" }]],
+      ["chromium", 2, [{ goto: "/?q=หูฟัง+&n=7" }]],
+      ["firefox", 2, [{ goto: "/?q=หูฟัง+&n=7" }]],
+    ]);
+    expect(tests[0]?.row).toEqual({
+      number: 1,
+      label: "หูฟัง",
+      file: join(cwd, "data/words.csv"),
+      line: 2,
+    });
+  });
+
+  it("gives the row to tests in TypeScript", async () => {
+    const cwd = await shop({
+      "tests/a.probe.ts": `import { test } from "@probevia/test";
+test("one", { data: "data/words.csv" }, async () => {});
+`,
+      "data/words.csv": "word\na\nb\n",
+    });
+    const { tests } = await prepareRun({ cwd });
+    expect(tests.map(({ script }) => script?.variables.word)).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("hides values of columns that are named as secrets", async () => {
+    const cwd = await withTable("word,count,password\na,1,hunter22\n");
+    const { project: context } = await prepareRun({ cwd });
+    expect(context.secrets.mask("hunter22")).toBe("••••");
+  });
+
+  it("points at the table, the row or the test", async () => {
+    const problemOf = async (table: string, content?: string) => {
+      const cwd = await withTable(table, content);
+      const found = await failure(() => prepareRun({ cwd }));
+      expect(found).toHaveLength(1);
+      return found[0];
+    };
+    expect(await problemOf("word,cuont\na,1\nb,2\n")).toMatchObject({
+      message: expect.stringContaining('หมายถึง "cuont"'),
+      line: 4,
+    });
+    expect(await problemOf("word,count\na,${env.NOPE}\n")).toMatchObject({
+      file: expect.stringContaining("words.csv"),
+      line: 2,
+    });
+    expect(await problemOf("word,count\n")).toMatchObject({
+      message: expect.stringContaining("อย่างน้อย 1 แถว"),
+      line: 2,
+    });
+    expect(
+      await problemOf("word,count\n", search("data/no.csv")),
+    ).toMatchObject({
+      message: expect.stringContaining("ไม่พบไฟล์"),
+      line: 2,
+    });
+    expect(await problemOf("a b\n1\n")).toMatchObject({
+      file: expect.stringContaining("words.csv"),
+      line: 1,
+    });
+  });
+});

@@ -17,6 +17,7 @@ import { EnvironmentSelect } from "../runs/environment.js";
 import { useStartRun } from "../runs/start-run.js";
 import { EditTestDialog } from "./edit-test-dialog.js";
 import { sortedUnique } from "./filter-tests.js";
+import { TestDataPanel } from "./test-data.js";
 import { TestDescription } from "./tests-page.js";
 
 function TypeScriptTest({ file, source }: { file: string; source: string }) {
@@ -36,11 +37,13 @@ function TestDetails({
   test,
   suites,
   line,
+  dataRow,
 }: {
   path: string;
   test: TestSummary;
   suites: readonly string[];
   line: number | undefined;
+  dataRow: number | undefined;
 }) {
   const { t } = useTranslation(["tests", "editor", "layout"]);
   const start = useStartRun();
@@ -109,7 +112,16 @@ function TestDetails({
       {editor.state === "typescript" && (
         <TypeScriptTest file={file} source={editor.source} />
       )}
-      {isReady && <StepEditor path={path} editor={editor} />}
+      {isReady && (
+        <StepEditor path={path} editor={editor}>
+          <TestDataPanel
+            path={path}
+            file={file}
+            data={editor.data}
+            shownRow={dataRow}
+          />
+        </StepEditor>
+      )}
       {editing && (
         <EditTestDialog
           path={path}
@@ -140,10 +152,12 @@ export function TestPage({
   path,
   file,
   line,
+  dataRow,
 }: {
   path: string;
   file: string;
   line?: number | undefined;
+  dataRow?: number | undefined;
 }) {
   const { t } = useTranslation("tests");
   const { go } = useNavigation();
@@ -164,5 +178,13 @@ export function TestPage({
       </EmptyCard>
     );
   }
-  return <TestDetails path={path} test={test} suites={suites} line={line} />;
+  return (
+    <TestDetails
+      path={path}
+      test={test}
+      suites={suites}
+      line={line}
+      dataRow={dataRow}
+    />
+  );
 }

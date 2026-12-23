@@ -67,7 +67,8 @@ export function deleteYamlLine(text: string, key: string): string {
   );
   if (!range) return text;
   const start = text.lastIndexOf("\n", range[0]) + 1;
-  const end = text.indexOf("\n", range[1]);
+  const last = text[range[1] - 1] === "\n" ? range[1] - 1 : range[1];
+  const end = text.indexOf("\n", last);
   return `${text.slice(0, start)}${end === -1 ? "" : text.slice(end + 1)}`;
 }
 
