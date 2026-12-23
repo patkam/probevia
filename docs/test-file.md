@@ -18,17 +18,19 @@ steps:
   - expect: { text: "ผลการค้นหา" }
 ```
 
-| field        | ความหมาย                                                       |
-| ------------ | -------------------------------------------------------------- |
-| `name`       | ชื่อ test ต้องมี                                                   |
-| `steps`      | รายการ step ต้องมีอย่างน้อยหนึ่งข้อ                                   |
-| `tags`       | ใช้เลือกด้วย `--tag`                                              |
-| `target`     | ชื่อเว็บใน `probevia.config.yaml` ไม่ใส่ได้ถ้า config มีเว็บเดียว        |
-| `env`        | run เฉพาะเมื่อเลือก environment ในรายการนี้                         |
-| `browsers`   | run ครั้งละหนึ่ง browser ตามรายการ ไม่ใส่จะใช้ `browser` ของ settings |
-| `beforeEach` | step ที่ run ก่อน `steps`                                         |
-| `afterEach`  | step ที่ run หลัง `steps` แม้ test พัง                              |
-| `variables`  | ค่าที่ใช้ในไฟล์นี้ ทับค่าชื่อเดียวกันของ environment                        |
+| field         | ความหมาย                                                       |
+| ------------- | -------------------------------------------------------------- |
+| `name`        | ชื่อ test ต้องมี                                                   |
+| `steps`       | รายการ step ต้องมีอย่างน้อยหนึ่งข้อ                                   |
+| `tags`        | ใช้เลือกด้วย `--tag`                                              |
+| `target`      | ชื่อเว็บใน `probevia.config.yaml` ไม่ใส่ได้ถ้า config มีเว็บเดียว        |
+| `env`         | run เฉพาะเมื่อเลือก environment ในรายการนี้                         |
+| `browsers`    | run ครั้งละหนึ่ง browser ตามรายการ ไม่ใส่จะใช้ `browser` ของ settings |
+| `beforeEach`  | step ที่ run ก่อน `steps`                                         |
+| `afterEach`   | step ที่ run หลัง `steps` แม้ test พัง                              |
+| `variables`   | ค่าที่ใช้ในไฟล์นี้ ทับค่าชื่อเดียวกันของ environment                        |
+| `createdBy`   | `mcp` เมื่อ AI สร้างผ่าน [MCP server](mcp.md)                      |
+| `needsReview` | `true` เมื่อรอคนตรวจ ลบออกเมื่อตรวจแล้ว                             |
 
 ถ้าต้องใช้ loop เงื่อนไข หรือเตรียมข้อมูลด้วยโค้ด เขียนเป็น [TypeScript](typescript.md) ได้
 

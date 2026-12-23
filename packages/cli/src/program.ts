@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import {
   formatDiagnostic,
   ProbeviaError,
@@ -110,6 +111,29 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
         )) ?? exitCodes.notRun,
       );
     });
+  program
+    .command("mcp")
+    .description("เปิด MCP server ผ่าน stdio ให้ AI เช่น Claude ใช้ Probevia")
+    .option("--project <path>", "โฟลเดอร์ของ project", ".")
+    .option("--projects-dir <path>", "โฟลเดอร์ที่ AI สร้าง project ใหม่ได้")
+    .option("--env <name>", "environment ใน probevia.config.yaml")
+    .action(
+      async (flags: {
+        project: string;
+        projectsDir?: string;
+        env?: string;
+      }) => {
+        const { project, projectsDir, env } = flags;
+        await context.serveMcp?.({
+          project: resolve(context.cwd, project),
+          ...(projectsDir === undefined
+            ? {}
+            : { projectsDir: resolve(context.cwd, projectsDir) }),
+          ...(env === undefined ? {} : { envName: env }),
+        });
+        finish(context.serveMcp ? exitCodes.passed : exitCodes.notRun);
+      },
+    );
   program
     .command("init")
     .description("สร้าง project ใหม่พร้อม test ตัวอย่าง")

@@ -1,7 +1,9 @@
-import type { Browser, Step } from "@probevia/schema";
+import type { Browser, SimpleLocator, Step } from "@probevia/schema";
 import type { ResolvedConfig } from "./config.js";
 
 export type SessionState = unknown;
+
+export type RefuseNavigation = (url: string) => string | undefined;
 
 export interface RecordingOptions {
   dir: string;
@@ -38,6 +40,7 @@ export interface SessionOptions {
   baseUrl?: string;
   headed?: boolean;
   state?: SessionState;
+  refuseNavigation?: RefuseNavigation;
   recording?: RecordingOptions;
 }
 
@@ -45,6 +48,7 @@ export interface StepContext {
   signal: AbortSignal;
   timeoutMs: number;
   usedFallback(locator: string): void;
+  typedPassword?(text: string): void;
   attachScreenshot(name: string, png: Uint8Array): Promise<void>;
   saveDownload(
     name: string,
@@ -57,10 +61,27 @@ export interface ScreenshotOptions {
   settleMs: number;
 }
 
+export interface SnapshotOptions {
+  maxTokens: number;
+  from: number;
+}
+
+export interface PageSnapshot {
+  url: string;
+  title: string;
+  lines: string[];
+  next?: number;
+}
+
 export interface DriverSession {
   execute(step: Step, context: StepContext): Promise<void>;
   screenshot(options: ScreenshotOptions): Promise<Uint8Array>;
   saveState?(): Promise<SessionState>;
+  snapshot?(options: SnapshotOptions): Promise<PageSnapshot>;
+  suggestLocators?(
+    locator: SimpleLocator,
+    timeoutMs: number,
+  ): Promise<SimpleLocator[]>;
   readStorage?(): Promise<StorageSnapshot | undefined>;
   stopRecording?(): Promise<SessionRecording>;
   close(): Promise<void>;

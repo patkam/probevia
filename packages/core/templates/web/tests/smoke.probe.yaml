@@ -1,6 +1,6 @@
 name: เปิดหน้าแรก
 tags: [smoke]
-target: web
+target: "{{targetName}}"
 steps:
   - goto: /
   - expect: { css: body }

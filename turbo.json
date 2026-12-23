@@ -13,6 +13,12 @@
       "outputs": ["coverage/**"],
       "env": ["PROBEVIA_TEST_BROWSER"],
       "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
+    "@probevia/mcp#test": {
+      "dependsOn": ["build", "@probevia/driver-web#test"],
+      "outputs": ["coverage/**"],
+      "env": ["PROBEVIA_TEST_BROWSER"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
     }
   }
 }

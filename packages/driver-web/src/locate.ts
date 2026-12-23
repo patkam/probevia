@@ -15,7 +15,7 @@ export interface Target {
   fallback: Candidate[];
 }
 
-function toPageLocator(page: Page, locator: SimpleLocator): PageLocator {
+export function toPageLocator(page: Page, locator: SimpleLocator): PageLocator {
   if ("role" in locator) {
     const { role, name, exact } = locator;
     return page.getByRole(role as Role, { name, exact });

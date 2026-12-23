@@ -13,7 +13,9 @@ import {
   webkit,
 } from "playwright-core";
 import { explain } from "./errors.js";
+import { NavigationGuard } from "./navigation-guard.js";
 import { PageActivity } from "./page-activity.js";
+import { readSnapshot, suggestLocators } from "./page-snapshot.js";
 import { openRecordedPage } from "./recording.js";
 import {
   isWebSessionState,
@@ -24,6 +26,8 @@ import { StepRunner } from "./steps.js";
 import { readStorage } from "./storage.js";
 
 const loginSettleMs = 2000;
+const navigationSettleMs = 1000;
+const snapshotSettleMs = 2000;
 
 const browserTypes = { chromium, firefox, webkit };
 
@@ -59,6 +63,9 @@ async function open(options: SessionOptions): Promise<DriverSession> {
       state ? { storageState: state.storage } : {},
       options.recording,
     );
+    const guard = options.refuseNavigation
+      ? await NavigationGuard.install(page, options.refuseNavigation)
+      : undefined;
     const activity = new PageActivity(page);
     if (state) {
       const timeoutMs = parseDuration(options.config.settings.timeout);
@@ -70,13 +77,30 @@ async function open(options: SessionOptions): Promise<DriverSession> {
         if ("download" in step) {
           return downloads.save(step.download, stepContext);
         }
-        await runner.execute(step, stepContext);
-        if (oftenLoadsData(step)) activity.expectRequests();
+        guard?.check(step, options.baseUrl);
+        try {
+          await runner.execute(step, stepContext);
+        } catch (error) {
+          guard?.check();
+          throw error;
+        }
+        if (oftenLoadsData(step)) {
+          activity.expectRequests();
+          if (guard) await activity.settle(navigationSettleMs);
+        }
+        guard?.check();
       },
       screenshot: async ({ timeoutMs, settleMs }) => {
         await activity.settle(settleMs);
         return page.screenshot({ timeout: timeoutMs });
       },
+      snapshot: async (snapshotOptions) => {
+        await activity.settle(snapshotSettleMs);
+        guard?.check();
+        return readSnapshot(page, snapshotOptions);
+      },
+      suggestLocators: (locator, timeoutMs) =>
+        suggestLocators(page, locator, timeoutMs),
       saveState: async () => {
         await settle(page, loginSettleMs);
         return readSessionState(page);

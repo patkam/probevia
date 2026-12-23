@@ -1,3 +1,5 @@
+export * from "./add-target.js";
+export * from "./allowlist.js";
 export * from "./config.js";
 export * from "./convert-video.js";
 export * from "./create-project.js";
@@ -21,9 +23,11 @@ export * from "./duration.js";
 export * from "./expand.js";
 export * from "./flows.js";
 export * from "./kept-session.js";
+export * from "./live-session.js";
 export * from "./prepare.js";
 export * from "./run.js";
-export { safeFileName } from "./run-folder.js";
+export { type RunFolder, safeFileName } from "./run-folder.js";
+export * from "./run-history.js";
 export * from "./run-results.js";
 export {
   hideIfSecret,
@@ -33,3 +37,4 @@ export {
 export * from "./test-loader.js";
 export type { EnvironmentVariables } from "./variables.js";
 export { withinTime } from "./within-time.js";
+export * from "./write-test.js";
