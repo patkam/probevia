@@ -6,7 +6,7 @@ const isWindows = process.platform === "win32";
 export function listProcesses() {
   if (isWindows) {
     const command =
-      "Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name | ConvertTo-Json -Compress";
+      "Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, @{ n = 'Started'; e = { $_.CreationDate.Ticks } } | ConvertTo-Json -Compress";
     const text = execFileSync(
       "powershell",
       ["-NoProfile", "-Command", command],
@@ -19,6 +19,7 @@ export function listProcesses() {
       pid: item.ProcessId,
       parent: item.ParentProcessId,
       name: item.Name,
+      started: item.Started ?? 0,
     }));
   }
   const text = execFileSync("ps", ["-A", "-o", "pid=,ppid=,comm="], {
@@ -36,8 +37,10 @@ export function listProcesses() {
 }
 
 export function descendantsOf(pid, processes = listProcesses()) {
+  const { started = 0 } = processes.find((item) => item.pid === pid) ?? {};
   return processes
     .filter((item) => item.parent === pid && item.pid !== pid)
+    .filter((item) => (item.started ?? 0) >= started)
     .flatMap((item) => [item, ...descendantsOf(item.pid, processes)]);
 }
 

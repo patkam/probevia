@@ -1,18 +1,22 @@
 import {
   type Driver,
   defaultSettings,
+  deleteFlow,
   displayPath,
   type EnvironmentVariables,
   markReviewed,
   moveTest,
+  saveFlow,
   saveSteps,
+  setKeepSession,
   setTestTags,
   stringifyStep,
+  writeNewFlow,
 } from "@probevia/core";
 import type { EngineEvent, MethodHandlers } from "@probevia/protocol";
 import type { Browser } from "@probevia/schema";
 import { BrowserDownloads, type DownloadBrowser } from "./browsers.js";
-import { listFlows, openTest } from "./editor.js";
+import { listFlows, openFlow, openTest } from "./editor.js";
 import type { FileShare } from "./file-share.js";
 import { ProjectWatcher } from "./project-watcher.js";
 import {
@@ -83,15 +87,28 @@ export function createHandlers(
       file: displayPath(await moveTest(path, file, suite), path),
     }),
     "test.open": ({ path, file }) => inTurn(() => openTest(path, file)),
-    "test.save": async ({ path, file, version, steps }) => ({
-      version: await inTurn(() => saveSteps(path, file, version, steps)),
-    }),
+    "test.save": ({ path, file, version, steps, earlier }) =>
+      inTurn(() => saveSteps(path, file, version, steps, earlier)),
     "test.markReviewed": async ({ path, file }) => {
       await inTurn(() => markReviewed(path, file));
       return null;
     },
     "step.yaml": async ({ step }) => ({ text: stringifyStep(step) }),
     "flows.list": ({ path }) => inTurn(() => listFlows(path)),
+    "flow.open": ({ path, file }) => inTurn(() => openFlow(path, file)),
+    "flow.create": async ({ path, ...flow }) => ({
+      file: displayPath(await inTurn(() => writeNewFlow(path, flow)), path),
+    }),
+    "flow.save": ({ path, file, version, earlier, ...edited }) =>
+      inTurn(() => saveFlow(path, file, version, edited, earlier)),
+    "flow.keepSession": async ({ path, file, version, keep }) => {
+      await inTurn(() => setKeepSession(path, file, version, keep));
+      return null;
+    },
+    "flow.delete": async ({ path, file }) => {
+      await inTurn(() => deleteFlow(path, file));
+      return null;
+    },
     "run.start": (params) => inTurn(() => runs.start(params)),
     "run.stop": async ({ runId }) => {
       runs.stop(runId);
@@ -114,7 +131,7 @@ export function createHandlers(
       return null;
     },
     "record.tryLocator": ({ locator }) => recorder.tryLocator(locator),
-    "record.save": ({ name }) => inTurn(() => recorder.save(name)),
+    "record.save": (params) => inTurn(() => recorder.save(params)),
     "record.close": () => recorder.close(),
     "thumbnail.read": ({ path, file }) => readThumbnail(path, file),
     "run.results": (params) => openRun(params, files),

@@ -1,5 +1,0 @@
-{
-  "reusableSteps": "Managing reusable steps is not in this version of the app yet",
-  "reusableStepsHelp": "Reusable steps are .flow.yaml files in the flows/ folder. Tests that use them run as usual.",
-  "seeTests": "Go to Tests"
-}

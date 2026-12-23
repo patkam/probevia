@@ -223,6 +223,14 @@ export const english: Readonly<Record<string, string>> = {
   "sizeMin ต้องไม่เกิน sizeMax": "sizeMin must not be larger than sizeMax",
   "ใช้ชื่อปุ่ม Control, Meta, Alt หรือ ControlOrMeta (Ctrl บน Windows และ Cmd บน macOS)":
     "Use the key names Control, Meta, Alt or ControlOrMeta (Ctrl on Windows and Cmd on macOS)",
+  '"{0}" ไม่ใช่ไฟล์ reusable steps ใน flows/':
+    '"{0}" is not a reusable steps file in flows/',
+  "ลบ reusable steps นี้ไม่ได้ เพราะยังถูกเรียกใช้ใน {0}":
+    "These reusable steps cannot be deleted, because they are still used in {0}",
+  "ยังลบไม่ได้ เพราะอ่านบางไฟล์ไม่ได้ จึงไม่รู้ว่าไฟล์นั้นเรียกใช้อยู่ไหม แก้ไฟล์นี้ก่อน":
+    "Not deleted, because some files cannot be read and may use these steps. Fix those files first",
+  "ลบ reusable steps นี้ไม่ได้ เพราะยังอยู่ใน keepSession":
+    "These reusable steps cannot be deleted, because they are listed in keepSession",
   '"{0}" อยู่นอกโฟลเดอร์ tests/': '"{0}" is outside the tests/ folder',
   "แก้ tag ของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น":
     "The tags of a TypeScript test can be changed only in its file",

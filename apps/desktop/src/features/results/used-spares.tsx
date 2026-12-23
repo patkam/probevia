@@ -11,7 +11,8 @@ import {
 } from "@probevia/schema";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { phases, useUnsavedTests } from "../../app/drafts.js";
+import { phases } from "../../app/draft-model.js";
+import { useUnsavedTests } from "../../app/drafts.js";
 import {
   useCall,
   useProjectQuery,

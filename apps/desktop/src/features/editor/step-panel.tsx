@@ -7,10 +7,10 @@ import { useTranslation } from "react-i18next";
 import {
   type DraftStep,
   isCompleteStep,
-  type OpenDraft,
   phases,
   stepsIn,
-} from "../../app/drafts.js";
+} from "../../app/draft-model.js";
+import type { OpenDraft } from "../../app/drafts.js";
 import { useCall, useProjectQuery } from "../../app/engine.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
 import { Card } from "../../components/ui/card.js";
@@ -69,7 +69,7 @@ export function StepPanel({
   const number = stepsIn(draft.steps, phase).indexOf(item) + 1;
   const { data: settings } = useProjectQuery("project.settings", { path });
   const checkDuration = useDurationCheck();
-  const isMissing = useMissingVariables(path, opened.variables, draft, item);
+  const isMissing = useMissingVariables(path, editor.variables, draft, item);
   const { isBusy, isRecording, pointForSelected } = usePointing(path, editor);
   const change = (next: Step) => changeStep(id, next);
   return (
@@ -115,6 +115,7 @@ export function StepPanel({
         <ActionFields
           key={`${id}:${kind}`}
           path={path}
+          file={opened.file}
           step={step}
           onChange={change}
         />
@@ -129,20 +130,22 @@ export function StepPanel({
           onChange={(timeout) => change(withTimeout(step, timeout))}
         />
       )}
-      <div className="flex flex-col gap-1.5">
-        <span aria-hidden className="text-soft">
-          {t("phase")}
-        </span>
-        <Select<StepPhase>
-          label={t("phase")}
-          value={phase}
-          options={phases.map((value) => ({
-            value,
-            label: t(`tests:phase.${value}`),
-          }))}
-          onChange={(next) => changePhase(id, next)}
-        />
-      </div>
+      {!draft.flow && (
+        <div className="flex flex-col gap-1.5">
+          <span aria-hidden className="text-soft">
+            {t("phase")}
+          </span>
+          <Select<StepPhase>
+            label={t("phase")}
+            value={phase}
+            options={phases.map((value) => ({
+              value,
+              label: t(`tests:phase.${value}`),
+            }))}
+            onChange={(next) => changePhase(id, next)}
+          />
+        </div>
+      )}
       <StepYaml step={step} />
     </Card>
   );

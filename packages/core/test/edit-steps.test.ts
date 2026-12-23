@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Step } from "@probevia/schema";
 import { expect, it } from "vitest";
@@ -218,12 +218,38 @@ it("saves only the version that was opened", async () => {
     steps: stepsIn(cart).slice(0, 1),
     afterEach: [],
   };
-  const version = await saveSteps(dir, path, versionOf(cart), edited);
+  const { version } = await saveSteps(dir, path, versionOf(cart), edited);
   const text = await readFile(join(dir, path), "utf8");
   expect(versionOf(text)).toBe(version);
   await expect(saveSteps(dir, path, versionOf(cart), edited)).rejects.toThrow(
     "a.probe.yaml",
   );
+});
+
+it("puts back an earlier text when its steps are wanted again", async () => {
+  const path = "tests/a.probe.yaml";
+  const dir = await project({ [path]: cart });
+  const now = () => readFile(join(dir, path), "utf8");
+  const all = { beforeEach: [], steps: stepsIn(cart), afterEach: [] };
+  const without = { ...all, steps: all.steps.slice(1) };
+  const added = {
+    ...all,
+    steps: all.steps.map(({ from = 0, step }) =>
+      from === 0 ? { step } : { step, from: from - 1 },
+    ),
+  };
+  const first = await saveSteps(dir, path, versionOf(cart), without);
+  expect(await now()).toBe(first.text);
+  const back = await saveSteps(dir, path, first.version, added, cart);
+  expect(back).toEqual({ version: versionOf(cart), text: cart });
+  expect(await now()).toBe(cart);
+
+  const again = await saveSteps(dir, path, back.version, without, cart);
+  expect(again.text).toBe(first.text);
+  const renamed = again.text.replace(/^name:.*$/m, "name: other");
+  await writeFile(join(dir, path), renamed);
+  await saveSteps(dir, path, versionOf(renamed), added, cart);
+  expect(await now()).toContain("name: other");
 });
 
 it("does not write TypeScript tests", async () => {

@@ -6,8 +6,8 @@ import enCommon from "./en/common.json";
 import enDashboard from "./en/dashboard.json";
 import enEditor from "./en/editor.json";
 import enErrors from "./en/errors.json";
+import enFlows from "./en/flows.json";
 import enInspector from "./en/inspector.json";
-import enLater from "./en/later.json";
 import enLayout from "./en/layout.json";
 import enProjects from "./en/projects.json";
 import enRecorder from "./en/recorder.json";
@@ -20,8 +20,8 @@ import thCommon from "./th/common.json";
 import thDashboard from "./th/dashboard.json";
 import thEditor from "./th/editor.json";
 import thErrors from "./th/errors.json";
+import thFlows from "./th/flows.json";
 import thInspector from "./th/inspector.json";
-import thLater from "./th/later.json";
 import thLayout from "./th/layout.json";
 import thProjects from "./th/projects.json";
 import thRecorder from "./th/recorder.json";
@@ -37,7 +37,7 @@ const th = {
   editor: thEditor,
   errors: thErrors,
   inspector: thInspector,
-  later: thLater,
+  flows: thFlows,
   layout: thLayout,
   projects: thProjects,
   recorder: thRecorder,
@@ -55,7 +55,7 @@ const en = {
   editor: enEditor,
   errors: enErrors,
   inspector: enInspector,
-  later: enLater,
+  flows: enFlows,
   layout: enLayout,
   projects: enProjects,
   recorder: enRecorder,

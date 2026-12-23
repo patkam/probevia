@@ -153,8 +153,7 @@
     "element": "เฉพาะ element"
   },
   "flow": "ขั้นตอนที่เรียกใช้",
-  "chooseFlow": "เลือกขั้นตอน",
-  "noFlows": "โปรเจกต์นี้ยังไม่มีขั้นตอนที่ใช้ซ้ำ วางไฟล์ .flow.yaml ในโฟลเดอร์ flows/",
+  "noFlows": "โปรเจกต์นี้ยังไม่มีขั้นตอนที่ใช้ซ้ำ สร้างได้ในหน้าขั้นตอนใช้ซ้ำ",
   "store": "ที่เก็บ",
   "storageKey": "ชื่อ (key)",
   "value": "ค่า",
@@ -222,5 +221,18 @@
   "locatorDown": "เลื่อนวิธีที่ {{number}} ลง",
   "removeLocator": "ลบวิธีที่ {{number}}",
   "tryLocators": "ลองหาใน browser",
-  "foundCount_other": "เจอ {{count}}"
+  "foundCount_other": "เจอ {{count}}",
+  "openFlow": "เปิดขั้นตอนนี้",
+  "openFlows": "ไปหน้าขั้นตอนใช้ซ้ำ",
+  "innerSteps": "Step ข้างใน แก้ได้ในหน้าขั้นตอนใช้ซ้ำ",
+  "removeValue": "เอาค่า {{name}} ออก",
+  "useProblem": {
+    "notFound": "ไม่พบขั้นตอน {{names}}",
+    "missing": "ยังไม่ได้ส่งค่า {{names}}",
+    "unknown": "ขั้นตอนนี้ไม่รับค่า {{names}}"
+  },
+  "useProblems": "แก้ก่อนรัน เพราะ step เหล่านี้จะรันไม่ได้",
+  "goToStep": "ไปที่ step {{number}}",
+  "undo": "ย้อนกลับ",
+  "redo": "ทำซ้ำ"
 }

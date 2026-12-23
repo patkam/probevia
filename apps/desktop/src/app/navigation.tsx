@@ -1,5 +1,6 @@
 import type { Browser } from "@probevia/schema";
 import { createContext, type ReactNode, useContext, useState } from "react";
+import { isFlowFile } from "./draft-model.js";
 
 export interface ShownTest {
   file: string;
@@ -11,13 +12,21 @@ export type Screen =
   | { name: "dashboard" }
   | { name: "tests" }
   | { name: "test"; file: string; line?: number }
-  | { name: "reusableSteps" }
-  | { name: "recorder" }
+  | { name: "reusableSteps"; file?: string; line?: number; editing?: boolean }
+  | { name: "recorder"; as?: "flow" }
   | { name: "runs" }
   | { name: "run" }
   | { name: "result"; runId: string; test?: ShownTest }
   | { name: "settings" }
   | { name: "projects" };
+
+export const screenOf = (file: string, line?: number): Screen => ({
+  ...(isFlowFile(file)
+    ? { name: "reusableSteps", editing: true }
+    : { name: "test" }),
+  file,
+  ...(line === undefined ? {} : { line }),
+});
 
 interface Navigation {
   screen: Screen;

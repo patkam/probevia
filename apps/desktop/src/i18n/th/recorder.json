@@ -43,5 +43,8 @@
   },
   "replayStopped": "เล่น step เดิมได้ไม่ครบ หยุดที่ step นี้",
   "replayStoppedHelp": "ทำต่อเองใน browser จนถึงจุดที่ต้องการอัดต่อ",
-  "appendTitle": "อัดต่อใน {{name}}"
+  "appendTitle": "อัดต่อใน {{name}}",
+  "idleFlowTitle": "อัดขั้นตอนใหม่",
+  "flowName": "ชื่อขั้นตอน",
+  "defaultFlowName": "ขั้นตอนที่อัด {{time}}"
 }

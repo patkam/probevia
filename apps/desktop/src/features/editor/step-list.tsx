@@ -30,15 +30,16 @@ import { useTranslation } from "react-i18next";
 import {
   type DraftStep,
   isCompleteStep,
-  type OpenDraft,
   phases,
   stepsIn,
-} from "../../app/drafts.js";
+} from "../../app/draft-model.js";
+import type { OpenDraft } from "../../app/drafts.js";
 import { Button } from "../../components/ui/button.js";
 import { Card } from "../../components/ui/card.js";
 import { classNames } from "../../components/ui/class-names.js";
 import { Thumbnail } from "../inspector/thumbnail.js";
 import { StepText } from "../tests/step-text.js";
+import { type UseProblem, useCallProblems } from "./flow-calls.js";
 import { withEnabled } from "./step-kinds.js";
 
 type RowPart = "up" | "down" | "sentence";
@@ -67,6 +68,7 @@ interface RowProps {
   number: number;
   count: number;
   selected: boolean;
+  problem: UseProblem | undefined;
   onSelect(): void;
   onMove(by: 1 | -1): void;
   onToggle(enabled: boolean): void;
@@ -79,6 +81,7 @@ function StepRow({
   number,
   count,
   selected,
+  problem,
   onSelect,
   onMove,
   onToggle,
@@ -128,6 +131,14 @@ function StepRow({
           <span className="ml-1.5 inline-flex items-center gap-1 text-failed text-xs">
             <TriangleAlert size={12} aria-hidden />
             {t("incomplete")}
+          </span>
+        )}
+        {problem && isCompleteStep(step) && (
+          <span className="flex items-center gap-1 text-[#6b5210] text-xs">
+            <TriangleAlert size={12} aria-hidden />
+            {t(`useProblem.${problem.kind}`, {
+              names: problem.names.join(", "),
+            })}
           </span>
         )}
       </button>
@@ -217,6 +228,7 @@ function PhaseSteps({
   const { draft, changeStep, removeStep, moveStep, select } = editor;
   const steps = stepsIn(draft.steps, phase);
   const focusNext = useFocusNext();
+  const problems = useCallProblems(path, draft);
   const announcements = useAnnouncements(steps);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -256,6 +268,7 @@ function PhaseSteps({
                   number={index + 1}
                   count={steps.length}
                   selected={id === draft.selected}
+                  problem={problems.get(item)}
                   onSelect={() => select(id)}
                   onToggle={(enabled) =>
                     changeStep(id, withEnabled(step, enabled))

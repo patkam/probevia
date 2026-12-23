@@ -15,6 +15,7 @@ import { RunPage } from "../features/runs/run-page.js";
 import { RunsPage } from "../features/runs/runs-page.js";
 import { StartRunProvider } from "../features/runs/start-run.js";
 import { SettingsPage } from "../features/settings/settings-page.js";
+import { FlowNamesProvider } from "../features/tests/flow-names.js";
 import { TestPage } from "../features/tests/test-page.js";
 import { TestsPage } from "../features/tests/tests-page.js";
 import { useAppState } from "./app-state.js";
@@ -40,9 +41,16 @@ function ProjectScreen({ screen, path }: { screen: Screen; path: string }) {
         />
       );
     case "reusableSteps":
-      return <ReusableStepsPage />;
+      return (
+        <ReusableStepsPage
+          path={path}
+          file={screen.file}
+          line={screen.line}
+          editing={screen.editing}
+        />
+      );
     case "recorder":
-      return <RecorderPage path={path} />;
+      return <RecorderPage path={path} isFlow={screen.as === "flow"} />;
     case "runs":
       return <RunsPage path={path} />;
     case "run":
@@ -94,7 +102,9 @@ function CurrentScreen() {
       path={current.path}
       settings={screen.name === "settings"}
     >
-      <ProjectScreen screen={screen} path={current.path} />
+      <FlowNamesProvider path={current.path}>
+        <ProjectScreen screen={screen} path={current.path} />
+      </FlowNamesProvider>
     </ProjectStatePage>
   );
 }
