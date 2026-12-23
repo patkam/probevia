@@ -74,6 +74,7 @@ export interface TestResult extends TestRecording {
   error?: string;
   errorAt?: FilePosition;
   flaky?: true;
+  stopped?: true;
   attempts?: AttemptResult[];
 }
 
@@ -83,6 +84,7 @@ export interface RunResult {
   startedAt: Date;
   durationMs: number;
   status: "passed" | "failed";
+  stopped?: true;
   tests: TestResult[];
 }
 
@@ -93,6 +95,7 @@ export type RunEvents = EventEmitter<{
   sessionExpired: [flow: string, test: PreparedTest];
   testRetry: [failed: AttemptResult, attempt: number, attempts: number];
   testEnd: [result: TestResult];
+  preview: [png: Uint8Array, test: PreparedTest];
   warning: [message: string];
   runEnd: [result: RunResult];
 }>;
@@ -102,4 +105,5 @@ export interface RunOptions {
   refuseStep?(step: Step): string | undefined;
   headed?: boolean;
   events?: RunEvents;
+  signal?: AbortSignal;
 }

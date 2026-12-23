@@ -231,24 +231,3 @@ export function ChoiceField<Value extends string>({
     </div>
   );
 }
-
-export function TickField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: boolean;
-  onChange(value: boolean): void;
-}) {
-  return (
-    <label className="flex cursor-pointer items-center gap-1.5">
-      <input
-        type="checkbox"
-        checked={value}
-        onChange={({ target }) => onChange(target.checked)}
-      />
-      {label}
-    </label>
-  );
-}

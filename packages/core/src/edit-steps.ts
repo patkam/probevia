@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { type Step, stepNameOf, type TestFile } from "@probevia/schema";
 import { isAlias, isMap, isSeq, parseDocument, stringify, visit } from "yaml";
 import { ProbeviaError } from "./diagnostics.js";
 import { isTypeScriptTest } from "./discover.js";
 import { insideTests } from "./edit-test.js";
+import { replaceFile } from "./replace-file.js";
 import { parseTest, type StepField, stepFields } from "./test-loader.js";
 import { stringifyStep } from "./write-step.js";
 import {
@@ -260,6 +261,6 @@ export async function saveSteps(
   const text = await readFile(file, "utf8");
   if (versionOf(text) !== version) throw new FileChangedError(file);
   const written = editSteps(file, text, edited);
-  if (written !== text) await writeFile(file, written);
+  if (written !== text) await replaceFile(file, written);
   return versionOf(written);
 }

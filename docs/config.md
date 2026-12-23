@@ -42,6 +42,7 @@ settings:
 | `capture.video`       | `off`, `always`, `on-failure`          | `on-failure`       |
 | `capture.resolution`  | เลขคู่เช่น `1280x720` หรือ `window`        | `1280x720`         |
 | `capture.frameRate`   | 1 ถึง 60                                | `25`               |
+| `capture.fullPage`    | `true`, `false`                        | `false`            |
 | `network`             | `true`, `false`                        | `true`             |
 | `storage`             | `true`, `false`                        | `true`             |
 | `keepSession`         | `false` หรือรายการชื่อ flow เช่น `[login]` | `[]`               |

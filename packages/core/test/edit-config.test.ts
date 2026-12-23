@@ -125,3 +125,24 @@ it("does not write a secret, or a config that cannot be read", async () => {
   ]);
   expect(await readFile(file, "utf8")).toContain("${env.QA_PASSWORD}");
 });
+
+it("changes nothing when the value to delete is already gone", async () => {
+  const text =
+    "version: 1\nname: shop\nenvironments:\n  dev: { variables: { a: b } } # ทดลอง\n";
+  const cwd = await project({ "probevia.config.yaml": text });
+  const file = join(cwd, "probevia.config.yaml");
+  await updateConfig(file, [
+    { path: ["environments", "dev", "targets", "web"] },
+    { path: ["environments", "other", "targets", "web"] },
+  ]);
+  expect(await readFile(file, "utf8")).toBe(text);
+});
+
+it("keeps an environment that has nothing of its own left", async () => {
+  const { dir } = await edited(
+    { path: ["environments", "staging", "targets", "web"] },
+    { path: ["defaultEnv"], value: "staging" },
+  );
+  const { config } = await loadProject({ cwd: dir });
+  expect(config.targets.web?.baseUrl).toBe("https://example.com");
+});

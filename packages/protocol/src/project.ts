@@ -1,5 +1,5 @@
 import type { EngineMessage } from "@probevia/messages";
-import type { Browser, Scalar, Step } from "@probevia/schema";
+import type { Browser, Scalar, Settings, Step } from "@probevia/schema";
 
 export interface Problem {
   message: EngineMessage;
@@ -15,6 +15,7 @@ export interface RunSummary {
   startedAt: string;
   durationMs: number;
   status: RunStatus;
+  stopped: boolean;
   environment?: string;
   passed: number;
   failed: number;
@@ -48,6 +49,8 @@ export interface SecretState {
   missingIn: string[];
 }
 
+export type CaptureSettings = Required<NonNullable<Settings["capture"]>>;
+
 export interface ProjectSettings {
   name: string;
   targets: { name: string; baseUrl: string }[];
@@ -56,6 +59,9 @@ export interface ProjectSettings {
   browser: Browser;
   timeout: string;
   retries: number;
+  capture: CaptureSettings;
+  network: boolean;
+  resultsDir: string;
   secrets: SecretState[];
 }
 

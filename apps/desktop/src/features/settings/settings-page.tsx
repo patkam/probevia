@@ -20,7 +20,9 @@ import { Chip } from "../../components/ui/chip.js";
 import { Dialog } from "../../components/ui/dialog.js";
 import { FieldProblem, Input, SavedInput } from "../../components/ui/input.js";
 import { PageHeader } from "../../components/ui/page-header.js";
+import { Segmented } from "../../components/ui/segmented.js";
 import { Select } from "../../components/ui/select.js";
+import { Tick } from "../../components/ui/tick.js";
 import { useChecks } from "../projects/checks.js";
 import { LanguageCard } from "./language-card.js";
 
@@ -184,6 +186,109 @@ function RunningSection({ settings, save }: SectionProps) {
           }
         />
       </Line>
+    </Card>
+  );
+}
+
+function CaptureRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+      <span aria-hidden className="text-soft">
+        {label}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+const screenshotModes = ["off", "every-step", "on-failure"] as const;
+const videoModes = ["off", "always", "on-failure"] as const;
+const resolutions = ["window", "1280x720", "1920x1080"] as const;
+const frameRates = ["10", "15", "30"] as const;
+
+function withCurrent(options: readonly string[], current: string): string[] {
+  return options.includes(current) ? [...options] : [current, ...options];
+}
+
+function CaptureSection({ settings, save }: SectionProps) {
+  const { t } = useTranslation("settings");
+  const { capture, network, resultsDir } = settings;
+  const change = (name: keyof typeof capture, value: ConfigChange["value"]) =>
+    void save({ path: ["settings", "capture", name], value });
+  return (
+    <Card className="flex flex-col gap-3 p-3.5">
+      <h2 className="font-semibold">{t("capture")}</h2>
+      <CaptureRow label={t("screenshots")}>
+        <Segmented
+          label={t("screenshots")}
+          value={capture.screenshots}
+          options={screenshotModes.map((value) => ({
+            value,
+            label: t(`screenshotMode.${value}`),
+          }))}
+          onChange={(value) => change("screenshots", value)}
+        />
+      </CaptureRow>
+      <CaptureRow label={t("video")}>
+        <Segmented
+          label={t("video")}
+          value={capture.video}
+          options={videoModes.map((value) => ({
+            value,
+            label: t(`videoMode.${value}`),
+          }))}
+          onChange={(value) => change("video", value)}
+        />
+      </CaptureRow>
+      <CaptureRow label={t("resolution")}>
+        <Select
+          label={t("resolution")}
+          value={capture.resolution}
+          options={withCurrent(resolutions, capture.resolution).map(
+            (value) => ({
+              value,
+              label:
+                value === "window"
+                  ? t("windowSize")
+                  : value.replace("x", " × "),
+            }),
+          )}
+          onChange={(value) => change("resolution", value)}
+          className="w-[200px]"
+        />
+      </CaptureRow>
+      <CaptureRow label={t("frameRate")}>
+        <Select
+          label={t("frameRate")}
+          value={String(capture.frameRate)}
+          options={withCurrent(frameRates, String(capture.frameRate)).map(
+            (value) => ({ value, label: t("fps", { value }) }),
+          )}
+          onChange={(value) => change("frameRate", Number(value))}
+          className="w-[200px]"
+        />
+      </CaptureRow>
+      <Tick
+        label={t("fullPage")}
+        checked={capture.fullPage}
+        onChange={(value) => change("fullPage", value)}
+      />
+      <Tick
+        label={t("network")}
+        checked={network}
+        onChange={(value) =>
+          void save({ path: ["settings", "network"], value })
+        }
+      />
+      <p className="text-muted text-xs">
+        {t("captureHelp", { folder: resultsDir })}
+      </p>
     </Card>
   );
 }
@@ -472,6 +577,7 @@ function ProjectSections({ path }: { path: string }) {
         <div className="flex min-w-0 flex-[1_1_400px] flex-col gap-3.5">
           <LanguageCard />
           <WebsitesSection settings={data} save={save} />
+          <CaptureSection settings={data} save={save} />
           <RunningSection settings={data} save={save} />
           <SecretsSection secrets={data.secrets} />
         </div>

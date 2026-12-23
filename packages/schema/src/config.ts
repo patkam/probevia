@@ -26,6 +26,10 @@ export const settingsSchema = z.strictObject({
         .max(60)
         .optional()
         .describe("จำนวนภาพต่อวินาทีของ video"),
+      fullPage: z
+        .boolean()
+        .optional()
+        .describe("ภาพหน้าจออัตโนมัติถ่ายทั้งหน้า ไม่ใช่แค่ส่วนที่เห็น"),
     })
     .optional(),
   network: z.boolean().optional().describe("บันทึก network ของการ run"),

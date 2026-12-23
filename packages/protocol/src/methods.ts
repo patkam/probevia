@@ -75,6 +75,7 @@ export const methodParams = {
     environment: nonEmptyString.optional(),
     language: z.enum(languages),
   }),
+  "run.stop": z.strictObject({ runId: nonEmptyString }),
   "browser.status": z.strictObject({ browser: browserSchema }),
   "browser.install": z.strictObject({ browser: browserSchema }),
 } as const;
@@ -97,6 +98,7 @@ export interface MethodResults {
   "step.yaml": { text: string };
   "flows.list": FlowSummary[];
   "run.start": { runId: string };
+  "run.stop": null;
   "browser.status": { installed: boolean };
   "browser.install": null;
 }

@@ -31,7 +31,8 @@ it("sends each step as it ends, without any secret", async () => {
   });
   const finished = await next("runFinished");
   expect(finished).toMatchObject({ runId, status: "failed" });
-  expect(events.map(({ type }) => type)).toEqual([
+  const types = events.map(({ type }) => type);
+  expect(types.filter((type) => type !== "runPreview")).toEqual([
     "runStarted",
     "testStarted",
     ...Array(4).fill("stepFinished"),
@@ -53,7 +54,8 @@ it("sends each step as it ends, without any secret", async () => {
       },
     ],
   });
-  expect(events[4]).toMatchObject({
+  const [, , third] = events.filter(({ type }) => type === "stepFinished");
+  expect(third).toMatchObject({
     test: 0,
     result: {
       status: "failed",
@@ -137,4 +139,49 @@ it("tells when results cannot be written", async () => {
   await expect(start()).rejects.toMatchObject({ reason: "internal" });
   await expect(start()).rejects.toMatchObject({ reason: "internal" });
   expect(next).toBeDefined();
+});
+
+it("stops a run, keeps its results and can run again", async () => {
+  let slow = true;
+  const { client, events, next } = await engine({
+    driver: {
+      open: async () => ({
+        execute: (step) =>
+          slow && "wait" in step ? new Promise(() => {}) : Promise.resolve(),
+        screenshot: async () => Buffer.from("picture"),
+        close: async () => {},
+      }),
+    },
+  });
+  const path = await shop({
+    "tests/slow.probe.yaml": "name: a\nsteps:\n  - goto: /\n  - wait: 5m\n",
+  });
+  const start = () =>
+    client.call("run.start", {
+      path,
+      files: ["tests/slow.probe.yaml"],
+      language: "th",
+    });
+  const { runId } = await start();
+  const { png } = await next("runPreview");
+  expect(Buffer.from(png, "base64").toString()).toBe("picture");
+  await client.call("run.stop", { runId: "another" });
+  await client.call("run.stop", { runId });
+  expect(await next("runFinished")).toMatchObject({
+    status: "failed",
+    stopped: true,
+  });
+  expect(await next("testFinished")).toMatchObject({ stopped: true });
+  const steps = events.filter(({ type }) => type === "stepFinished");
+  expect(steps).toMatchObject([
+    { result: { status: "passed" } },
+    { result: { status: "skipped" } },
+  ]);
+  const [run] = await client.call("project.runs", { path, limit: 1 });
+  expect(run).toMatchObject({ id: runId, stopped: true });
+  const { tests } = await client.call("tests.list", { path });
+  const stopped = tests.find(({ name }) => name === "a");
+  expect(stopped).not.toHaveProperty("lastResult");
+  slow = false;
+  await start();
 });

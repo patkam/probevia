@@ -1,7 +1,8 @@
-import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { ProbeviaError } from "./diagnostics.js";
 import { isTypeScriptTest } from "./discover.js";
+import { replaceFile } from "./replace-file.js";
 import { safeFileName } from "./run-folder.js";
 import { parseTest } from "./test-loader.js";
 import { testsFolder } from "./write-test.js";
@@ -36,7 +37,7 @@ async function editYamlTest(
   parseTest(file, text);
   const updated = edit(text);
   parseTest(file, updated);
-  if (updated !== text) await writeFile(file, updated);
+  if (updated !== text) await replaceFile(file, updated);
 }
 
 export async function markReviewed(root: string, path: string): Promise<void> {

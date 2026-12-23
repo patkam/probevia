@@ -144,6 +144,7 @@ export const english: Readonly<Record<string, string>> = {
     "env.{0} has no value. Set it in .env or in the environment variables of this computer",
   'variable "{0}" เขียนไม่ถูกรูปแบบ': 'The variable "{0}" is not written correctly',
   'variable "{0}" ไม่มีค่า{1}': 'The variable "{0}" has no value.{1}',
+  "หยุด run ก่อนจบ": "The run was stopped before the end",
   "เกินเวลา {0} ms": "Took longer than {0} ms",
   ' ใส่เครื่องหมายคำพูดครอบ variable ที่อยู่ใน { } เช่น "${name}"':
     ' Put quotes around a variable inside { }, such as "${name}"',

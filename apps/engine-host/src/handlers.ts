@@ -85,6 +85,10 @@ export function createHandlers(
     "step.yaml": async ({ step }) => ({ text: stringifyStep(step) }),
     "flows.list": ({ path }) => listFlows(path),
     "run.start": (params) => runs.start(params),
+    "run.stop": async ({ runId }) => {
+      runs.stop(runId);
+      return null;
+    },
     "browser.status": async ({ browser }) => ({
       installed: options.isBrowserInstalled(browser),
     }),

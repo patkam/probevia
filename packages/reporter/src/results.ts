@@ -121,6 +121,7 @@ function toTest(result: TestResult, root: string, mask: Mask): TestReport {
     ...(result.error === undefined ? {} : { error: mask(result.error) }),
     ...toErrorAt(result.errorAt, root),
     ...(result.flaky ? { flaky: true } : {}),
+    ...(result.stopped ? { stopped: true } : {}),
     ...(result.attempts === undefined
       ? {}
       : {
@@ -148,6 +149,7 @@ export function toResults(prepared: PreparedRun, run: RunResult): Results {
     ...(config.name === undefined ? {} : { project: mask(config.name) }),
     ...(config.envName === undefined ? {} : { environment: config.envName }),
     status: run.status,
+    ...(run.stopped ? { stopped: true } : {}),
     startedAt: run.startedAt.toISOString(),
     durationMs: wholeMs(run.durationMs),
     capture: {

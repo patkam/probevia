@@ -20,7 +20,7 @@ export interface LiveStep extends PlannedStep {
 }
 
 export interface LiveTest extends Omit<RunningTest, "steps"> {
-  status: "waiting" | "running" | "passed" | "failed";
+  status: "waiting" | "running" | "passed" | "failed" | "stopped";
   attempt: number;
   planned: PlannedStep[];
   results: FinishedStep[];
@@ -31,7 +31,8 @@ export interface LiveRun {
   id: string;
   path: string;
   environment?: string;
-  status: "running" | "passed" | "failed" | "broken";
+  status: "running" | "passed" | "failed" | "stopped" | "broken";
+  picture?: { test: number; png: string };
   tests: LiveTest[];
   warnings: EventOf<"runWarning">["message"][];
   broken?: EventOf<"runBroken">["message"];
@@ -103,13 +104,19 @@ export function followRun(
     case "testFinished":
       return changeTest((test) => ({
         ...test,
-        status: event.status,
+        status: event.stopped ? "stopped" : event.status,
         finished: event,
       }));
+    case "runPreview":
+      return { ...run, picture: { test: event.test, png: event.png } };
     case "runWarning":
       return { ...run, warnings: [...run.warnings, event.message] };
     case "runFinished":
-      return { ...run, status: event.status, finished: event };
+      return {
+        ...run,
+        status: event.stopped ? "stopped" : event.status,
+        finished: event,
+      };
     case "runBroken":
       return { ...run, status: "broken", broken: event.message };
   }

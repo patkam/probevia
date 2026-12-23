@@ -103,7 +103,7 @@ async function executeTest(
   events?.emit("testStart", test);
   let outcome = await attempt();
   const attempts = [toAttemptResult(outcome, startedAt, started)];
-  while (outcome.failure && attempts.length <= retries) {
+  while (outcome.failure && !outcome.stopped && attempts.length <= retries) {
     await clearFiles();
     const failed = attempts.at(-1) as AttemptResult;
     events?.emit("testRetry", failed, attempts.length + 1, retries + 1);
@@ -135,6 +135,7 @@ async function executeTest(
     ...(failure?.at === undefined ? {} : { errorAt: failure.at }),
     ...(attempts.length > 1 ? { attempts } : {}),
     ...(attempts.length > 1 && !failure ? { flaky: true } : {}),
+    ...(outcome.stopped ? { stopped: true } : {}),
   };
   events?.emit("testEnd", result);
   return result;
@@ -172,6 +173,7 @@ export async function run(
   const tests: TestResult[] = [];
   try {
     for (const [index, test] of prepared.tests.entries()) {
+      if (options.signal?.aborted) break;
       tests.push(await executeTest(test, index + 1, context));
     }
   } finally {
@@ -179,12 +181,16 @@ export async function run(
     process.off("exit", removeRecordings);
   }
   await removeOldRuns(resultsDir, keepRuns, folder.id);
-  const passed = tests.every((test) => test.status === "passed");
+  const stopped =
+    tests.length < prepared.tests.length ||
+    tests.some((test) => test.stopped === true);
+  const passed = !stopped && tests.every(({ status }) => status === "passed");
   const result: RunResult = {
     ...folder,
     startedAt,
     durationMs: performance.now() - started,
     status: passed ? "passed" : "failed",
+    ...(stopped ? { stopped: true } : {}),
     tests,
   };
   options.events?.emit("runEnd", result);

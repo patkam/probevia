@@ -131,6 +131,7 @@ export const testReportSchema = z.strictObject({
   durationMs,
   error: z.string().optional(),
   flaky: z.literal(true).optional().describe("พังก่อนแล้วผ่านเมื่อ run ซ้ำ"),
+  stopped: z.literal(true).optional().describe("ถูกสั่งหยุดก่อนจบ"),
   attempts: z
     .array(attemptReportSchema)
     .min(2)
@@ -153,6 +154,10 @@ export const resultsSchema = z.strictObject({
   project: z.string().optional(),
   environment: z.string().optional(),
   status: finalStatus,
+  stopped: z
+    .literal(true)
+    .optional()
+    .describe("ถูกสั่งหยุดก่อนจบ test ที่ยังไม่เริ่มไม่อยู่ใน tests"),
   startedAt: z.iso.datetime(),
   durationMs,
   capture: z.strictObject({

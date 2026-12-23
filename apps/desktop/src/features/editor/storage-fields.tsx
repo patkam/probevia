@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { ChoiceField, TextField, TickField } from "./fields.js";
+import { Tick } from "../../components/ui/tick.js";
+import { ChoiceField, TextField } from "./fields.js";
 import type { StorageAction } from "./step-kinds.js";
 
 const types = ["localStorage", "sessionStorage", "cookie"] as const;
@@ -105,14 +106,14 @@ function CookieFields({
         onChange={(path) => onChange(without(action, "path", path))}
       />
       <div className="flex flex-wrap gap-3">
-        <TickField
+        <Tick
           label="httpOnly"
-          value={action.httpOnly ?? false}
+          checked={action.httpOnly ?? false}
           onChange={(value) => onChange(without(action, "httpOnly", value))}
         />
-        <TickField
+        <Tick
           label="secure"
-          value={action.secure ?? false}
+          checked={action.secure ?? false}
           onChange={(value) => onChange(without(action, "secure", value))}
         />
       </div>

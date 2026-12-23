@@ -1,8 +1,9 @@
 import type { Locator } from "@probevia/schema";
 import { useTranslation } from "react-i18next";
 import { Select } from "../../components/ui/select.js";
+import { Tick } from "../../components/ui/tick.js";
 import { StepText } from "../tests/step-text.js";
-import { TextField, TickField } from "./fields.js";
+import { TextField } from "./fields.js";
 import {
   commonRoles,
   isCommonRole,
@@ -65,9 +66,9 @@ export function LocatorFields({
         onChange={(text) => onChange(withName(locator, text))}
       />
       {way !== "testId" && way !== "css" && (
-        <TickField
+        <Tick
           label={t("exact")}
-          value={"exact" in locator && locator.exact === true}
+          checked={"exact" in locator && locator.exact === true}
           onChange={(exact) => onChange(withExact(locator, exact))}
         />
       )}

@@ -34,11 +34,16 @@ export function setYamlValue(
   return keepLineEndings(text, document.toString({ lineWidth: 0 }));
 }
 
-export function deleteYamlValue(text: string, path: YamlPath): string {
+export function deleteYamlValue(
+  text: string,
+  path: YamlPath,
+  keptParents = 0,
+): string {
   const document = parseDocument(text);
+  if (!document.hasIn(path)) return text;
   let removed = path;
   document.deleteIn(removed);
-  while (removed.length > 1) {
+  while (removed.length > keptParents + 1) {
     removed = removed.slice(0, -1);
     const parent = document.getIn(removed, true);
     if (!isMap(parent) || parent.items.length > 0) break;

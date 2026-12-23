@@ -14,7 +14,7 @@ import {
   typeInto,
 } from "./open-app.js";
 
-const label = (name: string) => screen.findByLabelText(name);
+const label = (name: string | RegExp) => screen.findByLabelText(name);
 
 async function openSettings(path: string) {
   const app = await openApp({ projects: [path] });
@@ -173,4 +173,36 @@ it("lets you choose the language before there is a project", async () => {
     ),
   );
   await screen.findByRole("heading", { name: "Settings" });
+});
+
+it("changes what a run captures", async () => {
+  const path = await shop();
+  const { user } = await openSettings(path);
+  const choose = async (group: string, name: string) =>
+    user.click(
+      within(await screen.findByRole("group", { name: group })).getByRole(
+        "button",
+        { name },
+      ),
+    );
+  await screen.findByText(/probevia-results ของโปรเจกต์ ไม่ส่งออกนอกเครื่อง/);
+  await choose("ภาพหน้าจออัตโนมัติ", "ทุก step");
+  await choose("เก็บวิดีโอ", "ทุกครั้ง");
+  await pick(user, "ความละเอียดวิดีโอ", "เท่าขนาดหน้าต่างจริง");
+  await pick(user, "Frame rate", "15 fps");
+  await user.click(await label(/^ถ่ายภาพทั้งหน้าเว็บ/));
+  await user.click(await label(/^เก็บ network log/));
+  await waitFor(async () => {
+    const { config } = await loadProject({ cwd: path });
+    expect(config.settings).toMatchObject({
+      capture: {
+        screenshots: "every-step",
+        video: "always",
+        resolution: "window",
+        frameRate: 15,
+        fullPage: true,
+      },
+      network: false,
+    });
+  });
 });

@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useProjectQuery } from "../../app/engine.js";
 import { Select } from "../../components/ui/select.js";
+import { Tick } from "../../components/ui/tick.js";
 import { StepText } from "../tests/step-text.js";
 import { CheckFields } from "./check-fields.js";
 import {
@@ -20,7 +21,6 @@ import {
   LongTextField,
   NumberField,
   TextField,
-  TickField,
 } from "./fields.js";
 import { LocatorFields } from "./locator-fields.js";
 import { StorageFields } from "./storage-fields.js";
@@ -81,9 +81,9 @@ function PressFields({ step, onChange }: FieldsProps<"press">) {
         }
         onChange={(next) => change(next, into)}
       />
-      <TickField
+      <Tick
         label={t("pressInField")}
-        value={into !== undefined}
+        checked={into !== undefined}
         onChange={(inField) => change(key, inField ? emptyField : undefined)}
       />
       {into && (
@@ -230,7 +230,8 @@ function UseFields({
   onChange,
 }: FieldsProps<"use"> & { path: string }) {
   const { t } = useTranslation("editor");
-  const { data: flows = [] } = useProjectQuery("flows.list", { path });
+  const { data: flows } = useProjectQuery("flows.list", { path });
+  if (!flows) return null;
   const chosen = flows.find(({ flow }) => flow === step.use);
   if (flows.length === 0) {
     return <p className="text-muted">{t("noFlows")}</p>;

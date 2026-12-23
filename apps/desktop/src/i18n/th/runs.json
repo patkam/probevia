@@ -38,5 +38,12 @@
   "reportGone": "เปิดรายงานไม่ได้ ไฟล์อาจถูกลบแล้ว",
   "ms": "{{value}} ms",
   "seconds": "{{value}} วินาที",
-  "minutes": "{{minutes}} นาที {{seconds}} วินาที"
+  "minutes": "{{minutes}} นาที {{seconds}} วินาที",
+  "stopped": "หยุดก่อนจบ",
+  "stop": "หยุดรัน",
+  "stopping": "กำลังหยุด",
+  "passedSteps": "{{passed}} / {{total}} step ผ่าน",
+  "doneTests": "{{done}} / {{total}} เทสต์",
+  "screenNow": "หน้าจอตอนนี้",
+  "screenOf": "หน้าจอของ {{name}}"
 }

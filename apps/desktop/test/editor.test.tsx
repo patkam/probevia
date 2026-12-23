@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseTest } from "@probevia/core";
 import type { Step } from "@probevia/schema";
@@ -567,7 +567,10 @@ describe("variables and reusable steps", () => {
   });
 
   it("says when the project has no reusable steps", async () => {
-    const { user } = await openEditor();
+    const path = await shop({ [file]: text });
+    await rm(join(path, "flows"), { recursive: true });
+    const { user } = await openApp({ projects: [path] });
+    await user.click(await button("เปิด ซื้อของ"));
     await add(user, "เรียกใช้ขั้นตอน");
     await screen.findByText(/ยังไม่มีขั้นตอนที่ใช้ซ้ำ/);
   });

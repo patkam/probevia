@@ -72,6 +72,7 @@ export class RunService {
   readonly #processEnv: EnvironmentVariables;
   readonly #send: Send;
   #busy = false;
+  #current: { runId: string; controller: AbortController } | undefined;
 
   constructor(driver: Driver, processEnv: EnvironmentVariables, send: Send) {
     this.#driver = driver;
@@ -99,17 +100,23 @@ export class RunService {
     }
   }
 
+  stop(runId: string): void {
+    if (this.#current?.runId === runId) this.#current.controller.abort();
+  }
+
   async #launch(
     prepared: PreparedRun,
     { path, language }: ParamsOf<"run.start">,
   ): Promise<string> {
     const { secrets, config } = prepared.project;
     const events: RunEvents = new EventEmitter();
+    const controller = new AbortController();
     const started = Promise.withResolvers<RunFolder>();
     let runId = "";
     let test = -1;
     events.once("runStart", (folder) => {
       runId = folder.id;
+      this.#current = { runId, controller };
       this.#send({
         type: "runStarted",
         runId,
@@ -140,7 +147,11 @@ export class RunService {
       const result = toFinishedStep(step, secrets);
       this.#send({ type: "stepFinished", runId, test, result });
     });
-    events.on("testEnd", ({ status, durationMs, flaky, error }) => {
+    events.on("preview", (picture) => {
+      const png = Buffer.from(picture).toString("base64");
+      this.#send({ type: "runPreview", runId, test, png });
+    });
+    events.on("testEnd", ({ status, durationMs, flaky, stopped, error }) => {
       this.#send({
         type: "testFinished",
         runId,
@@ -148,6 +159,7 @@ export class RunService {
         status,
         durationMs,
         flaky: flaky ?? false,
+        stopped: stopped ?? false,
         ...(error === undefined
           ? {}
           : { error: toEngineMessage(secrets.mask(error)) }),
@@ -157,22 +169,24 @@ export class RunService {
       const text = secrets.mask(message);
       this.#send({ type: "runWarning", runId, message: toEngineMessage(text) });
     });
-    const work = run(prepared, this.#driver, { events }).then(
-      async (result) => {
-        const { html } = await writeReports(prepared, result, {
-          cwd: config.root,
-          language,
-        });
-        this.#busy = false;
-        this.#send({
-          type: "runFinished",
-          runId,
-          status: result.status,
-          durationMs: result.durationMs,
-          reportFile: html,
-        });
-      },
-    );
+    const work = run(prepared, this.#driver, {
+      events,
+      signal: controller.signal,
+    }).then(async (result) => {
+      const { html } = await writeReports(prepared, result, {
+        cwd: config.root,
+        language,
+      });
+      this.#busy = false;
+      this.#send({
+        type: "runFinished",
+        runId,
+        status: result.status,
+        stopped: result.stopped ?? false,
+        durationMs: result.durationMs,
+        reportFile: html,
+      });
+    });
     work.catch((error: Error) => {
       this.#busy = false;
       const message = toEngineMessage(secrets.mask(error.message));
