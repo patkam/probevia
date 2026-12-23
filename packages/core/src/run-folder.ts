@@ -1,6 +1,6 @@
-import { randomBytes } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { mkdir, readdir, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 export const runFolderName = /^\d{8}-\d{6}-[0-9a-f]{6}$/;
 const longestFileName = 80;
@@ -27,8 +27,8 @@ export async function createRunFolder(
   resultsDir: string,
   startedAt: Date,
 ): Promise<RunFolder> {
-  const id = `${timestamp(startedAt)}-${randomBytes(3).toString("hex")}`;
-  const dir = join(resultsDir, id);
+  const id = randomUUID();
+  const dir = join(resultsDir, `${timestamp(startedAt)}-${id.slice(0, 6)}`);
   await mkdir(dir, { recursive: true });
   return { id, dir };
 }
@@ -36,13 +36,13 @@ export async function createRunFolder(
 export async function removeOldRuns(
   resultsDir: string,
   keepRuns: number,
-  currentId: string,
+  currentDir: string,
 ): Promise<void> {
   const entries = await readdir(resultsDir, { withFileTypes: true });
   const older = entries
     .filter((entry) => entry.isDirectory() && runFolderName.test(entry.name))
     .map(({ name }) => name)
-    .filter((name) => name !== currentId)
+    .filter((name) => name !== basename(currentDir))
     .sort()
     .reverse()
     .slice(keepRuns - 1);

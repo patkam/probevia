@@ -24,9 +24,9 @@ await build({
     js: 'import { createRequire as createNodeRequire } from "node:module"; const require = createNodeRequire(import.meta.url);',
   },
 });
-await cp(join(packages, "core/templates"), join(out, "templates"), {
-  recursive: true,
-});
+for (const name of ["templates", "migrations"]) {
+  await cp(join(packages, "core", name), join(out, name), { recursive: true });
+}
 await cp(
   join(packages, "reporter/dist/report.html"),
   join(bundle, "report.html"),

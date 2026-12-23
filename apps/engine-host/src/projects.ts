@@ -8,10 +8,9 @@ import {
   defaultSettings,
   type EnvironmentVariables,
   lastResults,
-  listRunIds,
+  listRuns as listStoredRuns,
   ProbeviaError,
   readConfig,
-  readResults,
   readSecretStatus,
   safeFileName,
   surveyTests,
@@ -59,30 +58,11 @@ export async function listRuns(
   limit: number,
 ): Promise<RunSummary[]> {
   const resultsDir = resultsDirOf(path, await readConfig(configOf(path)));
-  const ids = await listRunIds(resultsDir);
-  const runs = await Promise.all(
-    ids.slice(0, limit).map(async (id): Promise<RunSummary[]> => {
-      const results = await readResults(resultsDir, id).catch(() => undefined);
-      if (!results) return [];
-      const { tests, environment, startedAt, durationMs, status } = results;
-      const passed = tests.filter((test) => test.status === "passed").length;
-      return [
-        {
-          id,
-          startedAt,
-          durationMs,
-          status,
-          stopped: results.stopped ?? false,
-          ...(environment === undefined ? {} : { environment }),
-          passed,
-          failed: tests.length - passed,
-          tests: [...new Set(tests.map(({ name }) => name))],
-          reportFile: join(resultsDir, id, "report.html"),
-        },
-      ];
-    }),
-  );
-  return runs.flat();
+  const { runs } = await listStoredRuns(resultsDir, {}, { limit });
+  return runs.map(({ dir, ...run }) => ({
+    ...run,
+    reportFile: join(dir, "report.html"),
+  }));
 }
 
 export async function listTests(
@@ -91,7 +71,7 @@ export async function listTests(
 ): Promise<TestList> {
   const config = await readConfig(configOf(path));
   const { tests, problems } = await surveyTests(path);
-  const last = await lastResults(resultsDirOf(path, config), tests);
+  const last = await lastResults(resultsDirOf(path, config));
   const browser = config.settings?.browser ?? defaultBrowser;
   return {
     tests: tests.map((test) => {

@@ -7,8 +7,8 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { Driver } from "@probevia/core";
+import { dirname, join } from "node:path";
+import { type Driver, listRuns } from "@probevia/core";
 import { resultsSchema } from "@probevia/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { supportsColor } from "../src/color.js";
@@ -112,7 +112,9 @@ describe("exit code of run", () => {
     expect(printed()).toContain("  พัง กำลัง run ซ้ำ รอบที่ 2 จากไม่เกิน 3\n");
     expect(printed()).toMatch(/✓ a flaky ผ่านในรอบที่ 2 \(\d+ ms\)/);
     expect(printed()).toContain("ผ่าน 1 (flaky 1) พัง 0 จาก 1 test");
-    const [folder] = await readdir(join(cwd, "probevia-results"));
+    const folder = (await readdir(join(cwd, "probevia-results"))).find(
+      (name) => name !== "history.db",
+    );
     const results = JSON.parse(
       await readFile(
         join(cwd, "probevia-results", folder ?? "", "results.json"),
@@ -383,6 +385,20 @@ it("installs Chromium only when this computer has no browser", async () => {
   expect(chosen).toEqual([]);
   expect(await cli(["install-browsers", "auto"], context(false))).toBe(0);
   expect(chosen).toEqual([["chromium"]]);
+});
+
+it("builds the run history again from the results", async () => {
+  await addTest("a", `name: a\n${open}`);
+  await cli(["run"], { driver: driver() });
+  const history = join(cwd, "probevia-results/history.db");
+  const [run] = (await listRuns(dirname(history), {}, { limit: 1 })).runs;
+  expect(run).toMatchObject({ source: "cli", passed: 1 });
+  await rm(history);
+  expect(await cli(["history", "rebuild"])).toBe(0);
+  expect(printed()).toContain("สร้างประวัติใหม่จาก 1 run ใน probevia-results");
+  expect((await listRuns(dirname(history), {}, { limit: 1 })).runs).toEqual([
+    run,
+  ]);
 });
 
 it("prints help and version", async () => {

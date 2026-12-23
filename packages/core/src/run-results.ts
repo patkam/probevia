@@ -2,7 +2,9 @@ import type { EventEmitter } from "node:events";
 import type {
   Browser,
   CommandOutput,
+  GitState,
   NetworkReport,
+  RunSource,
   SessionReport,
   Step,
   StepProblem,
@@ -83,6 +85,8 @@ export interface TestResult extends TestRecording {
 
 export interface RunResult {
   id: string;
+  source?: RunSource;
+  git?: GitState;
   dir: string;
   startedAt: Date;
   durationMs: number;
@@ -104,6 +108,7 @@ export type RunEvents = EventEmitter<{
 }>;
 
 export interface RunOptions {
+  source?: RunSource;
   refuseNavigation?: RefuseNavigation;
   refuseStep?(step: Step): string | undefined;
   headed?: boolean;

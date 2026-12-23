@@ -1,9 +1,9 @@
 import { copyFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  openRun as openStoredRun,
   ProbeviaError,
   readConfig,
-  readResults,
   testHistory,
 } from "@probevia/core";
 import type { MethodResults, ParamsOf, RunResults } from "@probevia/protocol";
@@ -18,8 +18,7 @@ export async function openRun(
   files: FileShare,
 ): Promise<RunResults> {
   const resultsDir = await resultsDirIn(path);
-  const results = await readResults(resultsDir, runId);
-  const folder = join(resultsDir, runId);
+  const { results, dir: folder } = await openStoredRun(resultsDir, runId);
   return {
     results,
     folder,
@@ -35,11 +34,11 @@ export async function saveHar({
   to,
 }: ParamsOf<"run.saveHar">): Promise<null> {
   const resultsDir = await resultsDirIn(path);
-  const { tests } = await readResults(resultsDir, runId);
-  if (!tests.some(({ network }) => network?.har === har)) {
+  const { results, dir } = await openStoredRun(resultsDir, runId);
+  if (!results.tests.some(({ network }) => network?.har === har)) {
     throw new ProbeviaError({ message: `ไม่พบไฟล์ ${har}` });
   }
-  const from = join(resultsDir, runId, har);
+  const from = join(dir, har);
   if (from !== to) await copyFile(from, to);
   return null;
 }

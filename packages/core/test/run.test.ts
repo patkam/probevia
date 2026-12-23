@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { readdir, readFile, rm } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Step } from "@probevia/schema";
 import { describe, expect, it, vi } from "vitest";
@@ -296,10 +296,12 @@ describe("run folder", () => {
     }
     const { driver } = fakeDriver();
     const { id, dir } = await run(prepared, driver);
-    expect(id).toMatch(/^\d{8}-\d{6}-[0-9a-f]{6}$/);
-    expect(dir).toBe(join(cwd, "probevia-results", id));
+    const folder = basename(dir);
+    expect(id).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    expect(folder).toMatch(new RegExp(`^\\d{8}-\\d{6}-${id.slice(0, 6)}$`));
+    expect(dirname(dir)).toBe(join(cwd, "probevia-results"));
     expect((await readdir(resultsDir)).sort()).toEqual(
-      [old[1], id, "my-notes"].sort(),
+      [old[1], folder, "my-notes"].sort(),
     );
     await run(withKeep(prepared, 1), driver);
     const left = await readdir(resultsDir);

@@ -106,6 +106,7 @@ export class RunTracker {
     });
     const work = run(prepared, this.#driver, {
       events,
+      source: "mcp",
       refuseNavigation: (url) => this.#workspace.refuse(project, url),
       refuseStep: (step) => ("shell" in step ? refusedShell : undefined),
     }).then((result) =>

@@ -1,4 +1,4 @@
-import { isAbsolute } from "node:path";
+import { basename, isAbsolute } from "node:path";
 import {
   type AttemptResult,
   describeStep,
@@ -195,8 +195,20 @@ export function toResults(prepared: PreparedRun, run: RunResult): Results {
   const { config, secrets } = prepared.project;
   const mask: Mask = (text) => secrets.mask(text);
   return {
-    version: 1,
+    version: 2,
     id: run.id,
+    folder: basename(run.dir),
+    ...(run.source === undefined ? {} : { source: run.source }),
+    ...(run.git === undefined
+      ? {}
+      : {
+          git: {
+            commit: run.git.commit,
+            ...(run.git.branch === undefined
+              ? {}
+              : { branch: mask(run.git.branch) }),
+          },
+        }),
     ...(config.name === undefined ? {} : { project: mask(config.name) }),
     ...(config.envName === undefined ? {} : { environment: config.envName }),
     status: run.status,

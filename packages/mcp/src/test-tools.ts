@@ -8,9 +8,9 @@ import {
   type LoadedTest,
   lastResults,
   loadTests,
+  openRun,
   ProbeviaError,
   prepareRun,
-  readResults,
 } from "@probevia/core";
 import {
   nonEmptyString,
@@ -131,10 +131,7 @@ export class TestTools {
           text.toLowerCase().includes(wanted),
         ),
       );
-    const last = await lastResults(
-      settings.resultsDir,
-      shown.map(({ file, test }) => ({ file, name: test.name })),
-    );
+    const last = await lastResults(settings.resultsDir);
     return toJson({
       tests: shown.map(({ file, test }) => ({
         name: test.name,
@@ -190,8 +187,7 @@ export class TestTools {
 
   async #results(runId: string): Promise<string> {
     const { resultsDir } = this.#workspace;
-    const results = await readResults(resultsDir, runId);
-    const folder = join(resultsDir, runId);
+    const { results, dir: folder } = await openRun(resultsDir, runId);
     const fileOf = async (path: string) => {
       const file = join(folder, path);
       const size = (await stat(file).catch(() => undefined))?.size;

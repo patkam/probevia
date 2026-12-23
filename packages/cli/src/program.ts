@@ -1,9 +1,12 @@
 import { resolve } from "node:path";
 import {
+  displayPath,
   formatDiagnostic,
+  loadProject,
   ProbeviaError,
   parseDuration,
   projectTemplates,
+  rebuildHistory,
 } from "@probevia/core";
 import {
   browserSchema,
@@ -127,6 +130,25 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
           flags.withDeps ? ["--with-deps"] : [],
         )) ?? exitCodes.notRun,
       );
+    });
+  program
+    .command("history")
+    .description("ประวัติการ run ของ project")
+    .command("rebuild")
+    .description("สร้าง history.db ใหม่จาก results.json ของทุก run")
+    .option("--config <file>", "ที่อยู่ของ probevia.config.yaml")
+    .action(async ({ config }: { config?: string }) => {
+      const project = await loadProject({
+        cwd: context.cwd,
+        processEnv: context.processEnv,
+        configPath: config,
+      });
+      const { resultsDir } = project.config.settings;
+      const count = await rebuildHistory(resultsDir);
+      context.out(
+        `สร้างประวัติใหม่จาก ${count} run ใน ${displayPath(resultsDir, context.cwd)}`,
+      );
+      finish(exitCodes.passed);
     });
   program
     .command("mcp")

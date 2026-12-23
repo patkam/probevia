@@ -2,6 +2,7 @@ import type { EngineMessage } from "@probevia/messages";
 import type {
   Browser,
   Results,
+  RunSource,
   Scalar,
   Settings,
   Step,
@@ -23,6 +24,8 @@ export interface RunSummary {
   status: RunStatus;
   stopped: boolean;
   environment?: string;
+  browsers: Browser[];
+  source?: RunSource;
   passed: number;
   failed: number;
   tests: string[];
