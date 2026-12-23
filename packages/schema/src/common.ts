@@ -25,6 +25,18 @@ export const scalarSchema = z.union([z.string(), z.number(), z.boolean()]);
 
 export type Scalar = z.infer<typeof scalarSchema>;
 
-export const browserSchema = z.enum(["chromium", "firefox", "webkit"]);
+export const downloadableBrowserSchema = z.enum([
+  "chromium",
+  "firefox",
+  "webkit",
+]);
+
+export type DownloadableBrowser = z.infer<typeof downloadableBrowserSchema>;
+
+export const browserSchema = z.enum([
+  "chrome",
+  "msedge",
+  ...downloadableBrowserSchema.options,
+]);
 
 export type Browser = z.infer<typeof browserSchema>;

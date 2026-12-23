@@ -28,6 +28,7 @@ export * from "./flows.js";
 export * from "./kept-session.js";
 export * from "./live-session.js";
 export * from "./prepare.js";
+export { ownProcessGroup, stopTree } from "./process-tree.js";
 export * from "./recording-session.js";
 export { readText } from "./replace-file.js";
 export * from "./run.js";

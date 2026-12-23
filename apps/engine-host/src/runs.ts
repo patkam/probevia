@@ -88,6 +88,7 @@ export class RunService {
       const prepared = await prepareRun({
         cwd: params.path,
         processEnv: this.#processEnv,
+        defaultBrowser: this.#driver.defaultBrowser?.(),
         ...(params.files ? { paths: params.files } : {}),
         ...(params.environment ? { envName: params.environment } : {}),
       });

@@ -2,7 +2,7 @@
 
 **English** · [ไทย](README.th.md)
 
-Probevia tests websites in Chromium, Firefox and WebKit. A test is a short YAML file, and every run leaves a report with pictures, video, network traffic and storage. Everything stays on your computer: no account, no telemetry.
+Probevia tests websites in Chrome, Edge, Chromium, Firefox and WebKit. A test is a short YAML file, and every run leaves a report with pictures, video, network traffic and storage. Everything stays on your computer: no account, no telemetry.
 
 There are three ways in, all on the same engine and the same test files:
 
@@ -30,7 +30,7 @@ macOS:
 curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
 ```
 
-The script needs no administrator rights. It downloads Node.js if you have none, builds Probevia from this repository, adds `probevia` to your PATH and installs Chromium. Run it again to update. [More about installing and uninstalling](docs/install.md) (Thai)
+The script needs no administrator rights. It downloads Node.js if you have none, builds Probevia from this repository, adds `probevia` to your PATH. Tests run in the Chrome or Edge you already have; if you have neither, the script installs Chromium. Run it again to update. [More about installing and uninstalling](docs/install.md) (Thai)
 
 Probevia is not on npm yet. Once it is, `npm i -g probevia` will do the same for people who already have Node.js.
 
@@ -95,12 +95,12 @@ These guides are in Thai, with examples that read the same in any language:
 
 Probevia is meant to run on your own computer first.
 
-| To                     | Use                                                                |
-| ---------------------- | ------------------------------------------------------------------ |
-| Choose tests           | `probevia run tests/cart`, `--tag smoke` or `--grep "search"`      |
-| Choose an environment  | `probevia run --env staging`                                       |
-| Use every browser      | `probevia install-browsers all`, then `probevia run --browser all` |
-| Run failed tests again | `probevia run --retries 2`                                         |
+| To                               | Use                                                                |
+| -------------------------------- | ------------------------------------------------------------------ |
+| Choose tests                     | `probevia run tests/cart`, `--tag smoke` or `--grep "search"`      |
+| Choose an environment            | `probevia run --env staging`                                       |
+| Use Chromium, Firefox and WebKit | `probevia install-browsers all`, then `probevia run --browser all` |
+| Run failed tests again           | `probevia run --retries 2`                                         |
 
 | Exit code | Meaning                                                                 |
 | --------- | ----------------------------------------------------------------------- |
@@ -119,7 +119,7 @@ You need Node.js LTS, and pnpm in the version that `packageManager` in `package.
 ```sh
 pnpm install
 pnpm build
-pnpm probevia install-browsers chromium
+pnpm probevia install-browsers auto
 pnpm lint
 pnpm typecheck
 pnpm test

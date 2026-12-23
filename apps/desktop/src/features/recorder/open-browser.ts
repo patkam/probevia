@@ -21,7 +21,6 @@ export function useOpenBrowser(path: string) {
   const withBrowser = useWithBrowser();
   const { start } = useRecording();
   const { data: project } = useProjectQuery("project.summary", { path });
-  const { data: settings } = useProjectQuery("project.settings", { path });
   const environment = chosenEnvironment(saved, project);
   const labels = Object.fromEntries(
     elementKinds.map((kind) => [kind, t(`kind.${kind}`)]),
@@ -29,7 +28,7 @@ export function useOpenBrowser(path: string) {
 
   return (name: string, params: OpenParams, purpose: RecordingPurpose) =>
     attempt(() =>
-      withBrowser(settings?.browser ?? "chromium", async () => {
+      withBrowser(path, async () => {
         const isPointing = purpose.for === "point";
         await start(
           name,

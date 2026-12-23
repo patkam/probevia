@@ -112,7 +112,7 @@ async function executeTest(
     outcome = await attempt();
     attempts.push(toAttemptResult(outcome, retriedAt, retried));
   }
-  const { failure, session } = outcome;
+  const { failure, session, browserVersion } = outcome;
   const durationMs = performance.now() - started;
   const { steps, ...recording } = await saveRecording(outcome, {
     project: run.project,
@@ -125,6 +125,7 @@ async function executeTest(
     name: test.name,
     tags: test.tags,
     browser: test.browser,
+    ...(browserVersion === undefined ? {} : { browserVersion }),
     startedAt,
     status: statusOf(outcome),
     durationMs,

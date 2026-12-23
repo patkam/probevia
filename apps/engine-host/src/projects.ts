@@ -26,7 +26,7 @@ import {
   type RunSummary,
   type TestList,
 } from "@probevia/protocol";
-import type { ProjectConfig } from "@probevia/schema";
+import type { Browser, ProjectConfig } from "@probevia/schema";
 import { toProblem } from "./failures.js";
 
 async function exists(path: string): Promise<boolean> {
@@ -85,11 +85,14 @@ export async function listRuns(
   return runs.flat();
 }
 
-export async function listTests(path: string): Promise<TestList> {
+export async function listTests(
+  path: string,
+  defaultBrowser: Browser,
+): Promise<TestList> {
   const config = await readConfig(configOf(path));
   const { tests, problems } = await surveyTests(path);
   const last = await lastResults(resultsDirOf(path, config), tests);
-  const browser = config.settings?.browser ?? defaultSettings.browser;
+  const browser = config.settings?.browser ?? defaultBrowser;
   return {
     tests: tests.map((test) => {
       const result = last(test.file, test.name);
@@ -110,7 +113,10 @@ export async function listTests(path: string): Promise<TestList> {
   };
 }
 
-export async function summarize(path: string): Promise<ProjectSummary> {
+export async function summarize(
+  path: string,
+  defaultBrowser: Browser,
+): Promise<ProjectSummary> {
   const nothing = { path, problems: [], environments: [], testCount: 0 };
   if (!(await exists(path))) return { ...nothing, state: "missing" };
   if (!(await exists(configOf(path)))) return { ...nothing, state: "noConfig" };
@@ -134,7 +140,8 @@ export async function summarize(path: string): Promise<ProjectSummary> {
     state: "ready",
     problems: [],
     name: config.name,
-    browser: config.settings?.browser ?? defaultSettings.browser,
+    browser: config.settings?.browser ?? defaultBrowser,
+    usesDefaultBrowser: config.settings?.browser === undefined,
     ...(url === undefined ? {} : { url }),
     environments,
     ...(defaultEnvironment === undefined ? {} : { defaultEnvironment }),
@@ -151,11 +158,13 @@ const urlsOf = (targets: ProjectConfig["targets"] = {}) =>
 export async function readSettings(
   path: string,
   processEnv: EnvironmentVariables,
+  defaultBrowser: Browser,
 ): Promise<ProjectSettings> {
   const config = await readConfig(configOf(path));
   const { environments = {}, defaultEnv } = config;
   const names = Object.keys(environments);
-  const { browser, timeout, retries, network, resultsDir } = {
+  const browser = config.settings?.browser;
+  const { timeout, retries, network, resultsDir } = {
     ...defaultSettings,
     ...config.settings,
   };
@@ -171,7 +180,8 @@ export async function readSettings(
       variables: environment.variables ?? {},
     })),
     ...(defaultEnv === undefined ? {} : { defaultEnvironment: defaultEnv }),
-    browser,
+    ...(browser === undefined ? {} : { browser }),
+    defaultBrowser,
     timeout,
     retries,
     capture: { ...defaultSettings.capture, ...config.settings?.capture },
@@ -230,6 +240,7 @@ export async function changeUrl(path: string, url: string): Promise<void> {
 
 export async function create(
   params: ParamsOf<"project.create">,
+  defaultBrowser: Browser,
 ): Promise<ProjectSummary> {
   const { location, name, ...rest } = params;
   const dir = join(location, safeFileName(name.trim()));
@@ -238,5 +249,5 @@ export async function create(
   }
   await mkdir(dir, { recursive: true });
   await createProject({ dir, name, ...rest });
-  return summarize(dir);
+  return summarize(dir, defaultBrowser);
 }

@@ -110,10 +110,11 @@ describe("settings", () => {
         { name: "staging" },
       ],
       defaultEnvironment: "dev",
-      browser: "chromium",
+      defaultBrowser: "chromium",
       timeout: "10s",
       retries: 0,
     });
+    expect(settings.browser).toBeUndefined();
     const password = settings.secrets.find(({ name }) =>
       name.includes("PASSWORD"),
     );

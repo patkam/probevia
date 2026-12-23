@@ -151,6 +151,7 @@ export const testReportSchema = z.strictObject({
   name: z.string(),
   tags: z.array(z.string()),
   browser: browserSchema,
+  browserVersion: z.string().optional(),
   status: finalStatus,
   startedAt: z.iso.datetime(),
   durationMs,

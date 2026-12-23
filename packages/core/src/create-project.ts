@@ -34,7 +34,6 @@ const valuesOf = (options: CreateProjectOptions): Record<string, string> => ({
   projectName: options.name,
   baseUrl: options.url,
   targetName: options.targetName ?? "web",
-  browser: options.browser ?? "chromium",
 });
 
 export function checkUrl(url: string): string | undefined {
@@ -82,6 +81,9 @@ function buildConfig(text: string, options: CreateProjectOptions): string {
         ),
       ),
     );
+  }
+  if (options.browser) {
+    document.setIn(["settings", "browser"], options.browser);
   }
   const config = document.toString();
   parseConfig(configFileName, config);

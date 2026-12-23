@@ -53,7 +53,10 @@ async function callTool(
 
 export function createServer(options: McpOptions): ProbeviaServer {
   const { version, driver, waitMs } = options;
-  const workspace = new Workspace(options);
+  const workspace = new Workspace({
+    ...options,
+    defaultBrowser: driver.defaultBrowser?.(),
+  });
   const web = new WebTools(workspace, driver);
   const tests = new TestTools(workspace, driver, waitMs);
   const tools = [...web.tools(), ...tests.tools(), ...projectTools(workspace)];

@@ -1,2 +1,8 @@
+export { defaultBrowser, isBrowserInstalled } from "./browsers.js";
 export { webDriver } from "./driver.js";
-export { installBrowsers, isBrowserInstalled } from "./install.js";
+export {
+  type DownloadOptions,
+  type DownloadProgress,
+  downloadBrowser,
+  installBrowsers,
+} from "./install.js";

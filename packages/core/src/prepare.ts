@@ -47,6 +47,7 @@ export interface PrepareOptions {
   grep?: string;
   browsers?: readonly Browser[];
   overrides?: Settings;
+  defaultBrowser?: Browser;
   processEnv?: EnvironmentVariables;
   secrets?: SecretRegistry;
 }

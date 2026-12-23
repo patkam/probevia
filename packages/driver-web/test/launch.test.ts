@@ -1,15 +1,55 @@
+import { existsSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defaultSettings, type SessionOptions } from "@probevia/core";
+import type { Browser } from "@probevia/schema";
 import { chromium, firefox } from "playwright-core";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, expect, it, vi } from "vitest";
+import { registry } from "../src/browsers.js";
 import {
   installBrowsers,
   isBrowserInstalled,
   webDriver,
 } from "../src/index.js";
 
-afterEach(() => vi.restoreAllMocks());
+const downloaded = await mkdtemp(join(tmpdir(), "probevia-installed-"));
+await writeFile(join(downloaded, "INSTALLATION_COMPLETE"), "");
+afterAll(() => rm(downloaded, { recursive: true, force: true }));
 
-const options = (browser: "chromium" | "firefox"): SessionOptions => ({
+const cleanups: (() => unknown)[] = [];
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  for (const undo of cleanups.splice(0).reverse()) await undo();
+});
+
+function pretendInstalled(...browsers: Browser[]) {
+  const places = {
+    chrome: ["chrome"],
+    msedge: ["msedge"],
+    chromium: ["chromium", "chromium-headless-shell"],
+    firefox: ["firefox"],
+  };
+  for (const [browser, names] of Object.entries(places)) {
+    const installed = browsers.includes(browser as Browser);
+    for (const name of names) {
+      const place = registry.findExecutable(name);
+      vi.spyOn(place, "executablePath").mockReturnValue(
+        installed ? process.execPath : undefined,
+      );
+      if (place.directory !== undefined) {
+        const { directory } = place;
+        place.directory = downloaded;
+        cleanups.push(() => {
+          place.directory = directory;
+        });
+      }
+    }
+  }
+}
+
+const options = (browser: Browser): SessionOptions => ({
   testFile: "a.probe.yaml",
   browser,
   headed: true,
@@ -23,11 +63,15 @@ const options = (browser: "chromium" | "firefox"): SessionOptions => ({
 });
 
 it("says how to install a missing browser", async () => {
-  vi.spyOn(firefox, "launch").mockRejectedValue(
-    new Error("browserType.launch: Executable doesn't exist at /x"),
-  );
+  const missing = new Error("Executable doesn't exist at /x");
+  vi.spyOn(firefox, "launch").mockRejectedValue(missing);
+  vi.spyOn(chromium, "launch").mockRejectedValue(missing);
+  pretendInstalled();
   await expect(webDriver.open(options("firefox"))).rejects.toThrow(
     "probevia install-browsers firefox",
+  );
+  await expect(webDriver.open(options("chrome"))).rejects.toThrow(
+    /ไม่พบ Google Chrome .*probevia install-browsers chromium/,
   );
 });
 
@@ -35,8 +79,9 @@ it("passes on other launch problems, and the headed choice", async () => {
   const launch = vi
     .spyOn(chromium, "launch")
     .mockRejectedValue("browserType.launch: no display\nlog");
+  pretendInstalled("chromium");
   await expect(webDriver.open(options("chromium"))).rejects.toThrow(
-    "เปิด chromium ไม่ได้: no display",
+    "เปิด Chromium ไม่ได้: no display",
   );
   expect(launch).toHaveBeenCalledWith({ headless: false });
 });
@@ -58,9 +103,39 @@ it("runs the Playwright installer", async () => {
   expect(await installBrowsers(["chromium"], ["--dry-run"])).toBe(0);
 }, 30_000);
 
-it("tells if a browser is on this computer", () => {
-  vi.spyOn(firefox, "executablePath").mockReturnValue("/no/such/browser");
-  vi.spyOn(chromium, "executablePath").mockReturnValue(process.execPath);
+it("chooses Chrome, then Edge, then the downloaded Chromium", () => {
+  pretendInstalled("chrome", "msedge");
+  expect(webDriver.defaultBrowser?.()).toBe("chrome");
+  vi.restoreAllMocks();
+  pretendInstalled("msedge", "chromium");
+  expect(webDriver.defaultBrowser?.()).toBe("msedge");
+  vi.restoreAllMocks();
+  pretendInstalled("chromium");
+  expect(webDriver.defaultBrowser?.()).toBe("chromium");
+  vi.restoreAllMocks();
+  pretendInstalled();
+  expect(webDriver.defaultBrowser?.()).toBe("chrome");
+  expect(isBrowserInstalled("chrome")).toBe(false);
   expect(isBrowserInstalled("firefox")).toBe(false);
-  expect(isBrowserInstalled("chromium")).toBe(true);
+});
+
+it("opens the Chrome of this computer through its channel", async () => {
+  const launch = vi.spyOn(chromium, "launch").mockRejectedValue("no display");
+  pretendInstalled("chrome");
+  await expect(webDriver.open(options("chrome"))).rejects.toThrow(
+    "เปิด Google Chrome ไม่ได้: no display",
+  );
+  expect(launch).toHaveBeenCalledWith({ headless: false, channel: "chrome" });
+});
+
+it("records video with the bundled ffmpeg when Playwright has none", async () => {
+  const { provideFfmpeg } = await import("../src/browsers.js");
+  const ffmpeg = registry.findExecutable("ffmpeg");
+  const { executablePathOrDie } = ffmpeg;
+  cleanups.push(() => {
+    ffmpeg.executablePathOrDie = executablePathOrDie;
+  });
+  vi.spyOn(ffmpeg, "executablePath").mockReturnValue("/no/such/ffmpeg");
+  await provideFfmpeg();
+  expect(existsSync(ffmpeg.executablePathOrDie("javascript"))).toBe(true);
 });

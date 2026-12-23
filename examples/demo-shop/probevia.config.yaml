@@ -9,5 +9,4 @@ environments:
     variables:
       keyword: หูฟัง
 settings:
-  browser: chromium
   timeout: 5s

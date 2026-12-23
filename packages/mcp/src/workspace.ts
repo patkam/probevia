@@ -8,12 +8,14 @@ import {
   refusalFor,
   SecretRegistry,
 } from "@probevia/core";
+import type { Browser } from "@probevia/schema";
 
 export interface WorkspaceOptions {
   project: string;
   projectsDir?: string;
   envName?: string;
   processEnv?: EnvironmentVariables;
+  defaultBrowser?: Browser;
 }
 
 const defaultResultsDir = "probevia-results";
@@ -25,6 +27,7 @@ export class Workspace {
   readonly dir: string;
   readonly projectsDir: string;
   readonly processEnv: EnvironmentVariables;
+  readonly defaultBrowser: Browser | undefined;
   readonly #envName: string | undefined;
   readonly #created = new Set<string>();
   #resultsDir: string;
@@ -33,6 +36,7 @@ export class Workspace {
     this.dir = options.project;
     this.projectsDir = options.projectsDir ?? options.project;
     this.processEnv = options.processEnv ?? {};
+    this.defaultBrowser = options.defaultBrowser;
     this.#envName = options.envName;
     this.#resultsDir = join(this.dir, defaultResultsDir);
   }
@@ -48,6 +52,7 @@ export class Workspace {
     const project = await loadProject({
       cwd: this.dir,
       processEnv: this.processEnv,
+      defaultBrowser: this.defaultBrowser,
       secrets: this.secrets,
       ...(envName === undefined ? {} : { envName }),
     });

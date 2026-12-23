@@ -101,7 +101,7 @@ export async function engine(
         driver: fakeDriver(),
         processEnv: {},
         isBrowserInstalled: () => false,
-        installBrowsers: async () => 0,
+        downloadBrowser: async () => true,
         ...options,
       },
       send,

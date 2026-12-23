@@ -4,7 +4,7 @@ import type {
   ProjectSettings,
   SecretState,
 } from "@probevia/protocol";
-import { browserSchema, type Scalar } from "@probevia/schema";
+import type { Scalar } from "@probevia/schema";
 import { Plus, X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,6 +24,8 @@ import { Segmented } from "../../components/ui/segmented.js";
 import { Select } from "../../components/ui/select.js";
 import { Tick } from "../../components/ui/tick.js";
 import { useChecks } from "../projects/checks.js";
+import { BrowserSelect } from "./browser-select.js";
+import { BrowsersCard } from "./browsers-card.js";
 import { LanguageCard } from "./language-card.js";
 
 type Save = (...changes: ConfigChange[]) => Promise<boolean>;
@@ -137,24 +139,23 @@ function NewEntry({
 }
 
 function RunningSection({ settings, save }: SectionProps) {
-  const { t } = useTranslation(["settings", "common"]);
+  const { t } = useTranslation("settings");
   const checks = useChecks();
   const id = useId();
   return (
     <Card className="flex flex-col gap-3 p-3.5">
       <h2 className="font-semibold">{t("running")}</h2>
-      <Line label={t("browser")}>
-        <Select
+      <Line label={t("browser")} help={t("browserHelp")}>
+        <BrowserSelect
           label={t("browser")}
           value={settings.browser}
-          options={browserSchema.options.map((value) => ({
-            value,
-            label: t(`common:browser.${value}`),
-          }))}
+          defaultBrowser={settings.defaultBrowser}
           onChange={(value) =>
-            void save({ path: ["settings", "browser"], value })
+            void save({
+              path: ["settings", "browser"],
+              ...(value === undefined ? {} : { value }),
+            })
           }
-          className="w-[200px]"
         />
       </Line>
       <Line
@@ -579,6 +580,7 @@ function ProjectSections({ path }: { path: string }) {
           <WebsitesSection settings={data} save={save} />
           <CaptureSection settings={data} save={save} />
           <RunningSection settings={data} save={save} />
+          <BrowsersCard />
           <SecretsSection secrets={data.secrets} />
         </div>
         <div className="flex min-w-0 flex-[1_1_440px] flex-col">
@@ -594,7 +596,14 @@ export function SettingsPage({ path }: { path?: string }) {
   return (
     <>
       <PageHeader title={t("title")} above={path} />
-      {path === undefined ? <LanguageCard /> : <ProjectSections path={path} />}
+      {path === undefined ? (
+        <>
+          <LanguageCard />
+          <BrowsersCard />
+        </>
+      ) : (
+        <ProjectSections path={path} />
+      )}
     </>
   );
 }

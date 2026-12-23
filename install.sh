@@ -7,7 +7,7 @@ source_url="https://codeload.github.com/patkam/probevia/tar.gz"
 
 home="${PROBEVIA_HOME:-${HOME:?}/.probevia}"
 ref="${PROBEVIA_REF:-main}"
-browsers="${PROBEVIA_BROWSERS:-chromium}"
+browsers="${PROBEVIA_BROWSERS:-auto}"
 edit_path="${PROBEVIA_EDIT_PATH:-1}"
 path_mark="# probevia"
 

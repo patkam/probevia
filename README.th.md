@@ -2,7 +2,7 @@
 
 [English](README.md) · **ไทย**
 
-Probevia ทดสอบเว็บแบบอัตโนมัติบน Chromium, Firefox และ WebKit test หนึ่งตัวคือไฟล์ YAML สั้นๆ และทุกครั้งที่ run จะได้ report ที่มีภาพ video network และ storage ทุกอย่างอยู่บนเครื่องของคุณ ไม่มีบัญชีผู้ใช้และไม่ส่งข้อมูลออก
+Probevia ทดสอบเว็บแบบอัตโนมัติบน Chrome, Edge, Chromium, Firefox และ WebKit test หนึ่งตัวคือไฟล์ YAML สั้นๆ และทุกครั้งที่ run จะได้ report ที่มีภาพ video network และ storage ทุกอย่างอยู่บนเครื่องของคุณ ไม่มีบัญชีผู้ใช้และไม่ส่งข้อมูลออก
 
 มีสามทางเข้าบน engine และ test file ชุดเดียวกัน
 
@@ -28,7 +28,7 @@ macOS
 curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
 ```
 
-สคริปต์ไม่ต้องใช้สิทธิ์ผู้ดูแลเครื่อง ถ้าไม่มี Node.js จะดาวน์โหลดให้ แล้ว build Probevia จาก repo นี้ เพิ่มคำสั่ง `probevia` ใน PATH และลง Chromium run ซ้ำเพื่ออัปเดต [รายละเอียดและวิธีถอนการติดตั้ง](docs/install.md)
+สคริปต์ไม่ต้องใช้สิทธิ์ผู้ดูแลเครื่อง ถ้าไม่มี Node.js จะดาวน์โหลดให้ แล้ว build Probevia จาก repo นี้ เพิ่มคำสั่ง `probevia` ใน PATH test ใช้ Chrome หรือ Edge ที่มีอยู่แล้ว ถ้าไม่มีทั้งคู่สคริปต์จะลง Chromium ให้ run ซ้ำเพื่ออัปเดต [รายละเอียดและวิธีถอนการติดตั้ง](docs/install.md)
 
 Probevia ยังไม่อยู่บน npm เมื่อเผยแพร่แล้ว คนที่มี Node.js อยู่แล้วจะใช้ `npm i -g probevia` ได้
 
@@ -91,12 +91,12 @@ steps:
 
 Probevia run บนเครื่องของคุณเป็นหลัก
 
-| ต้องการ           | ใช้                                                               |
-| ---------------- | ---------------------------------------------------------------- |
-| เลือก test        | `probevia run tests/cart`, `--tag smoke` หรือ `--grep "ค้นหา"`     |
-| เลือก environment | `probevia run --env staging`                                     |
-| ใช้ทุก browser     | `probevia install-browsers all` แล้ว `probevia run --browser all` |
-| run test ที่พังซ้ำ   | `probevia run --retries 2`                                       |
+| ต้องการ                          | ใช้                                                               |
+| ------------------------------- | ---------------------------------------------------------------- |
+| เลือก test                       | `probevia run tests/cart`, `--tag smoke` หรือ `--grep "ค้นหา"`     |
+| เลือก environment                | `probevia run --env staging`                                     |
+| ใช้ Chromium, Firefox และ WebKit | `probevia install-browsers all` แล้ว `probevia run --browser all` |
+| run test ที่พังซ้ำ                  | `probevia run --retries 2`                                       |
 
 | exit code | ความหมาย                                           |
 | --------- | -------------------------------------------------- |
@@ -115,7 +115,7 @@ CI เป็นทางเลือก และ Probevia ไม่ผูกก
 ```sh
 pnpm install
 pnpm build
-pnpm probevia install-browsers chromium
+pnpm probevia install-browsers auto
 pnpm lint
 pnpm typecheck
 pnpm test

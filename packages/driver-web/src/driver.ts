@@ -7,13 +7,13 @@ import {
   type WatchOptions,
 } from "@probevia/core";
 import type { Browser as BrowserName, Step } from "@probevia/schema";
+import type { Browser, Page } from "playwright-core";
 import {
-  type Browser,
-  chromium,
-  firefox,
-  type Page,
-  webkit,
-} from "playwright-core";
+  defaultBrowser,
+  isBrowserInstalled,
+  missingBrowserText,
+  products,
+} from "./browsers.js";
 import { explain } from "./errors.js";
 import { NavigationGuard } from "./navigation-guard.js";
 import { PageActivity } from "./page-activity.js";
@@ -32,17 +32,18 @@ const loginSettleMs = 2000;
 const navigationSettleMs = 1000;
 const snapshotSettleMs = 2000;
 
-const browserTypes = { chromium, firefox, webkit };
-
 async function launch(name: BrowserName, headed: boolean): Promise<Browser> {
+  const { type, name: title, channel } = products[name];
   try {
-    return await browserTypes[name].launch({ headless: !headed });
+    return await type.launch({
+      headless: !headed,
+      ...(channel ? { channel } : {}),
+    });
   } catch (error) {
-    const missing = String(error).includes("Executable doesn't exist");
     throw new Error(
-      missing
-        ? `ยังไม่ได้ลง ${name} ให้ run คำสั่ง probevia install-browsers ${name}`
-        : `เปิด ${name} ไม่ได้: ${explain(error)}`,
+      isBrowserInstalled(name)
+        ? `เปิด ${title} ไม่ได้: ${explain(error)}`
+        : missingBrowserText(name),
     );
   }
 }
@@ -78,6 +79,7 @@ async function openPage(
     }
     const runner = new StepRunner(page, options);
     const session: DriverSession = {
+      browserVersion: browser.version(),
       execute: async (step, stepContext) => {
         if ("download" in step) {
           return downloads.save(step.download, stepContext);
@@ -141,4 +143,4 @@ async function watch(options: WatchOptions): Promise<WatchedSession> {
   return watcher.extend(session);
 }
 
-export const webDriver: Driver = { open, watch };
+export const webDriver: Driver = { defaultBrowser, open, watch };

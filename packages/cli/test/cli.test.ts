@@ -369,6 +369,22 @@ it("installs the chosen browsers", async () => {
   expect(await cli(["install-browsers"])).toBe(3);
 });
 
+it("installs Chromium only when this computer has no browser", async () => {
+  const chosen: string[][] = [];
+  const context = (installed: boolean) => ({
+    driver: { ...driver(), defaultBrowser: () => "chrome" as const },
+    isBrowserInstalled: () => installed,
+    installBrowsers: async (browsers: readonly string[]) => {
+      chosen.push([...browsers]);
+      return 0;
+    },
+  });
+  expect(await cli(["install-browsers", "auto"], context(true))).toBe(0);
+  expect(chosen).toEqual([]);
+  expect(await cli(["install-browsers", "auto"], context(false))).toBe(0);
+  expect(chosen).toEqual([["chromium"]]);
+});
+
 it("prints help and version", async () => {
   expect(await cli(["--help"])).toBe(0);
   expect(await cli(["--version"])).toBe(0);

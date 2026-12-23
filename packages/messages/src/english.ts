@@ -156,8 +156,10 @@ export const english: Readonly<Record<string, string>> = {
   "ไม่เสร็จใน {0} ms": "did not finish within {0} ms",
   "ไม่สำเร็จ: {0}": "failed: {0}",
   'ดาวน์โหลด "{0}" {1}': 'The download of "{0}" {1}',
-  "ยังไม่ได้ลง {0} ให้ run คำสั่ง probevia install-browsers {1}":
-    "{0} is not installed. Run probevia install-browsers {1}",
+  "ไม่พบ {0} ในเครื่องนี้ ให้ลง {1} หรือโหลด Chromium จากหน้าตั้งค่าของแอป หรือด้วยคำสั่ง probevia install-browsers chromium แล้วเลือก browser นั้นแทน":
+    "{0} was not found on this computer. Install {1}, or download Chromium in the app's settings or with probevia install-browsers chromium, and choose that browser instead",
+  "ยังไม่ได้ลง {0} ให้โหลดจากหน้าตั้งค่าของแอป หรือด้วยคำสั่ง probevia install-browsers {1} หรือเลือก browser อื่น":
+    "{0} is not installed. Download it in the app's settings or with probevia install-browsers {1}, or choose another browser",
   "เปิด {0} ไม่ได้: {1}": "{0} could not be opened: {1}",
   "มี element อื่นบังอยู่": "another element covers it",
   "element ถูกซ่อนอยู่": "the element is hidden",

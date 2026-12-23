@@ -6,9 +6,10 @@ import {
   projectTemplates,
 } from "@probevia/core";
 import {
-  type Browser,
   browserSchema,
   captureModeSchema,
+  type DownloadableBrowser,
+  downloadableBrowserSchema,
 } from "@probevia/schema";
 import {
   Argument,
@@ -43,6 +44,7 @@ function wholeNumber(value: string): number {
 }
 
 const allBrowsers = "all";
+const whenNeeded = "auto";
 
 function browserOption(): Option {
   return new Option("--browser <name>", "browser ที่ใช้").choices(
@@ -83,10 +85,10 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
         .default("pretty"),
     )
     .addOption(
-      new Option("--browser <name>", "browser ที่ใช้ all คือทุก browser").choices([
-        ...browserSchema.options,
-        allBrowsers,
-      ]),
+      new Option(
+        "--browser <name>",
+        "browser ที่ใช้ all คือ chromium, firefox และ webkit",
+      ).choices([...browserSchema.options, allBrowsers]),
     )
     .action(async (path: string | undefined, flags: RunFlags) => {
       finish(await runCommand(path, flags, context));
@@ -95,15 +97,30 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
     .command("install-browsers")
     .description("ลง browser ที่ใช้ run test")
     .addArgument(
-      new Argument("[browsers...]", "ไม่ใส่จะลง chromium")
-        .choices([...browserSchema.options, allBrowsers])
+      new Argument(
+        "[browsers...]",
+        "ไม่ใส่จะลง chromium ส่วน auto ลง chromium เมื่อไม่มี Chrome หรือ Edge",
+      )
+        .choices([
+          ...downloadableBrowserSchema.options,
+          allBrowsers,
+          whenNeeded,
+        ])
         .default(["chromium"]),
     )
     .option("--with-deps", "ลง library ของระบบที่ browser ต้องใช้ (Linux)")
     .action(async (names: string[], flags: { withDeps?: boolean }) => {
+      const found = context.driver?.defaultBrowser?.() ?? "chromium";
+      if (names.includes(whenNeeded) && context.isBrowserInstalled?.(found)) {
+        context.out(`ใช้ ${found} ที่มีในเครื่อง ไม่ต้องลง browser เพิ่ม`);
+        return;
+      }
+      const wanted = names.map((name) =>
+        name === whenNeeded ? "chromium" : name,
+      );
       const browsers = names.includes(allBrowsers)
-        ? browserSchema.options
-        : (names as Browser[]);
+        ? downloadableBrowserSchema.options
+        : ([...new Set(wanted)] as DownloadableBrowser[]);
       finish(
         (await context.installBrowsers?.(
           browsers,

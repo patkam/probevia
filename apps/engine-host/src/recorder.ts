@@ -102,6 +102,7 @@ export class Recorder {
     const project = await loadProject({
       cwd: path,
       processEnv: this.#processEnv,
+      defaultBrowser: this.#driver.defaultBrowser?.(),
       ...(environment === undefined ? {} : { envName: environment }),
     });
     const { targets } = project.config;

@@ -68,6 +68,9 @@ it("rejects URLs that a browser cannot open", async () => {
 it("starts with dev and staging when no environment is given", async () => {
   const dir = await project();
   await createProject({ dir, ...options, browser: "webkit" });
+  expect(await readFile(join(dir, "probevia.config.yaml"), "utf8")).toContain(
+    "browser: webkit",
+  );
   const staging = await prepareRun({ cwd: dir, envName: "staging" });
   const [test] = (await prepareRun({ cwd: dir })).tests;
   expect(staging.tests[0]?.baseUrl).toBe("https://example.com");

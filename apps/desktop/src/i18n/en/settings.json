@@ -59,5 +59,20 @@
   "fps": "{{value}} fps",
   "fullPage": "Take pictures of the full page, not only the visible part",
   "network": "Keep a network log (HAR) of every run",
-  "captureHelp": "Pictures and videos stay in the project's {{folder}} folder and never leave this computer"
+  "captureHelp": "Pictures and videos stay in the project's {{folder}} folder and never leave this computer",
+  "automatic": "Automatic (Chrome or Edge on this computer)",
+  "automaticNow": "Automatic (now {{browser}})",
+  "browserHelp": "Automatic uses Chrome on this computer, then Edge, then a downloaded Chromium.",
+  "browsers": "Browsers on this computer",
+  "browsersHelp": "Chrome and Edge are the ones installed on this computer. Download the others only if you need them.",
+  "webkitHelp": "This is Playwright's build. It is close to Safari but is not Safari itself.",
+  "installed": "Ready",
+  "notFound": "Not found",
+  "download": "Download",
+  "downloadBrowser": "Download {{browser}}",
+  "cancelDownload": "Cancel downloading {{browser}}",
+  "downloading": "Downloading {{browser}}",
+  "downloadStarting": "Starting the download",
+  "downloadProgress": "File {{file}} · {{percent}}% of {{megabytes}} MB",
+  "downloadFailed": "The download failed. Check your internet connection and try again."
 }

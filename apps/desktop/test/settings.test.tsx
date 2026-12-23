@@ -6,6 +6,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import {
   button,
+  fakeDriver,
   folder,
   nav,
   openApp,
@@ -205,4 +206,56 @@ it("changes what a run captures", async () => {
       network: false,
     });
   });
+});
+
+it("downloads browsers in Settings, and goes back to the automatic choice", async () => {
+  const path = await shop();
+  const file = join(path, "probevia.config.yaml");
+  const installed = new Set(["chrome"]);
+  const results = [false, true];
+  let running = Promise.withResolvers<void>();
+  const { user } = await openApp({
+    projects: [path],
+    driver: { ...fakeDriver(), defaultBrowser: () => "chrome" },
+    isBrowserInstalled: (browser) => installed.has(browser),
+    downloadBrowser: async (browser, { signal, onProgress }) => {
+      onProgress({ file: 2, percent: 60, megabytes: 90 });
+      signal.addEventListener("abort", () => running.resolve());
+      await running.promise;
+      running = Promise.withResolvers();
+      if (signal.aborted || !results.shift()) return false;
+      installed.add(browser);
+      return true;
+    },
+  });
+  await screen.findByRole("table");
+  await user.click(nav("ตั้งค่า"));
+  const list = await screen.findByRole("list", { name: "เบราว์เซอร์ในเครื่อง" });
+  await within(list).findByText("พร้อมใช้");
+  expect(within(list).getAllByText("ไม่พบในเครื่อง")).toHaveLength(1);
+  expect(list.textContent).toContain("ไม่ใช่ Safari ตัวจริง");
+
+  await user.click(await button("ดาวน์โหลด WebKit"));
+  await screen.findByText("ไฟล์ที่ 2 · 60% ของ 90 MB");
+  await user.click(await button("ยกเลิกดาวน์โหลด WebKit"));
+  await user.click(await button("ดาวน์โหลด WebKit"));
+  expect(screen.queryByText(/ดาวน์โหลดไม่สำเร็จ/)).toBeNull();
+  await button("ยกเลิกดาวน์โหลด WebKit");
+  running.resolve();
+  await screen.findByText(/ดาวน์โหลดไม่สำเร็จ/);
+  await user.click(await button("ดาวน์โหลด WebKit"));
+  await button("ยกเลิกดาวน์โหลด WebKit");
+  running.resolve();
+  await waitFor(() =>
+    expect(within(list).getAllByText("พร้อมใช้")).toHaveLength(2),
+  );
+
+  await pick(user, "เบราว์เซอร์", "WebKit");
+  await waitFor(async () =>
+    expect(await readFile(file, "utf8")).toContain("browser: webkit"),
+  );
+  await pick(user, "เบราว์เซอร์", "อัตโนมัติ (ตอนนี้ Google Chrome)");
+  await waitFor(async () =>
+    expect(await readFile(file, "utf8")).not.toContain("browser:"),
+  );
 });

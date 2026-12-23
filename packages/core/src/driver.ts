@@ -81,6 +81,7 @@ export interface PageSnapshot {
 }
 
 export interface DriverSession {
+  readonly browserVersion?: string;
   execute(step: Step, context: StepContext): Promise<void>;
   screenshot(options: ScreenshotOptions): Promise<Uint8Array>;
   saveState?(): Promise<SessionState>;
@@ -153,6 +154,7 @@ export interface WatchedSession extends DriverSession {
 }
 
 export interface Driver {
+  defaultBrowser?(): Browser;
   open(options: SessionOptions): Promise<DriverSession>;
   watch?(options: WatchOptions): Promise<WatchedSession>;
 }
