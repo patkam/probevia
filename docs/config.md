@@ -45,7 +45,7 @@ settings:
 
 ลำดับความสำคัญ: flag ของ CLI, `settings` ของ environment, `settings` ของ project แล้วจึงค่าเริ่มต้น
 
-`retries`, `capture`, `network` และ `resultsDir` อ่านและตรวจค่าแล้ว แต่ยังไม่มีผลจนกว่าจะมีตัวสั่ง browser
+`retries`, `capture` และ `network` อ่านและตรวจค่าแล้ว แต่ยังไม่มีผลตอน run
 
 ## ค่าลับ
 

@@ -1,0 +1,13 @@
+version: 1
+name: ร้านตัวอย่างที่ run ได้จริง
+targets:
+  shop-web:
+    baseUrl: http://127.0.0.1:4173
+defaultEnv: local
+environments:
+  local:
+    variables:
+      keyword: หูฟัง
+settings:
+  browser: chromium
+  timeout: 5s

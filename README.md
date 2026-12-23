@@ -6,7 +6,7 @@ Probevia ทดสอบเว็บแบบอัตโนมัติ มี�
 - **CLI สำหรับนักพัฒนา:** `probevia run` กับไฟล์ YAML
 - **MCP server สำหรับ AI:** ให้ AI สั่งเว็บและร่าง test ให้คนตรวจ
 
-> สถานะ: กำลังสร้างเวอร์ชันแรก ตอนนี้ `probevia run` ตรวจไฟล์ได้ แต่ยังเปิด browser ไม่ได้
+> สถานะ: กำลังสร้างเวอร์ชันแรก ตอนนี้ `probevia run` เปิด browser และบอกผลทีละ step ใน terminal ได้ ยังไม่มี report HTML, video และหน้าจอแอป
 
 ## เริ่มพัฒนา
 
@@ -15,6 +15,7 @@ Probevia ทดสอบเว็บแบบอัตโนมัติ มี�
 ```sh
 pnpm install
 pnpm build
+pnpm probevia install-browsers chromium
 pnpm test
 ```
 
@@ -30,13 +31,14 @@ pnpm probevia run my-shop/tests --config my-shop/probevia.config.yaml
 | 0         | ผ่านทั้งหมด                                           |
 | 1         | มี test พัง หรือยกเลิก `init`                          |
 | 2         | config, test file หรือคำสั่งผิด หรือไม่มี test ที่ตรงเงื่อนไข |
-| 3         | ไฟล์ถูกต้อง แต่ยังไม่ได้ run เพราะยังไม่มีตัวสั่ง browser       |
+| 3         | ยังไม่ได้ run เพราะ CLI ไม่ได้ต่อตัวสั่ง browser            |
 
 ## เอกสาร
 
 - [รูปแบบ test file](docs/test-file.md)
 - [รูปแบบ config ของ project](docs/config.md)
-- [ตัวอย่าง](examples/shop)
+- [ร้านตัวอย่างที่ run ได้จริง](examples/demo-shop)
+- [ตัวอย่างรูปแบบไฟล์ครบทุก step](examples/shop)
 - [การตัดสินใจด้านโครงสร้าง](docs/adr)
 - [แนวทางการพัฒนา](AGENTS.md)
 

@@ -1,0 +1,242 @@
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  type DriverSession,
+  defaultSettings,
+  type SessionOptions,
+} from "@probevia/core";
+import type { Step } from "@probevia/schema";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { webDriver } from "../src/index.js";
+
+let server: Server;
+let root: string;
+let options: SessionOptions;
+let session: DriverSession;
+let fallbacks: string[];
+
+beforeAll(async () => {
+  const html = await readFile(join(import.meta.dirname, "page.html"));
+  server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html" }).end(html);
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const { port } = server.address() as AddressInfo;
+  root = await mkdtemp(join(tmpdir(), "probevia-web-"));
+  await writeFile(join(root, "note.txt"), "note");
+  options = {
+    testFile: join(root, "tests/form.probe.yaml"),
+    browser: "chromium",
+    baseUrl: `http://127.0.0.1:${port}`,
+    config: {
+      root,
+      targets: {},
+      variables: {},
+      allowlist: [],
+      settings: { ...defaultSettings, resultsDir: join(root, "results") },
+    },
+  };
+  session = await webDriver.open(options);
+}, 30_000);
+
+afterAll(async () => {
+  await session?.close();
+  server?.closeAllConnections();
+  server?.close();
+  await rm(root, { recursive: true, force: true });
+});
+
+async function step(value: Step, timeoutMs = 2000): Promise<void> {
+  await session.execute(value, {
+    timeoutMs,
+    signal: AbortSignal.timeout(timeoutMs),
+    usedFallback: (locator) => fallbacks.push(locator),
+  });
+}
+
+async function problem(value: Step, timeoutMs = 200): Promise<string> {
+  try {
+    await step(value, timeoutMs);
+  } catch (error) {
+    return (error as Error).message;
+  }
+  throw new Error("expected the step to fail");
+}
+
+beforeEach(async () => {
+  fallbacks = [];
+  await step({ goto: "/form?q=ก" });
+});
+
+const log = (text: string): Step => ({ expect: { css: "#log", text } });
+
+describe("actions", () => {
+  it("clicks, hovers and presses keys", async () => {
+    await step({ hover: { role: "button", name: "ส่ง" } });
+    await step(log("ชี้อยู่"));
+    await step({ click: { text: "ส่ง", exact: true } });
+    await step(log("ส่งแล้ว"));
+    await step({ press: "Escape" });
+    await step(log("กด Escape"));
+  });
+
+  it("types, selects and presses inside a field", async () => {
+    await step({ type: { into: { label: "อีเมล" }, text: "qa@example.com" } });
+    await step({ press: { key: "End", into: { css: "[name=email]" } } });
+    await step({ expect: { label: "อีเมล", value: "qa@example.com" } });
+    await step({ select: { from: { label: "หัวข้อ" }, option: "แจ้งปัญหา" } });
+    await step({ expect: { label: "หัวข้อ", value: { equals: "b" } } });
+  });
+
+  it("uploads files from the project folder", async () => {
+    const into = { label: "ไฟล์แนบ" };
+    await step({ upload: { into, files: "note.txt" } });
+    await step(log("note.txt"));
+    await step({ upload: { into, files: ["note.txt"] } });
+    expect(await problem({ upload: { into, files: "none.txt" } })).toContain(
+      "ไม่พบไฟล์",
+    );
+  });
+
+  it("waits for a time or for an element", async () => {
+    await step({ wait: "10ms" });
+    await step({ wait: { for: { css: "#late" } } });
+    await step({ wait: { for: { css: "#hidden" }, state: "hidden" } });
+  });
+
+  it("saves screenshots with safe file names", async () => {
+    await step({ screenshot: "a/b: c" });
+    await step({ screenshot: { name: "เต็มหน้า", area: "fullPage" } });
+    await step({
+      screenshot: { name: "หัว", area: "element", element: { css: "h1" } },
+    });
+    const files = await readdir(join(root, "results/screenshots/form"));
+    expect(files).toEqual(["01-a-b- c.png", "02-เต็มหน้า.png", "03-หัว.png"]);
+  });
+});
+
+describe("locators", () => {
+  it.each([
+    [{ role: "button", name: "ส่ง" }],
+    [{ role: "heading" }],
+    [{ text: "หนึ่ง" }],
+    [{ label: "อีเมล" }],
+    [{ placeholder: "you@example.com" }],
+    [{ testId: "item" }],
+    [{ css: "#log ~ ul" }],
+  ])("finds %j", async (locator) => {
+    await step({ expect: { ...locator, count: { min: 1 } } });
+  });
+
+  it("uses a fallback and reports it", async () => {
+    const fallback = [{ css: "#gone" }, { css: "#send" }];
+    await step({ click: { testId: "send", fallback } });
+    await step({
+      expect: { testId: "log", text: "ส่งแล้ว", fallback: [{ css: "#log" }] },
+    });
+    expect(fallbacks).toEqual(['css "#send"', 'css "#log"']);
+  });
+
+  it("prefers the primary locator when it appears a little late", async () => {
+    await step({ hover: { css: "#late", fallback: [{ css: "h1" }] } }, 4000);
+    expect(fallbacks).toEqual([]);
+  });
+
+  it("names every locator that was tried", async () => {
+    const click = { testId: "x", fallback: [{ css: "#y" }] };
+    expect(await problem({ click })).toBe(
+      'ไม่พบ element testId "x" หรือ css "#y" (รอ 200 ms)',
+    );
+  });
+});
+
+describe("expect", () => {
+  it.each<[string, Step]>([
+    ["visible text", { expect: { text: "ทดสอบ" } }],
+    ["collapsed text", { expect: { css: "h1", text: "หน้า ทดสอบ" } }],
+    ["contained text", { expect: { css: "h1", text: { contains: "ทด" } } }],
+    ["late text", { expect: { text: "มาช้า" } }],
+    [
+      "contained value",
+      { expect: { css: "[readonly]", value: { contains: "คง" } } },
+    ],
+    ["visible", { expect: { css: "h1", visible: true } }],
+    ["hidden", { expect: { css: "#hidden", hidden: true } }],
+    ["exact count", { expect: { testId: "item", count: 2 } }],
+    ["no elements", { expect: { testId: "none", count: 0 } }],
+    ["maximum count", { expect: { testId: "item", count: { max: 2 } } }],
+    ["url path", { expect: { url: "/form?q=ก" } }],
+    ["equal url", { expect: { url: { equals: "/form?q=ก" } } }],
+    ["contained url", { expect: { url: { contains: "?q=ก" } } }],
+    ["url pattern", { expect: { url: { matches: "q=.$" } } }],
+  ])("passes for %s", async (_name, value) => {
+    await step(value);
+  });
+
+  it.each<[string, Step]>([
+    [
+      'คาดว่ามีคำว่า "x" แต่เจอ "หน้า ทดสอบ"',
+      { expect: { css: "h1", text: { contains: "x" } } },
+    ],
+    ['คาดว่าเป็น "x" แต่เจอ "คงที่"', { expect: { css: "[readonly]", value: "x" } }],
+    ["เจอ 2 element", { expect: { testId: "item", text: "หนึ่ง" } }],
+    ["เจอ 2 element", { expect: { testId: "item", value: "หนึ่ง" } }],
+    ["ไม่พบ element", { expect: { testId: "none", text: "x" } }],
+    ["ถูกซ่อนอยู่", { expect: { css: "#hidden", visible: true } }],
+    ["ยังเห็นอยู่", { expect: { css: "h1", hidden: true } }],
+    ["คาดว่ามี 3 รายการ แต่เจอ 2", { expect: { testId: "item", count: 3 } }],
+    [
+      "อย่างน้อย 3 และ ไม่เกิน 4 รายการ",
+      { expect: { testId: "item", count: { min: 3, max: 4 } } },
+    ],
+    ['คาดว่า URL เป็น "x:"', { expect: { url: "x:" } }],
+    ['URL มี "x"', { expect: { url: { contains: "x" } } }],
+    ["ตรงกับ /x/", { expect: { url: { matches: "x" } } }],
+  ])("fails with %s", async (message, value) => {
+    expect(await problem(value)).toContain(message);
+  });
+
+  it("copes with a url that cannot be decoded", async () => {
+    await step({ goto: "/%E0" });
+    await step({ expect: { url: { contains: "%E0" } } });
+  });
+});
+
+describe("clear errors", () => {
+  it.each<[string, Step]>([
+    ["element อื่นบัง", { click: { css: "#covered" } }],
+    ["ถูกซ่อนอยู่", { click: { css: "#hidden" } }],
+    ["ปิดใช้งาน", { click: { text: "ปิดอยู่" } }],
+    ["แก้ไขไม่ได้", { type: { into: { css: "[readonly]" }, text: "x" } }],
+    ["ไม่มีตัวเลือกนี้", { select: { from: { css: "select" }, option: "x" } }],
+    ["เจอ 2 element", { click: { testId: "item" } }],
+    ["กด Nope ไม่ได้", { press: "Nope" }],
+    ['step "shell" ยัง run ไม่ได้', { shell: { run: "true" } }],
+  ])("says %s", async (message, value) => {
+    expect(await problem(value, 700)).toContain(message);
+  });
+});
+
+it("starts every test with empty storage, and explains a dead site", async () => {
+  const visits = (text: string): Step => ({ expect: { css: "#visits", text } });
+  const other = await webDriver.open(options);
+  const inOther = (value: Step) =>
+    other.execute(value, {
+      timeoutMs: 2000,
+      signal: AbortSignal.timeout(2000),
+      usedFallback: () => {},
+    });
+  try {
+    await inOther({ goto: "/form" });
+    await inOther(visits("1"));
+    expect(await problem(visits("1"))).toContain("แต่เจอ");
+    await expect(inOther({ goto: "http://127.0.0.1:1/" })).rejects.toThrow(
+      "เปิด http://127.0.0.1:1/ ไม่ได้",
+    );
+  } finally {
+    await other.close();
+  }
+});

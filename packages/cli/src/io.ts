@@ -1,4 +1,5 @@
 import type { Driver, EnvironmentVariables } from "@probevia/core";
+import type { Browser } from "@probevia/schema";
 
 export const exitCodes = {
   passed: 0,
@@ -11,7 +12,7 @@ export interface InitAnswers {
   name: string;
   url: string;
   environments: Record<string, string>;
-  browser: "chromium" | "firefox" | "webkit";
+  browser: Browser;
 }
 
 export interface CliContext {
@@ -22,4 +23,5 @@ export interface CliContext {
   err(text: string): void;
   ask(defaults: { name: string }): Promise<InitAnswers | undefined>;
   driver?: Driver;
+  installBrowsers?(browsers: readonly Browser[]): Promise<number>;
 }
