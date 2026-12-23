@@ -1,0 +1,10 @@
+name: กรองผลค้นหาตามราคา
+tags: [search]
+target: shop-web
+steps:
+  - goto: "/search?q=${keyword}"
+  - expect: { testId: product-card, count: 2 }
+  - type: { into: { label: "ราคาไม่เกิน" }, text: "2000" }
+  - click: { role: button, name: "กรองราคา" }
+  - expect: { testId: product-card, count: 1 }
+  - expect: { css: ".card .price", text: "1290 บาท" }

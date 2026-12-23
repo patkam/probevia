@@ -1,0 +1,7 @@
+name: เปิดหน้าแรก
+tags: [smoke]
+target: web
+steps:
+  - goto: /
+  - expect: { css: body }
+  - screenshot: หน้าแรก

@@ -1,0 +1,10 @@
+name: เข้าสู่ระบบ
+params:
+  email:
+  password:
+steps:
+  - goto: /login
+  - type: { into: { label: "อีเมล" }, text: "${email}" }
+  - type: { into: { label: "รหัสผ่าน" }, text: "${password}" }
+  - click: { role: button, name: "เข้าสู่ระบบ" }
+  - expect: { text: "บัญชีของฉัน" }

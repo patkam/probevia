@@ -7,7 +7,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { Driver } from "@probevia/core";
 import { resultsSchema } from "@probevia/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -167,6 +167,23 @@ describe("exit code of run", () => {
     await cli(["run", "--browser", "webkit"], { driver: driver() });
     expect(printed()).toContain("webkit\nเลือก 2 จาก 2 test\n");
     expect(printed()).toContain("\na\n");
+    output = [];
+    await cli(["run", "--browser", "all"], { driver: driver() });
+    expect(printed()).toContain(
+      "chromium, firefox, webkit\nเลือก 2 จาก 2 test รวม 6 รอบตาม browser",
+    );
+  });
+
+  it("finds the project from the path outside its folder", async () => {
+    await addTest("a", `name: a\n${open}`);
+    await writeFile(
+      join(cwd, "probevia.config.yaml"),
+      "version: 1\nname: found\n",
+    );
+    const outside = { cwd: dirname(cwd), driver: driver() };
+    const folder = join(basename(cwd), "tests");
+    expect(await cli(["run", folder], outside)).toBe(0);
+    expect(printed()).toContain("found");
   });
 
   it("says when a fallback locator was used", async () => {
@@ -328,13 +345,21 @@ it.each([
 
 it("installs the chosen browsers", async () => {
   const chosen: string[][] = [];
-  const installBrowsers = async (browsers: readonly string[]) => {
-    chosen.push([...browsers]);
+  const installBrowsers = async (
+    browsers: readonly string[],
+    extraArgs: readonly string[] = [],
+  ) => {
+    chosen.push([...browsers, ...extraArgs]);
     return 0;
   };
   expect(await cli(["install-browsers"], { installBrowsers })).toBe(0);
   await cli(["install-browsers", "firefox", "webkit"], { installBrowsers });
-  expect(chosen).toEqual([["chromium"], ["firefox", "webkit"]]);
+  await cli(["install-browsers", "all", "--with-deps"], { installBrowsers });
+  expect(chosen).toEqual([
+    ["chromium"],
+    ["firefox", "webkit"],
+    ["chromium", "firefox", "webkit", "--with-deps"],
+  ]);
   expect(await cli(["install-browsers", "ie"], { installBrowsers })).toBe(2);
   expect(await cli(["install-browsers"])).toBe(3);
 });

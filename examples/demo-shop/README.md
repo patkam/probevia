@@ -19,13 +19,32 @@ node examples/demo-shop/server.mjs
 run test ใน terminal ที่สอง
 
 ```sh
-cd examples/demo-shop
-node ../../packages/cli/dist/main.js run
-node ../../packages/cli/dist/main.js run failing
+pnpm probevia run examples/demo-shop/tests
+pnpm probevia run examples/demo-shop/failing
 ```
 
-test ที่ติด tag `member` ใช้ [flows/login.flow.yaml](flows/login.flow.yaml) ร่วมกัน หน้า login ของร้านรับอีเมลอะไรก็ได้ คู่กับรหัสผ่าน `demo-shop`
+คำสั่งแรกต้องผ่านทุก test คำสั่งที่สองตั้งใจให้พังเพื่อดูว่า error และ report บอกอะไร test ชุดนี้อยู่ใน `failing/` และติด tag `demo-fail` ทั้งสองคำสั่งบอก path ของ `report.html` ในบรรทัดสุดท้าย เปิดดูด้วย browser ได้เลย ใส่ `--headed` ถ้าอยากเห็นหน้าต่าง browser
 
-ไฟล์ `*.probe.ts` ใน `tests/` เป็น test ที่เขียนเป็น TypeScript run ด้วยคำสั่งเดียวกัน
+run ในทั้ง Chromium, Firefox และ WebKit
 
-คำสั่งแรกต้องผ่านทุก step คำสั่งที่สองตั้งใจให้พังที่ step ที่ 5 เพื่อดูว่า error บอกอะไร ทั้งสองคำสั่งบอก path ของ `report.html` ในบรรทัดสุดท้าย เปิดดูด้วย browser ได้เลย ใส่ `--headed` ถ้าอยากเห็นหน้าต่าง browser
+```sh
+pnpm probevia install-browsers all
+pnpm probevia run examples/demo-shop/tests --browser all
+```
+
+## test ที่มี
+
+| ไฟล์ใน `tests/`                              | ตัวอย่างของ                                                  |
+| ------------------------------------------- | ---------------------------------------------------------- |
+| `search.probe.yaml`                         | ค้นหาสินค้า locator สำรอง และภาพที่ตั้งชื่อเอง                      |
+| `search-csv.probe.ts`                       | หนึ่ง test ต่อหนึ่งแถวใน [data/keywords.csv](data/keywords.csv) |
+| `product.probe.yaml`                        | หน้ารายละเอียดสินค้า                                           |
+| `product-english.probe.yaml`                | หน้าร้านภาษาอังกฤษที่ `/en`                                     |
+| `price-filter.probe.yaml`                   | กรองผลค้นหาตามราคา                                          |
+| `cart.probe.yaml`, `cart-remove.probe.yaml` | ใส่และลบสินค้าในตะกร้า ตรวจ localStorage                       |
+| `welcome.probe.yaml`                        | ตั้ง localStorage ก่อนเปิดหน้า                                  |
+| `download.probe.yaml`                       | ดาวน์โหลดและตรวจไฟล์                                         |
+| ไฟล์ที่ติด tag `member`                         | ใช้ [flows/login.flow.yaml](flows/login.flow.yaml) ร่วมกัน    |
+| ไฟล์ `*.probe.ts`                            | test ที่เขียนเป็น TypeScript                                   |
+
+หน้า login ของร้านรับอีเมลอะไรก็ได้ คู่กับรหัสผ่าน `demo-shop`

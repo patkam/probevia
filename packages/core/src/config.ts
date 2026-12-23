@@ -49,6 +49,7 @@ export interface ProjectContext {
 
 export interface ProjectOptions {
   cwd: string;
+  path?: string;
   configPath?: string;
   envName?: string;
   overrides?: Settings;
@@ -205,9 +206,19 @@ export function parseConfig(file: string, text: string) {
 export async function loadProject(
   options: ProjectOptions,
 ): Promise<ProjectContext> {
-  const { cwd, configPath, envName, overrides, processEnv = {} } = options;
+  const {
+    cwd,
+    path,
+    configPath,
+    envName,
+    overrides,
+    processEnv = {},
+  } = options;
   const secrets = new SecretRegistry();
-  const file = configPath ? resolve(cwd, configPath) : await findConfig(cwd);
+  const file = configPath
+    ? resolve(cwd, configPath)
+    : ((await findConfig(cwd)) ??
+      (path === undefined ? undefined : await findConfig(resolve(cwd, path))));
   if (!file) {
     if (envName !== undefined) {
       throw new ProbeviaError({

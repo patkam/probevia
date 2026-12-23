@@ -1,0 +1,14 @@
+name: ลบสินค้าออกจากตะกร้า
+tags: [cart]
+target: shop-web
+steps:
+  - use: login
+  - goto: /products/usb-c
+  - click: { role: button, name: "ใส่ตะกร้า" }
+  - expect: { role: status, text: "ใส่ตะกร้าแล้ว" }
+  - storage: { type: localStorage, key: cart_id, expect: { contains: "cart-" } }
+  - goto: /cart
+  - expect: { testId: cart-item, count: 1 }
+  - click: { role: button, name: "ลบ" }
+  - expect: { testId: cart-item, count: 0 }
+  - expect: { text: "ตะกร้าว่าง" }

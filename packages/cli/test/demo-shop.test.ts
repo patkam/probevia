@@ -24,7 +24,7 @@ beforeAll(async () => {
   const server = pathToFileURL(join(example, "server.mjs")).href;
   shop = await (await import(server)).startShop();
   cwd = await mkdtemp(join(tmpdir(), "probevia-demo-"));
-  for (const path of ["tests", "failing", "flows"]) {
+  for (const path of ["tests", "failing", "flows", "data"]) {
     await cp(join(example, path), join(cwd, path), { recursive: true });
   }
   const config = await readFile(join(example, "probevia.config.yaml"), "utf8");
@@ -212,3 +212,17 @@ it("never writes a password from .env to the HAR or the report", async () => {
   await rm(join(cwd, ".env"));
   await writeFile(flowFile, original);
 }, 30_000);
+
+it("runs the product, price and cart examples, and one test per CSV row", async () => {
+  const added = ["product", "price-filter", "cart-remove", "search-csv"];
+  const pattern = `tests/{${added.join(",")},product-english}.probe.{yaml,ts}`;
+  expect(await runDemo(pattern), output.join("\n")).toBe(0);
+  expect(output.join("\n")).toContain("ผ่าน 8 พัง 0 จาก 8 test");
+}, 60_000);
+
+it("keeps the tests that fail on purpose under one tag", async () => {
+  expect(await runDemo("--tag", "demo-fail")).toBe(2);
+  output = [];
+  await runDemo("failing", "--tag", "demo-fail", "--timeout", "1s");
+  expect(output.join("\n")).toContain("ผ่าน 0 พัง 2 จาก 2 test");
+}, 60_000);
