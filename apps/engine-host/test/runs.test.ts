@@ -66,7 +66,7 @@ it("sends each step as it ends, without any secret", async () => {
   expect(JSON.stringify(events)).not.toContain("very-secret");
   const report = await readFile(finished.reportFile, "utf8");
   expect(report).toContain('<html lang="en">');
-  const runs = await client.call("project.runs", { path, limit: 5 });
+  const { runs } = await client.call("project.runs", { path, limit: 5 });
   expect(runs).toMatchObject([
     { id: runId, status: "failed", environment: "staging", failed: 1 },
   ]);
@@ -178,7 +178,9 @@ it("stops a run, keeps its results and can run again", async () => {
     { result: { status: "passed" } },
     { result: { status: "skipped" } },
   ]);
-  const [run] = await client.call("project.runs", { path, limit: 1 });
+  const {
+    runs: [run],
+  } = await client.call("project.runs", { path, limit: 1 });
   expect(run).toMatchObject({ id: runId, stopped: true });
   const { tests } = await client.call("tests.list", { path });
   const stopped = tests.find(({ name }) => name === "a");

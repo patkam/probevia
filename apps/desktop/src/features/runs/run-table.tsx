@@ -1,4 +1,5 @@
 import type { RunSummary } from "@probevia/protocol";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { ExplainedFailure, useAttempt } from "../../app/failures.js";
 import { useFormat } from "../../app/format.js";
@@ -33,47 +34,55 @@ export function RunResult({ run }: { run: RunSummary }) {
   );
 }
 
-export function RunTable({ runs }: { runs: readonly RunSummary[] }) {
-  const { t } = useTranslation("runs");
+const RunRow = memo(function RunRow({ run }: { run: RunSummary }) {
+  const { t } = useTranslation(["runs", "common"]);
   const format = useFormat();
   const { go } = useNavigation();
+  const [first = "", ...others] = run.tests;
+  return (
+    <tr>
+      <Cell className="text-soft">{format.date(run.startedAt)}</Cell>
+      <Cell>
+        <LinkButton
+          className="max-w-full [overflow-wrap:anywhere]"
+          onClick={() => go({ name: "result", runId: run.id })}
+        >
+          {others.length === 0
+            ? first
+            : t("andMore", { first, count: others.length })}
+        </LinkButton>
+      </Cell>
+      <Cell className="[overflow-wrap:anywhere]">
+        {[
+          run.environment ?? t("noEnvironment"),
+          ...run.browsers.map((name) => t(`common:browser.${name}`)),
+        ].join(" · ")}
+      </Cell>
+      <Cell>
+        <RunResult run={run} />
+      </Cell>
+      <Cell>{format.duration(run.durationMs)}</Cell>
+    </tr>
+  );
+});
+
+export function RunTable({ runs }: { runs: readonly RunSummary[] }) {
+  const { t } = useTranslation("runs");
   return (
     <Table>
       <thead>
         <tr>
-          <HeadCell className="w-[22%]">{t("column.time")}</HeadCell>
-          <HeadCell className="w-[34%]">{t("column.tests")}</HeadCell>
-          <HeadCell className="w-[14%]">{t("column.environment")}</HeadCell>
-          <HeadCell className="w-[16%]">{t("column.result")}</HeadCell>
-          <HeadCell className="w-[14%]">{t("column.duration")}</HeadCell>
+          <HeadCell className="w-[18%]">{t("column.time")}</HeadCell>
+          <HeadCell className="w-[36%]">{t("column.tests")}</HeadCell>
+          <HeadCell className="w-[20%]">{t("column.environment")}</HeadCell>
+          <HeadCell className="w-[14%]">{t("column.result")}</HeadCell>
+          <HeadCell className="w-[12%]">{t("column.duration")}</HeadCell>
         </tr>
       </thead>
       <tbody>
-        {runs.map((run) => {
-          const [first = "", ...others] = run.tests;
-          return (
-            <tr key={run.id}>
-              <Cell className="text-soft">{format.date(run.startedAt)}</Cell>
-              <Cell>
-                <LinkButton
-                  className="max-w-full [overflow-wrap:anywhere]"
-                  onClick={() => go({ name: "result", runId: run.id })}
-                >
-                  {others.length === 0
-                    ? first
-                    : t("andMore", { first, count: others.length })}
-                </LinkButton>
-              </Cell>
-              <Cell className="truncate">
-                {run.environment ?? t("noEnvironment")}
-              </Cell>
-              <Cell>
-                <RunResult run={run} />
-              </Cell>
-              <Cell>{format.duration(run.durationMs)}</Cell>
-            </tr>
-          );
-        })}
+        {runs.map((run) => (
+          <RunRow key={run.id} run={run} />
+        ))}
       </tbody>
     </Table>
   );

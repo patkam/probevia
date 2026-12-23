@@ -1,4 +1,8 @@
-import { variableNamePattern } from "@probevia/schema";
+import {
+  type PoolReference,
+  parsePoolReference,
+  variableNamePattern,
+} from "@probevia/schema";
 import type { Diagnostic } from "./diagnostics.js";
 import { looksSecret, type SecretRegistry } from "./secrets.js";
 import type { Path, Source } from "./source.js";
@@ -9,25 +13,31 @@ const environmentName = /^env\.([A-Za-z_]\w*)$/;
 
 export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
 
+export type ReadPool = (
+  reference: PoolReference,
+  report: (message: string) => void,
+) => string | undefined;
+
 export interface VariableScope {
   variables: Readonly<Record<string, string>>;
   env: EnvironmentVariables;
   isRuntime?(name: string): boolean;
   explainMissing?(name: string): string;
+  readPool?: ReadPool;
   secrets: SecretRegistry;
 }
 
 export interface Interpolation<Value> {
   value: Value;
   diagnostics: Diagnostic[];
-  usesRuntime: boolean;
+  runtimeNames: string[];
 }
 
 function interpolateText(
   text: string,
   scope: VariableScope,
   report: (message: string) => void,
-  foundRuntime: () => void,
+  foundRuntime: (name: string) => void,
 ): string {
   return text.replace(placeholder, (matched: string, inner: string) => {
     if (matched.startsWith("$$")) return matched.slice(1);
@@ -43,12 +53,22 @@ function interpolateText(
       if (looksSecret(name)) scope.secrets.add(name, value);
       return value;
     }
+    const reference = parsePoolReference(inner);
+    if (reference) {
+      if (!scope.readPool) {
+        report(`ใช้ "${matched}" ได้เฉพาะใน step ของ test`);
+        return matched;
+      }
+      const value = scope.readPool(reference, report);
+      if (value === undefined) foundRuntime(inner);
+      return value ?? matched;
+    }
     if (!variableNamePattern.test(inner)) {
       report(`variable "${matched}" เขียนไม่ถูกรูปแบบ`);
       return matched;
     }
     if (scope.isRuntime?.(inner)) {
-      foundRuntime();
+      foundRuntime(inner);
       return matched;
     }
     if (Object.hasOwn(scope.variables, inner)) {
@@ -69,16 +89,14 @@ export function interpolate<Value>(
   path: Path,
 ): Interpolation<Value> {
   const diagnostics: Diagnostic[] = [];
-  let usesRuntime = false;
+  const runtimeNames = new Set<string>();
   const visit = (current: unknown, currentPath: Path): unknown => {
     if (typeof current === "string") {
       return interpolateText(
         current,
         scope,
         (message) => diagnostics.push(source.at(currentPath, message)),
-        () => {
-          usesRuntime = true;
-        },
+        (name) => runtimeNames.add(name),
       );
     }
     if (Array.isArray(current)) {
@@ -95,7 +113,13 @@ export function interpolate<Value>(
     return current;
   };
   const result = visit(value, path) as Value;
-  return { value: result, diagnostics, usesRuntime };
+  return { value: result, diagnostics, runtimeNames: [...runtimeNames] };
+}
+
+export function placeholdersIn(text: string): string[] {
+  return [...text.matchAll(placeholder)].flatMap(([matched, name = ""]) =>
+    matched.startsWith("$$") ? [] : [name],
+  );
 }
 
 export function toText(

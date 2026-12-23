@@ -281,4 +281,29 @@ export const english: Readonly<Record<string, string>> = {
   "ใส่ URL ที่จะเริ่มแบบเต็ม เช่น https://shop.example.com":
     "Enter the full start URL, such as https://shop.example.com",
   "มี browser ซ้ำกัน": "The same browser is listed more than once",
+  "ใช้ได้เฉพาะตัวอักษรไทยหรืออังกฤษ ตัวเลข _ และ -":
+    "use only Thai or English letters, numbers, _ and -",
+  จำนวนช่องไม่เท่ากับหัวตาราง:
+    "This row does not have the same number of cells as the header",
+  "CSV ผิดรูปแบบ ตรวจเครื่องหมายคำพูดในไฟล์":
+    "The CSV is not valid. Check the quotation marks in the file",
+  'มีคอลัมน์ "{0}" ซ้ำกัน': 'The column "{0}" is listed more than once',
+  'ไม่มี pool "{0}" ใน environment นี้{1} ที่มีคือ {2}':
+    'There is no pool "{0}" in this environment.{1} Available: {2}',
+  'pool "{0}" ไม่มีคอลัมน์ "{1}"{2} ที่มีคือ {3}':
+    'The pool "{0}" has no column "{1}".{2} Available: {3}',
+  'คอลัมน์ไม่ตรงกับ pool "{0}" ที่มีคือ {1}':
+    'The columns do not match the pool "{0}", which has: {1}',
+  'ชื่อ pool "{0}" ใช้ไม่ได้ {1}': 'The pool name "{0}" cannot be used: {1}',
+  อ่านไฟล์นี้ไม่ได้: "The file could not be read",
+  "run นี้ยังทำงานอยู่ หยุดก่อนแล้วค่อยคืนแถว":
+    "This run is still going. Stop it before you release its rows",
+  'pool "{0}" ใน environment "{1}" มีแถวว่างไม่พอ ต้องใช้ {2} แถว เหลือ {3} แถว ขาดอีก {4} แถว':
+    'The pool "{0}" in the environment "{1}" does not have enough free rows. Needed: {2}, free: {3}, missing: {4}',
+  'ไฟล์ของ pool "{0}" ถูกแก้ระหว่าง run ให้ run ใหม่':
+    'The file of the pool "{0}" was changed during the run. Run again',
+  "ไม่ได้ run ซ้ำครบทุกรอบ เพราะไม่เหลือแถวว่างในข้อมูลใช้ครั้งเดียว":
+    "The test was not retried every time, because a data pool has no free row left",
+  'ใช้ "{0}" ได้เฉพาะใน step ของ test':
+    '"{0}" can be used only in the steps of a test',
 };

@@ -4,7 +4,9 @@ import {
   type Browser,
   configSchema,
   environmentSchema,
+  type PoolSettings,
   type ProjectConfig,
+  poolSettingsSchema,
   type Settings,
   settingsSchema,
 } from "@probevia/schema";
@@ -41,6 +43,7 @@ export interface ResolvedConfig {
   variables: Record<string, string>;
   settings: ResolvedSettings;
   allowlist: string[];
+  pools: Record<string, PoolSettings>;
 }
 
 export interface ProjectContext {
@@ -89,6 +92,7 @@ const knownKeys = [
   "resolution",
   "frameRate",
   "fullPage",
+  ...Object.keys(poolSettingsSchema.shape),
   "allowlist",
   "allowAddTargets",
 ];
@@ -246,6 +250,7 @@ export async function loadProject(
           resultsDir: resolve(cwd, settings.resultsDir),
         },
         allowlist: [],
+        pools: {},
       },
       env: await loadEnvironmentVariables(cwd, undefined, processEnv, secrets),
       secrets,
@@ -302,6 +307,7 @@ export async function loadProject(
       variables: variables.value,
       settings: { ...settings, resultsDir: resolve(root, settings.resultsDir) },
       allowlist: config.mcp?.allowlist ?? defaultAllowlist(targets),
+      pools: config.pools ?? {},
     },
     env,
     secrets,

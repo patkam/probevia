@@ -67,6 +67,10 @@ function insertTest(
       test.video?.path ?? null,
       test.network?.har ?? null,
     );
+  const insertUse = database.prepare("INSERT INTO pool_uses VALUES (?, ?, ?)");
+  for (const { pool, values } of test.pools ?? []) {
+    insertUse.run(lastInsertRowid, pool, JSON.stringify(values));
+  }
   const insertStep = database.prepare(
     `INSERT INTO step_results (test_id, position, kind, phase, status,
        duration_ms, error, screenshot)

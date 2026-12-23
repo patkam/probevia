@@ -22,7 +22,7 @@ import {
   type ParamsOf,
   type ProjectSettings,
   type ProjectSummary,
-  type RunSummary,
+  type RunPage,
   type TestList,
 } from "@probevia/protocol";
 import type { Browser, ProjectConfig } from "@probevia/schema";
@@ -53,16 +53,26 @@ function firstUrl(config: ProjectConfig) {
     : { target, url: targets[target]?.baseUrl };
 }
 
-export async function listRuns(
-  path: string,
-  limit: number,
-): Promise<RunSummary[]> {
-  const resultsDir = resultsDirOf(path, await readConfig(configOf(path)));
-  const { runs } = await listStoredRuns(resultsDir, {}, { limit });
-  return runs.map(({ dir, ...run }) => ({
-    ...run,
-    reportFile: join(dir, "report.html"),
-  }));
+export const resultsDirIn = async (path: string) =>
+  resultsDirOf(path, await readConfig(configOf(path)));
+
+export async function listRuns({
+  path,
+  limit,
+  offset,
+  ...filters
+}: ParamsOf<"project.runs">): Promise<RunPage> {
+  const page = await listStoredRuns(await resultsDirIn(path), filters, {
+    limit,
+    ...(offset === undefined ? {} : { offset }),
+  });
+  return {
+    ...page,
+    runs: page.runs.map(({ dir, ...run }) => ({
+      ...run,
+      reportFile: join(dir, "report.html"),
+    })),
+  };
 }
 
 export async function listTests(
@@ -108,10 +118,11 @@ export async function summarize(
     const problems = error.diagnostics.map(toProblem);
     return { ...nothing, state: "invalid", problems };
   }
-  const [{ tests }, [lastRun]] = await Promise.all([
+  const [{ tests }, { runs }] = await Promise.all([
     surveyTests(path),
-    listRuns(path, 1),
+    listRuns({ path, limit: 1 }),
   ]);
+  const [lastRun] = runs;
   const environments = Object.keys(config.environments ?? {});
   const defaultEnvironment = config.defaultEnv ?? environments[0];
   const url = firstUrl(config)?.url;

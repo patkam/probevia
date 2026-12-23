@@ -33,6 +33,12 @@ export interface RunSummary {
   reportFile: string;
 }
 
+export interface RunPage {
+  runs: RunSummary[];
+  total: number;
+  environments: string[];
+}
+
 export type ProjectState = "ready" | "missing" | "noConfig" | "invalid";
 
 export interface ProjectSummary {
@@ -101,6 +107,34 @@ export interface TestRun {
   startedAt: string;
   status: RunStatus;
   stopped: boolean;
+}
+
+export interface PoolSummary {
+  name: string;
+  file: string;
+  columns: { name: string; secret: boolean }[];
+  available: number;
+  reserved: number;
+  used: number;
+  warnAt: number;
+  problems: Problem[];
+}
+
+export interface PoolRow {
+  key: string;
+  number: number;
+  values: Record<string, string | null>;
+  status: "available" | "reserved" | "used";
+  runId?: string;
+  testFile?: string;
+  testName?: string;
+  updatedAt: string;
+}
+
+export interface PoolImport {
+  file: string;
+  added: number;
+  repeated: number;
 }
 
 export type StepPhase = "beforeEach" | "steps" | "afterEach";

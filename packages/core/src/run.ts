@@ -7,14 +7,15 @@ import { findFfmpeg } from "./convert-video.js";
 import { testFileName } from "./discover.js";
 import { DownloadFolder } from "./download-folder.js";
 import type { Driver, SessionState } from "./driver.js";
+import { safeFileName } from "./file-names.js";
 import { readGitState } from "./git-state.js";
 import type { PreparedRun, PreparedTest } from "./prepare.js";
 import {
   createRunFolder,
   type RunFolder,
   removeOldRuns,
-  safeFileName,
 } from "./run-folder.js";
+import { RunPools, TestPools } from "./run-pools.js";
 import type {
   AttemptResult,
   RunOptions,
@@ -30,6 +31,7 @@ interface RunContext {
   driver: Driver;
   options: RunOptions;
   sessions: Map<string, SessionState>;
+  pools: RunPools;
   recordingDir: string;
   ffmpeg: readonly string[];
   warn(message: string): void;
@@ -63,10 +65,31 @@ function toAttemptResult(
   };
 }
 
+const noRowForRetry = "ไม่ได้ run ซ้ำครบทุกรอบ เพราะไม่เหลือแถวว่างในข้อมูลใช้ครั้งเดียว";
+
 async function executeTest(
   test: PreparedTest,
   testNumber: number,
   context: RunContext,
+): Promise<TestResult> {
+  const pools = new TestPools(context.pools, test);
+  try {
+    pools.reserve();
+    const result = await runAttempts(test, testNumber, context, pools);
+    const used = pools.finish();
+    if (used.length > 0) result.pools = used;
+    context.options.events?.emit("testEnd", result);
+    return result;
+  } finally {
+    pools.finish();
+  }
+}
+
+async function runAttempts(
+  test: PreparedTest,
+  testNumber: number,
+  context: RunContext,
+  pools: TestPools,
 ): Promise<TestResult> {
   const { run, folder, driver, options, sessions } = context;
   const { events } = options;
@@ -89,6 +112,7 @@ async function executeTest(
       downloads,
       options,
       sessions,
+      pools,
       renewing,
       recordingDir: join(context.recordingDir, `${order}-${opened}`),
     }).execute();
@@ -97,6 +121,7 @@ async function executeTest(
     const outcome = await attemptWith(false);
     if (outcome.expiredFlow === undefined) return outcome;
     await clearFiles();
+    pools.renew();
     events?.emit("sessionExpired", outcome.expiredFlow, test);
     return attemptWith(true);
   };
@@ -105,6 +130,10 @@ async function executeTest(
   let outcome = await attempt();
   const attempts = [toAttemptResult(outcome, startedAt, started)];
   while (outcome.failure && !outcome.stopped && attempts.length <= retries) {
+    if (!pools.renew()) {
+      context.warn(noRowForRetry);
+      break;
+    }
     await clearFiles();
     const failed = attempts.at(-1) as AttemptResult;
     events?.emit("testRetry", failed, attempts.length + 1, retries + 1);
@@ -140,7 +169,6 @@ async function executeTest(
     ...(attempts.length > 1 && !failure ? { flaky: true } : {}),
     ...(outcome.stopped ? { stopped: true } : {}),
   };
-  events?.emit("testEnd", result);
   return result;
 }
 
@@ -149,10 +177,29 @@ export async function run(
   driver: Driver,
   options: RunOptions = {},
 ): Promise<RunResult> {
+  const pools = await RunPools.open(
+    prepared.project,
+    prepared.pools,
+    prepared.tests,
+  );
+  try {
+    return await runTests(prepared, driver, options, pools);
+  } finally {
+    pools.close();
+  }
+}
+
+async function runTests(
+  prepared: PreparedRun,
+  driver: Driver,
+  options: RunOptions,
+  pools: RunPools,
+): Promise<RunResult> {
   const { resultsDir, keepRuns, capture } = prepared.project.config.settings;
   const startedAt = new Date();
   const started = performance.now();
   const folder = await createRunFolder(resultsDir, startedAt);
+  pools.begin(folder.id);
   options.events?.emit("runStart", folder);
   const git = await readGitState(prepared.project.config.root, process.env);
   const recordingDir = await mkdtemp(join(tmpdir(), "probevia-recording-"));
@@ -171,6 +218,7 @@ export async function run(
     driver,
     options,
     sessions: new Map(),
+    pools,
     recordingDir,
     ffmpeg: capture.video === "off" ? [] : await findFfmpeg(),
     warn: (message) => {

@@ -50,6 +50,7 @@ const optionsFor = (base?: string): SessionOptions => ({
     targets: {},
     variables: {},
     allowlist: [],
+    pools: {},
     settings: defaultSettings,
   },
 });

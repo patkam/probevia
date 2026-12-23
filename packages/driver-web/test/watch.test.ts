@@ -106,6 +106,7 @@ async function watch() {
       targets: {},
       variables: {},
       allowlist: [],
+      pools: {},
       settings: defaultSettings,
     },
     labels,

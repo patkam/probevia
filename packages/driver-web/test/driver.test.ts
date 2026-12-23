@@ -48,6 +48,7 @@ beforeAll(async () => {
       targets: {},
       variables: {},
       allowlist: [],
+      pools: {},
       settings: { ...defaultSettings, resultsDir: join(root, "results") },
     },
   };

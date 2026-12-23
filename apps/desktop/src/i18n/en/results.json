@@ -71,6 +71,12 @@
     "inFlow": "This step is in {{file}}. Change it there",
     "needsOther": "Cannot search by text, because this step checks a text or a value"
   },
+  "exportReport": "Export HTML report",
+  "saving": "Saving",
+  "savingPart": "Saving {{done}} / {{total}}",
+  "saved": "Saved: {{name}}",
+  "saveMedia": "Download pictures and video (.zip)",
+  "savePictures": "Download all pictures (.zip)",
   "usedRow": "Test data: {{row}}",
   "checkRow": "Check row {{number}} of the test data"
 }

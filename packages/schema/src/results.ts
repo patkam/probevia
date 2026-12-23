@@ -146,6 +146,14 @@ export const attemptReportSchema = z.strictObject({
   errorAt: errorPositionSchema.optional(),
 });
 
+export const poolUseSchema = z.strictObject({
+  pool: nonEmptyString,
+  row: z.int().min(1).describe("ลำดับของแถวในไฟล์ CSV ตอนที่ run ไม่นับหัวตาราง"),
+  values: z
+    .record(z.string(), z.string())
+    .describe("ค่าในแถว ไม่รวมคอลัมน์ที่เป็นค่าลับ"),
+});
+
 export const dataRowSchema = z.strictObject({
   number: z.int().min(1).describe("ลำดับแถว ไม่นับหัวตาราง"),
   label: z.string().describe("ค่าแรกของแถว ใช้เรียกแถวใน report"),
@@ -175,6 +183,11 @@ export const testReportSchema = z.strictObject({
     .optional()
     .describe("บรรทัดที่พังนอก step ใน test ที่เขียนเป็น TypeScript"),
   session: sessionReportSchema.optional(),
+  pools: z
+    .array(poolUseSchema)
+    .min(1)
+    .optional()
+    .describe("แถวของข้อมูลใช้ครั้งเดียวที่ test นี้ใช้ไป รวมทุกรอบ"),
   video: videoReportSchema.optional(),
   videoError: z.string().optional().describe("เหตุผลที่บันทึกหรือแปลง video ไม่ได้"),
   network: networkReportSchema.optional(),
@@ -229,6 +242,7 @@ export type AttemptReport = z.infer<typeof attemptReportSchema>;
 export type SessionReport = z.infer<typeof sessionReportSchema>;
 export type StepProblem = z.infer<typeof stepProblemSchema>;
 export type StepReport = z.infer<typeof stepReportSchema>;
+export type PoolUse = z.infer<typeof poolUseSchema>;
 export type DataRowReport = z.infer<typeof dataRowSchema>;
 export type TestReport = z.infer<typeof testReportSchema>;
 export type GitState = z.infer<typeof gitStateSchema>;

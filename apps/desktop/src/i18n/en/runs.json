@@ -1,10 +1,9 @@
 {
   "title": "Runs",
-  "help": "Click a run to see its results",
   "column": {
     "time": "Time",
     "tests": "Tests",
-    "environment": "Environment",
+    "environment": "Tested on",
     "result": "Result",
     "duration": "Duration"
   },
@@ -49,5 +48,33 @@
   "seeResult": "See details",
   "noBrowserHelp": "Probevia uses {{browser}} from this computer by default, but found neither Chrome nor Edge. Install {{browser}} yourself and try again, or download Chromium to use instead, about 100 to 300 MB, once. It then continues by itself.",
   "chosenBrowserHelp": "This test or project is set to use {{browser}}, which Probevia cannot download. Install {{browser}} yourself and try again, or choose another browser in Settings or in the test file.",
-  "openSettings": "Go to Settings"
+  "openSettings": "Go to Settings",
+  "more": "Show more",
+  "count_one": "{{count}} run",
+  "count_other": "{{count}} runs",
+  "noMatch": "No runs match these filters",
+  "filter": {
+    "result": "Result",
+    "environment": "Environment",
+    "all": "All results",
+    "passed": "Passed",
+    "failed": "Failed",
+    "stopped": "Stopped",
+    "everywhere": "All environments",
+    "from": "From",
+    "to": "To",
+    "clear": "Clear filters"
+  },
+  "deleteOld": "Delete old results",
+  "deleteWhich": "Delete results",
+  "age": {
+    "90": "Older than 90 days",
+    "30": "Older than 30 days",
+    "7": "Older than 7 days",
+    "all": "All of them"
+  },
+  "deleteHelp_one": "Deletes {{count}} run with its pictures, video and report from this computer. This cannot be undone.",
+  "deleteHelp_other": "Deletes {{count}} runs with their pictures, videos and reports from this computer. This cannot be undone.",
+  "deleteCount_one": "Delete {{count}} run",
+  "deleteCount_other": "Delete {{count}} runs"
 }

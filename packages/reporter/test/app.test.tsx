@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/ui/app.js";
@@ -200,6 +206,15 @@ describe("a kept session", () => {
     render(<App results={results([test({ steps: [skipped] })])} />);
     expect(screen.getByText(/ใช้ session ที่ login ไว้แล้ว/)).toBeTruthy();
   });
+});
+
+it("shows which rows of a data pool were used", () => {
+  const pools = [{ pool: "phone", row: 3, values: { number: "0812" } }];
+  render(<App results={results([test({ pools })])} />);
+  const [row] = within(
+    screen.getByRole("list", { name: "ข้อมูลใช้ครั้งเดียวที่ใช้ไป" }),
+  ).getAllByRole("listitem");
+  expect(row?.textContent).toBe("ใช้ข้อมูล phone แถวที่ 3number 0812");
 });
 
 describe("a run that passed", () => {

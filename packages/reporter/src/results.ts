@@ -188,6 +188,19 @@ function toTest(result: TestResult, root: string, mask: Mask): TestReport {
           attempts: result.attempts.map((item) => toAttempt(item, root, mask)),
         }),
     ...(result.session === undefined ? {} : { session: result.session }),
+    ...(result.pools === undefined
+      ? {}
+      : {
+          pools: result.pools.map(({ values, ...use }) => ({
+            ...use,
+            values: Object.fromEntries(
+              Object.entries(values).map(([name, value]) => [
+                name,
+                mask(value),
+              ]),
+            ),
+          })),
+        }),
     ...(result.video === undefined ? {} : { video: { path: result.video } }),
     ...(result.videoError === undefined
       ? {}

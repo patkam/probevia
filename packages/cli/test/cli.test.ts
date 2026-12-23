@@ -7,7 +7,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { type Driver, listRuns } from "@probevia/core";
 import { resultsSchema } from "@probevia/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -476,5 +476,66 @@ describe("init", () => {
     expect(await cli(["init", "--env", "dev=example"])).toBe(2);
     expect(printed()).toContain("dev=https://dev.example.com");
     expect(printed()).toContain('"example" ไม่ใช่ URL');
+  });
+});
+
+describe("pool", () => {
+  const usesPhone =
+    'name: a\nsteps:\n  - goto: "https://example.com/${pool.phone.number}/${pool.phone.password}"\n';
+
+  async function addProject() {
+    await writeFile(
+      join(cwd, "probevia.config.yaml"),
+      "version: 1\nname: s\nenvironments: { uat: {}, dev: {} }\ndefaultEnv: uat\n",
+    );
+    await writeFile(join(cwd, "new.csv"), "number,password\n1,pa55word\n");
+    await addTest("a", usesPhone);
+  }
+
+  it("adds rows, uses them once and gives them back", async () => {
+    await addProject();
+    expect(await cli(["pool", "list"])).toBe(0);
+    expect(output.at(-1)).toContain("ยังไม่มี pool");
+    expect(await cli(["pool", "import", "phone", "new.csv"])).toBe(0);
+    expect(output.at(-1)).toBe("เพิ่ม 1 แถวใน pools/uat/phone.csv");
+    expect(await cli(["pool", "import", "phone", "new.csv"])).toBe(0);
+    expect(output.at(-1)).toContain("ข้ามแถวที่ซ้ำ 1 แถว");
+    expect(await cli(["run"], { driver: driver() })).toBe(0);
+    const [run] = (
+      await listRuns(join(cwd, "probevia-results"), {}, { limit: 1 })
+    ).runs;
+    const results = await readFile(
+      join(run?.dir ?? "", "results.json"),
+      "utf8",
+    );
+    expect(resultsSchema.parse(JSON.parse(results)).tests[0]?.pools).toEqual([
+      { pool: "phone", row: 1, values: { number: "1" } },
+    ]);
+    const report = await readFile(join(run?.dir ?? "", "report.html"), "utf8");
+    expect(`${results}${report}${printed()}`).not.toContain("pa55word");
+    output = [];
+    expect(await cli(["run"], { driver: driver() })).toBe(4);
+    expect(output.at(-1)).toBe(
+      'pools/uat/phone.csv pool "phone" ใน environment "uat" มีแถวว่างไม่พอ ต้องใช้ 1 แถว เหลือ 0 แถว ขาดอีก 1 แถว',
+    );
+    expect(await cli(["pool", "list", "--env", "uat"])).toBe(0);
+    expect(output.at(-1)).toBe("uat/phone  ว่าง 0  จอง 0  ใช้แล้ว 1");
+    const release = ["pool", "release", "phone", "--run"];
+    expect(await cli([...release, basename(run?.dir ?? "")])).toBe(0);
+    expect(output.at(-1)).toBe('คืน 1 แถวใน pool "phone"');
+    expect(await cli(["run"], { driver: driver() })).toBe(0);
+  });
+
+  it("explains what is wrong with a file, and needs a project", async () => {
+    expect(await cli(["pool", "list"])).toBe(2);
+    expect(output.at(-1)).toBe("ไม่พบ probevia.config.yaml");
+    await addProject();
+    await mkdir(join(cwd, "pools/dev"), { recursive: true });
+    await writeFile(join(cwd, "pools/dev/phone.csv"), "a\n1,2\n");
+    const config = ["--config", "probevia.config.yaml"];
+    expect(await cli(["pool", "list", ...config])).toBe(0);
+    expect(output.at(-1)).toBe(
+      "pools/dev/phone.csv:2:1 จำนวนช่องไม่เท่ากับหัวตาราง",
+    );
   });
 });

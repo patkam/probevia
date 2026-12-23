@@ -9,6 +9,7 @@ import {
   flowFileShape,
   locatorSchema,
   nonEmptyString,
+  poolNameSchema,
   stepSchema,
   variablesSchema,
 } from "@probevia/schema";
@@ -18,10 +19,13 @@ import type {
   FlowSummary,
   OpenedFlow,
   OpenedTest,
+  PoolImport,
+  PoolRow,
+  PoolSummary,
   ProjectSettings,
   ProjectSummary,
+  RunPage,
   RunResults,
-  RunSummary,
   SavedSteps,
   TestData,
   TestList,
@@ -36,6 +40,28 @@ const configChange = z.strictObject({
   value: z.json().optional(),
 });
 
+const pool = {
+  path,
+  environment: nonEmptyString.optional(),
+  pool: poolNameSchema,
+};
+
+const dataRow = z.int().min(1);
+
+const reportedTest = z.strictObject({
+  file: nonEmptyString,
+  name: z.string(),
+  browser: browserSchema,
+  row: dataRow.optional(),
+});
+
+const runFilters = {
+  status: z.enum(["passed", "failed", "stopped"]).optional(),
+  environment: nonEmptyString.optional(),
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+};
+
 const editedSteps = z.array(
   z.strictObject({ step: stepSchema, from: z.int().min(0).optional() }),
 );
@@ -43,7 +69,6 @@ const editedSteps = z.array(
 const flowParams = flowFileShape.params.unwrap();
 
 const dataFile = { path, data: dataSourceSchema, version: nonEmptyString };
-const dataRow = z.int().min(1);
 
 export const methodParams = {
   "engine.info": z.strictObject({}),
@@ -62,7 +87,12 @@ export const methodParams = {
     environments: z.record(nonEmptyString, nonEmptyString),
   }),
   "project.watch": z.strictObject({ path: path.nullable() }),
-  "project.runs": z.strictObject({ path, limit: z.int().min(1).max(200) }),
+  "project.runs": z.strictObject({
+    path,
+    ...runFilters,
+    limit: z.int().min(1).max(200),
+    offset: z.int().min(0).optional(),
+  }),
   "tests.list": z.strictObject({ path }),
   "tests.setTags": z.strictObject({
     path,
@@ -167,6 +197,23 @@ export const methodParams = {
     har: nonEmptyString,
     to: nonEmptyString,
   }),
+  "run.export": z.strictObject({
+    path,
+    runId: nonEmptyString,
+    to: nonEmptyString,
+  }),
+  "runs.delete": z.strictObject({ path, before: z.iso.datetime().optional() }),
+  "media.export": z.strictObject({
+    path,
+    runId: nonEmptyString,
+    test: reportedTest,
+    media: z.discriminatedUnion("kind", [
+      z.strictObject({ kind: z.literal("picture"), path: nonEmptyString }),
+      z.strictObject({ kind: z.literal("video") }),
+      z.strictObject({ kind: z.literal("all") }),
+    ]),
+    to: nonEmptyString,
+  }),
   "test.history": z.strictObject({
     path,
     file: nonEmptyString,
@@ -174,6 +221,27 @@ export const methodParams = {
     browser: browserSchema,
     row: dataRow.optional(),
     limit: z.int().min(1).max(50),
+  }),
+  "pool.list": z.strictObject({
+    path,
+    environment: nonEmptyString.optional(),
+  }),
+  "pool.rows": z.strictObject(pool),
+  "pool.import": z.strictObject({
+    ...pool,
+    source: z.union([
+      z.strictObject({ file: nonEmptyString }),
+      z.strictObject({ text: nonEmptyString }),
+    ]),
+  }),
+  "pool.release": z.strictObject({
+    ...pool,
+    rows: z.array(nonEmptyString).min(1),
+  }),
+  "pool.setWarnAt": z.strictObject({
+    path,
+    pool: poolNameSchema,
+    warnAt: z.int().min(0),
   }),
   "browser.status": z.strictObject({ browser: browserSchema }),
   "browser.list": z.strictObject({}),
@@ -189,7 +257,7 @@ export interface MethodResults {
   "project.changeUrl": ProjectSettings;
   "project.create": ProjectSummary;
   "project.watch": null;
-  "project.runs": RunSummary[];
+  "project.runs": RunPage;
   "tests.list": TestList;
   "tests.setTags": null;
   "tests.move": { file: string };
@@ -221,7 +289,15 @@ export interface MethodResults {
   "thumbnail.read": { image: string | null };
   "run.results": RunResults;
   "run.saveHar": null;
+  "run.export": null;
+  "runs.delete": { deleted: number };
+  "media.export": null;
   "test.history": TestRun[];
+  "pool.list": PoolSummary[];
+  "pool.rows": PoolRow[];
+  "pool.import": PoolImport;
+  "pool.release": { released: number };
+  "pool.setWarnAt": null;
   "browser.status": { installed: boolean };
   "browser.list": BrowserState[];
   "browser.install": null;

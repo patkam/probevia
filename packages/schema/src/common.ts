@@ -21,6 +21,25 @@ export const variableNameSchema = z
   .string()
   .regex(variableNamePattern, variableNameRule);
 
+export const poolNameSchema = z
+  .string()
+  .regex(/^[\p{L}\p{M}\p{N}_-]+$/u, "ใช้ได้เฉพาะตัวอักษรไทยหรืออังกฤษ ตัวเลข _ และ -");
+
+const poolReference = /^pool\.([^.]+)\.([^.]+)$/;
+
+export interface PoolReference {
+  pool: string;
+  column: string;
+}
+
+export function parsePoolReference(name: string): PoolReference | undefined {
+  const [, pool, column] = poolReference.exec(name) ?? [];
+  return poolNameSchema.safeParse(pool).success &&
+    variableNameSchema.safeParse(column).success
+    ? { pool: pool as string, column: column as string }
+    : undefined;
+}
+
 export const scalarSchema = z.union([z.string(), z.number(), z.boolean()]);
 
 export type Scalar = z.infer<typeof scalarSchema>;

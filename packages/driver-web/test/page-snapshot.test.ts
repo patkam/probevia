@@ -79,6 +79,7 @@ beforeAll(async () => {
       targets: {},
       variables: {},
       allowlist: [],
+      pools: {},
       settings: defaultSettings,
     },
   });

@@ -3,6 +3,7 @@ import {
   displayPath,
   formatDiagnostic,
   loadProject,
+  PoolShortageError,
   ProbeviaError,
   parseDuration,
   projectTemplates,
@@ -23,6 +24,7 @@ import {
 } from "commander";
 import { type InitFlags, initCommand } from "./init-command.js";
 import { type CliContext, exitCodes } from "./io.js";
+import { addPoolCommands } from "./pool-command.js";
 import { type RunFlags, runCommand } from "./run-command.js";
 import { reporterNames } from "./terminal-reporter.js";
 import { version } from "./version.js";
@@ -150,6 +152,7 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
       );
       finish(exitCodes.passed);
     });
+  addPoolCommands(program, context, finish);
   program
     .command("mcp")
     .description("เปิด MCP server ผ่าน stdio ให้ AI เช่น Claude ใช้ Probevia")
@@ -213,7 +216,9 @@ export async function execute(
       for (const diagnostic of error.diagnostics) {
         context.err(formatDiagnostic(diagnostic, context.cwd));
       }
-      return exitCodes.invalid;
+      return error instanceof PoolShortageError
+        ? exitCodes.poolShortage
+        : exitCodes.invalid;
     }
     throw error;
   }

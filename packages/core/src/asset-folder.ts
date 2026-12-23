@@ -1,6 +1,7 @@
 import { copyFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { type RunFolder, safeFileName } from "./run-folder.js";
+import { safeFileName } from "./file-names.js";
+import type { RunFolder } from "./run-folder.js";
 
 export class AssetFolder {
   readonly #run: RunFolder;

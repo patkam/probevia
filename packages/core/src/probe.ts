@@ -1,4 +1,9 @@
-import { type Step, type StepName, stepNames } from "@probevia/schema";
+import {
+  type PoolReference,
+  type Step,
+  type StepName,
+  stepNames,
+} from "@probevia/schema";
 import { callSite } from "./call-site.js";
 import type { Probe, ProbeSteps } from "./define-test.js";
 import type { FilePosition } from "./diagnostics.js";
@@ -11,6 +16,7 @@ export interface ProbeContext {
   variables(): Readonly<Record<string, string>>;
   env: EnvironmentVariables;
   secrets: SecretRegistry;
+  usePool(reference: PoolReference): string;
   runStep(step: Step, position: FilePosition): Promise<void>;
 }
 
@@ -29,11 +35,28 @@ function watchSecrets(
   });
 }
 
+function poolsOf(usePool: ProbeContext["usePool"]): Probe["pool"] {
+  return new Proxy<Record<string, Record<string, string>>>(
+    {},
+    {
+      get: (_pools, pool) =>
+        new Proxy<Record<string, string>>(
+          {},
+          {
+            get: (_columns, column) =>
+              usePool({ pool: String(pool), column: String(column) }),
+          },
+        ),
+    },
+  );
+}
+
 export function createProbe({
   test,
   variables,
   env,
   secrets,
+  usePool,
   runStep,
 }: ProbeContext): { probe: Probe; finish(): Promise<void> } {
   let finished = false;
@@ -61,6 +84,7 @@ export function createProbe({
     get variables() {
       return variables();
     },
+    pool: poolsOf(usePool),
     env: watchSecrets(env, secrets),
     browser: test.browser,
     baseUrl: test.baseUrl,

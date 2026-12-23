@@ -70,6 +70,7 @@ async function open(recording: Partial<RecordingOptions> = {}) {
       targets: {},
       variables: {},
       allowlist: [],
+      pools: {},
       settings: defaultSettings,
     },
   };

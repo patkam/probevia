@@ -48,17 +48,22 @@ export {
 } from "./edit-steps.js";
 export * from "./edit-test.js";
 export * from "./expand.js";
+export * from "./export-run.js";
+export * from "./file-names.js";
 export * from "./flows.js";
 export * from "./kept-session.js";
 export * from "./live-session.js";
+export { loadPools, type PoolLibrary } from "./pool-files.js";
+export * from "./pools.js";
 export * from "./prepare.js";
 export { ownProcessGroup, stopTree } from "./process-tree.js";
 export * from "./project-stats.js";
 export * from "./recording-session.js";
 export { readText } from "./replace-file.js";
 export * from "./run.js";
-export { type RunFolder, safeFileName } from "./run-folder.js";
+export type { RunFolder } from "./run-folder.js";
 export * from "./run-history.js";
+export { type PoolShortage, PoolShortageError } from "./run-pools.js";
 export * from "./run-results.js";
 export * from "./secret-status.js";
 export {

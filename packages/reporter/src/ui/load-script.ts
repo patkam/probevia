@@ -1,9 +1,11 @@
-import { type Har, networkScriptGlobal } from "@probevia/schema";
 import { toRelativeUrl } from "./format.js";
 
-export function loadHarScript(path: string): Promise<Har | undefined> {
+export function loadScript<Value>(
+  receiver: string,
+  path: string,
+): Promise<Value | undefined> {
   return new Promise((resolve) => {
-    let received: Har | undefined;
+    let received: Value | undefined;
     const script = document.createElement("script");
     const finish = () => {
       script.remove();
@@ -12,13 +14,15 @@ export function loadHarScript(path: string): Promise<Har | undefined> {
     script.addEventListener("load", finish);
     script.addEventListener("error", finish);
     Object.assign(globalThis, {
-      [networkScriptGlobal]: (har: Har) => {
+      [receiver]: (value: Value) => {
         const { currentScript } = document;
-        currentScript?.dispatchEvent(new CustomEvent("har", { detail: har }));
+        currentScript?.dispatchEvent(
+          new CustomEvent("received", { detail: value }),
+        );
       },
     });
-    script.addEventListener("har", (event) => {
-      received = (event as CustomEvent<Har>).detail;
+    script.addEventListener("received", (event) => {
+      received = (event as CustomEvent<Value>).detail;
     });
     script.src = toRelativeUrl(path);
     document.head.append(script);

@@ -61,6 +61,7 @@ export interface Har {
 }
 
 export const networkScriptGlobal = "__probeviaNetwork";
+export const mediaScriptGlobal = "__probeviaMedia";
 
 export type RequestOutcome = "ok" | "failed" | "cancelled" | "pending";
 

@@ -83,6 +83,7 @@ steps:
 
 - [step, locator และการตรวจทุกแบบ](docs/test-file.md)
 - [step ที่หลาย test ใช้ร่วมกัน เช่น login](docs/reusable-steps.md)
+- [ข้อมูลที่ใช้ได้ครั้งเดียว เช่น coupon code](docs/data-pool.md)
 - [test ที่เขียนเป็น TypeScript](docs/typescript.md)
 - [settings, environment และค่าลับของ project](docs/config.md)
 - [report, ภาพ, video และ network](docs/report.md)

@@ -58,6 +58,7 @@ const options = (browser: Browser): SessionOptions => ({
     targets: {},
     variables: {},
     allowlist: [],
+    pools: {},
     settings: defaultSettings,
   },
 });
