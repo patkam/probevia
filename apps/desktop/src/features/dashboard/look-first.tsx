@@ -1,18 +1,23 @@
 import { textOf } from "@probevia/messages";
 import type { FailingTest, ProjectOverview } from "@probevia/protocol";
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useAppState } from "../../app/app-state.js";
 import { useCurrentRun } from "../../app/current-run.js";
-import { useProjectQuery } from "../../app/engine.js";
+import { useProjectQuery, useProjectQueryOptions } from "../../app/engine.js";
 import { useLanguage } from "../../app/language.js";
 import { useNavigation } from "../../app/navigation.js";
 import { Button } from "../../components/ui/button.js";
 import { Card } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
+import { runsLow, totalOf } from "../pools/pool-counts.js";
+import { chosenEnvironment } from "../runs/environment.js";
 import { useStartRun } from "../runs/start-run.js";
 
 const tones = {
   failing: "failed",
+  pool: "failed",
   flaky: "warning",
   neverRun: "neutral",
 } as const;
@@ -70,6 +75,21 @@ function useFailure(): (test: FailingTest) => string {
   };
 }
 
+function useLowPools(path: string) {
+  const { saved } = useAppState();
+  const { data: project } = useProjectQuery("project.summary", { path });
+  const environment =
+    chosenEnvironment(saved, project) ?? project?.environments[0];
+  const { data = [] } = useQuery({
+    ...useProjectQueryOptions()(
+      "pool.list",
+      environment === undefined ? { path } : { path, environment },
+    ),
+    enabled: project !== undefined,
+  });
+  return { environment, low: data.filter(runsLow) };
+}
+
 export function LookFirst({
   path,
   overview,
@@ -77,12 +97,13 @@ export function LookFirst({
   path: string;
   overview: ProjectOverview;
 }) {
-  const { t } = useTranslation("dashboard");
+  const { t } = useTranslation(["dashboard", "pools"]);
   const { go } = useNavigation();
   const start = useStartRun();
   const current = useCurrentRun();
   const failureOf = useFailure();
   const { data } = useProjectQuery("tests.list", { path });
+  const pools = useLowPools(path);
   const { failing, neverRun } = overview;
   const keyOf = ({ file, name }: { file: string; name: string }) =>
     `${file}:${name}`;
@@ -117,6 +138,27 @@ export function LookFirst({
             />
           );
         })}
+        {pools.low.map((pool) => (
+          <Item
+            key={`pool:${pool.name}`}
+            kind="pool"
+            name={t("poolName", { pool: pool.name })}
+            why={
+              pool.available === 0
+                ? t("poolEmpty")
+                : t("poolLeft", { free: pool.available, total: totalOf(pool) })
+            }
+            action={t("pools:addData")}
+            onAct={() =>
+              go({
+                name: "pools",
+                environment: pools.environment,
+                pool: pool.name,
+                importing: true,
+              })
+            }
+          />
+        ))}
         {flaky.map((test) => (
           <Item
             key={keyOf(test)}
@@ -142,9 +184,8 @@ export function LookFirst({
           />
         ))}
       </ul>
-      {failing.length + flaky.length + neverRun.length === 0 && (
-        <p className="px-3.5 py-3 text-muted">{t("nothing")}</p>
-      )}
+      {failing.length + pools.low.length + flaky.length + neverRun.length ===
+        0 && <p className="px-3.5 py-3 text-muted">{t("nothing")}</p>}
     </Card>
   );
 }

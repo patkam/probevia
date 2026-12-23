@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/button.js";
 import { EmptyCard } from "../components/ui/card.js";
 import { DashboardPage } from "../features/dashboard/dashboard-page.js";
+import { PoolsPage } from "../features/pools/pools-page.js";
 import { CreateProjectProvider } from "../features/projects/create-project-dialog.js";
 import { ManageProjectsPage } from "../features/projects/manage-projects-page.js";
 import { OpenProjectProvider } from "../features/projects/open-project.js";
@@ -50,6 +51,8 @@ function ProjectScreen({ screen, path }: { screen: Screen; path: string }) {
           editing={screen.editing}
         />
       );
+    case "pools":
+      return <PoolsPage path={path} {...screen} />;
     case "recorder":
       return <RecorderPage path={path} isFlow={screen.as === "flow"} />;
     case "runs":

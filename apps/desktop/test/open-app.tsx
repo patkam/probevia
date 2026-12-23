@@ -123,6 +123,7 @@ export async function openApp(options: OpenOptions = {}) {
     reports: [] as string[],
     shown: [] as string[],
     folder: undefined as string | undefined,
+    csv: undefined as string | undefined,
     saveTo: undefined as string | undefined,
     fileNames: [] as string[],
     folderTitle: "",
@@ -160,6 +161,7 @@ export async function openApp(options: OpenOptions = {}) {
           calls.folderTitle = title;
           return calls.folder;
         },
+        pickCsvFile: async () => calls.csv,
         pickSaveFile: async (name) => {
           calls.fileNames.push(name);
           return calls.saveTo;

@@ -52,7 +52,7 @@ it("shows pools and their rows while tests use them", async () => {
 it("refuses a run when no row is left, until rows are added", async () => {
   const { client, next, path, place, start } = await withPool("number\n");
   await expect(start()).rejects.toMatchObject({
-    reason: "problems",
+    reason: "poolShort",
     problems: [{ file: join(path, "pools/dev/phone.csv") }],
   });
   const added = await client.call("pool.import", {

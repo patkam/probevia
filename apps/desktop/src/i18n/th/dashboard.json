@@ -27,7 +27,8 @@
   "kind": {
     "failing": "พัง",
     "flaky": "ไม่นิ่ง",
-    "neverRun": "ยังไม่รัน"
+    "neverRun": "ยังไม่รัน",
+    "pool": "ข้อมูลใกล้หมด"
   },
   "failedAt": "พังที่ step {{step}}",
   "failedLast": "พังในการรันล่าสุด",
@@ -37,5 +38,8 @@
   "seeResult": "ดูผล",
   "editSteps": "แก้ step",
   "run": "รัน",
-  "named": "{{action}} {{name}}"
+  "named": "{{action}} {{name}}",
+  "poolName": "Data pool: {{pool}}",
+  "poolLeft": "เหลือ {{free}} จาก {{total}} แถว",
+  "poolEmpty": "หมดแล้ว เทสต์ที่ใช้ pool นี้จะหยุดก่อนรัน"
 }

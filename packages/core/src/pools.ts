@@ -172,10 +172,17 @@ export async function importPool(
     });
   }
   const file = poolFile(project.root, environmentOf(project), name);
-  const from =
-    "file" in source ? source.file : join(project.root, `${name}.csv`);
-  const text = "file" in source ? await readImport(source.file) : source.text;
-  return { file, ...(await addToSeed(file, parseSeed(name, from, text))) };
+  const given =
+    "file" in source
+      ? parseSeed(name, source.file, await readImport(source.file))
+      : parseSeed(
+          name,
+          join(project.root, `${name}.csv`),
+          source.text,
+          loadPools(project.root, environmentOf(project)).get(name)?.seed
+            ?.columns,
+        );
+  return { file, ...(await addToSeed(file, given)) };
 }
 
 async function readImport(file: string): Promise<string> {

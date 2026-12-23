@@ -28,6 +28,12 @@ export type Screen =
   | { name: "tests" }
   | { name: "test"; file: string; line?: number; dataRow?: number }
   | { name: "reusableSteps"; file?: string; line?: number; editing?: boolean }
+  | {
+      name: "pools";
+      environment?: string | undefined;
+      pool?: string;
+      importing?: boolean;
+    }
   | { name: "recorder"; as?: "flow" }
   | { name: "runs" }
   | { name: "run" }

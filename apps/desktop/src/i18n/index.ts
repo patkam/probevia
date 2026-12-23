@@ -9,6 +9,7 @@ import enErrors from "./en/errors.json";
 import enFlows from "./en/flows.json";
 import enInspector from "./en/inspector.json";
 import enLayout from "./en/layout.json";
+import enPools from "./en/pools.json";
 import enProjects from "./en/projects.json";
 import enRecorder from "./en/recorder.json";
 import enResults from "./en/results.json";
@@ -23,6 +24,7 @@ import thErrors from "./th/errors.json";
 import thFlows from "./th/flows.json";
 import thInspector from "./th/inspector.json";
 import thLayout from "./th/layout.json";
+import thPools from "./th/pools.json";
 import thProjects from "./th/projects.json";
 import thRecorder from "./th/recorder.json";
 import thResults from "./th/results.json";
@@ -39,6 +41,7 @@ const th = {
   inspector: thInspector,
   flows: thFlows,
   layout: thLayout,
+  pools: thPools,
   projects: thProjects,
   recorder: thRecorder,
   report: reportTexts.th,
@@ -57,6 +60,7 @@ const en = {
   inspector: enInspector,
   flows: enFlows,
   layout: enLayout,
+  pools: enPools,
   projects: enProjects,
   recorder: enRecorder,
   report: reportTexts.en,

@@ -108,8 +108,20 @@ function parseTable(file: string, text: string): string[][] {
   }
 }
 
-export function parseSeed(name: string, file: string, text: string): PoolSeed {
-  const [columns, ...records] = parseTable(file, text);
+export function parseSeed(
+  name: string,
+  file: string,
+  text: string,
+  known: readonly string[] = [],
+): PoolSeed {
+  const table = parseTable(file, text);
+  const [first] = table;
+  const names = known.map((column) => column.toLowerCase());
+  const startsWithRow =
+    first?.length === known.length &&
+    !first.some((cell) => names.includes(cell.toLowerCase()));
+  const columns = startsWithRow ? [...known] : first;
+  const records = startsWithRow ? table : table.slice(1);
   if (!columns) {
     throw new ProbeviaError({
       file,

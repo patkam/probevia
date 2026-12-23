@@ -457,6 +457,9 @@ it("adds rows from another file or from pasted text", async () => {
     repeated: 1,
   });
   expect(await readFile(file, "utf8")).toBe('b,a\n"x, y",1\n"say ""hi""",2\n');
+  const rows = await importPool(place, "new", { text: "z,3\nz,3\nw,4\n" });
+  expect(rows).toMatchObject({ added: 2, repeated: 0 });
+  expect(await readFile(file, "utf8")).toMatch(/2\nz,3\nw,4\n$/);
   const problem = async (
     name: string,
     source: { file: string } | { text: string },
@@ -464,6 +467,10 @@ it("adds rows from another file or from pasted text", async () => {
   expect(await problem("new", { text: "a,c\n1,2\n" })).toBe(
     'คอลัมน์ไม่ตรงกับ pool "new" ที่มีคือ b, a',
   );
+  expect(await problem("new", { text: "x,1\ny\n" })).toBe(
+    "จำนวนช่องไม่เท่ากับหัวตาราง",
+  );
+  expect(await problem("new", { text: "B,c\n1,2\n" })).toContain("ที่มีคือ b, a");
   expect(await problem("../x", { text })).toContain('ชื่อ pool "../x" ใช้ไม่ได้');
   expect(await problem("new", { file: join(cwd, "no.csv") })).toBe(
     "อ่านไฟล์นี้ไม่ได้",

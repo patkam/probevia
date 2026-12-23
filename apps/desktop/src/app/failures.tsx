@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/button.js";
 import { Dialog } from "../components/ui/dialog.js";
 import { useLanguage } from "./language.js";
+import { useNavigation } from "./navigation.js";
 
 export function ProblemList({ problems }: { problems: readonly Problem[] }) {
   const { t } = useTranslation();
@@ -58,7 +59,7 @@ type Attempt = (action: () => Promise<unknown>) => Promise<boolean>;
 const AttemptContext = createContext<Attempt | undefined>(undefined);
 
 export function FailureProvider({ children }: { children: ReactNode }) {
-  const { t } = useTranslation(["errors", "common"]);
+  const { t } = useTranslation(["errors", "common", "pools"]);
   const [failure, setFailure] = useState<{ error: unknown }>();
   const attempt = useCallback<Attempt>(async (action) => {
     try {
@@ -69,18 +70,34 @@ export function FailureProvider({ children }: { children: ReactNode }) {
       return false;
     }
   }, []);
+  const { go } = useNavigation();
   const close = () => setFailure(undefined);
+  const poolShort =
+    failure?.error instanceof EngineError &&
+    failure.error.reason === "poolShort";
   return (
     <AttemptContext value={attempt}>
       {children}
       {failure && (
         <Dialog
-          title={t("title")}
+          title={t(poolShort ? "pools:short" : "title")}
           onClose={close}
           footer={
-            <Button look="primary" onClick={close}>
-              {t("common:close")}
-            </Button>
+            <>
+              {poolShort && (
+                <Button
+                  onClick={() => {
+                    close();
+                    go({ name: "pools", importing: true });
+                  }}
+                >
+                  {t("pools:addData")}
+                </Button>
+              )}
+              <Button look="primary" onClick={close}>
+                {t("common:close")}
+              </Button>
+            </>
           }
         >
           <FailureText error={failure.error} />

@@ -1,6 +1,7 @@
 import {
   ChartColumn,
   CircleDot,
+  Database,
   LayoutDashboard,
   List,
   ListRestart,
@@ -17,6 +18,7 @@ const links = [
   { name: "dashboard", icon: LayoutDashboard, screens: ["dashboard"] },
   { name: "tests", icon: List, screens: ["tests", "test"] },
   { name: "reusableSteps", icon: ListRestart, screens: ["reusableSteps"] },
+  { name: "pools", icon: Database, screens: ["pools"] },
   { name: "recorder", icon: CircleDot, screens: ["recorder"] },
   { name: "runs", icon: ChartColumn, screens: ["runs", "run", "result"] },
   { name: "settings", icon: Settings, screens: ["settings"] },

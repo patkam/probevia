@@ -29,7 +29,8 @@
   "kind": {
     "failing": "Failed",
     "flaky": "Flaky",
-    "neverRun": "Not run"
+    "neverRun": "Not run",
+    "pool": "Data running low"
   },
   "failedAt": "Failed at step {{step}}.",
   "failedLast": "Failed in the latest run.",
@@ -39,5 +40,8 @@
   "seeResult": "See result",
   "editSteps": "Edit steps",
   "run": "Run",
-  "named": "{{action}} {{name}}"
+  "named": "{{action}} {{name}}",
+  "poolName": "Data pool: {{pool}}",
+  "poolLeft": "{{free}} of {{total}} rows left",
+  "poolEmpty": "Empty. Tests that use this pool stop before running."
 }

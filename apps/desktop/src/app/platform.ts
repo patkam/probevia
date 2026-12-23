@@ -6,6 +6,7 @@ export interface Platform {
   loadState(): Promise<unknown>;
   saveState(state: unknown): Promise<void>;
   pickFolder(title: string): Promise<string | undefined>;
+  pickCsvFile(title: string): Promise<string | undefined>;
   pickSaveFile(name: string): Promise<string | undefined>;
   showInFolder(path: string): Promise<void>;
   openReport(path: string): Promise<void>;
