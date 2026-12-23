@@ -1,0 +1,72 @@
+import { access, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { displayPath, moveTest, setTestTags } from "../src/index.js";
+import { failure, project } from "./helpers.js";
+
+const steps = "steps:\n  - goto: https://example.com\n";
+
+it.each([
+  ["name: a\n", ["smoke", " cart ", "smoke"], "name: a\ntags: [smoke, cart]\n"],
+  [
+    "name: a # first\ntags: [old] # why\n",
+    ["ตะกร้า"],
+    "name: a # first\ntags: [ตะกร้า] # why\n",
+  ],
+  ["name: a\ntags:\n  - old\n  - older\n", ["new"], "name: a\ntags: [new]\n"],
+  ["name: a\ntags: [old]\n", [], "name: a\n"],
+  ["name: a\n", [], "name: a\n"],
+  ["name: a\r\n", ["b"], "name: a\r\ntags: [b]\r\n"],
+])("rewrites only the tags of %j", async (header, tags, expected) => {
+  const end = header.includes("\r") ? steps.replaceAll("\n", "\r\n") : steps;
+  const dir = await project({ "tests/a.probe.yaml": header + end });
+  await setTestTags(dir, "tests/a.probe.yaml", tags);
+  const text = await readFile(join(dir, "tests/a.probe.yaml"), "utf8");
+  expect(text).toBe(expected + end);
+});
+
+it("adds tags after a name at the end of the file", async () => {
+  const dir = await project({
+    "tests/a.probe.yaml": `${steps}name: a`,
+  });
+  await setTestTags(dir, "tests/a.probe.yaml", ["b"]);
+  const text = await readFile(join(dir, "tests/a.probe.yaml"), "utf8");
+  expect(text).toBe(`${steps}name: a\ntags: [b]\n`);
+});
+
+it("changes only YAML tests of the project", async () => {
+  const dir = await project({ "tests/a.probe.ts": "" });
+  const [typescript] = await failure(() =>
+    setTestTags(dir, "tests/a.probe.ts", ["b"]),
+  );
+  expect(typescript?.message).toContain("TypeScript");
+  const [outside] = await failure(() =>
+    setTestTags(dir, "../a.probe.yaml", ["b"]),
+  );
+  expect(outside?.message).toContain("tests/");
+});
+
+it("moves a test into a suite and back", async () => {
+  const dir = await project({ "tests/a.probe.yaml": `name: a\n${steps}` });
+  const moved = await moveTest(dir, "tests/a.probe.yaml", " ตะกร้า / ลบ ");
+  expect(displayPath(moved, dir)).toBe("tests/ตะกร้า/ลบ/a.probe.yaml");
+  await access(moved);
+  expect(await moveTest(dir, "tests/ตะกร้า/ลบ/a.probe.yaml", "ตะกร้า/ลบ")).toBe(
+    moved,
+  );
+  const back = await moveTest(dir, "tests/ตะกร้า/ลบ/a.probe.yaml", "");
+  expect(displayPath(back, dir)).toBe("tests/a.probe.yaml");
+});
+
+it("does not replace a test, or leave the tests folder", async () => {
+  const dir = await project({
+    "tests/a.probe.yaml": "mine",
+    "tests/cart/a.probe.yaml": "other",
+  });
+  const [taken] = await failure(() =>
+    moveTest(dir, "tests/a.probe.yaml", "cart"),
+  );
+  expect(taken?.message).toContain('"cart"');
+  const moved = await moveTest(dir, "tests/a.probe.yaml", "../..");
+  expect(displayPath(moved, dir)).toMatch(/^tests\//);
+});

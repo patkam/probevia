@@ -1,0 +1,21 @@
+{
+  "windowTitle": "Probevia — {{project}}",
+  "mainMenu": "Main menu",
+  "general": "General",
+  "dashboard": "Dashboard",
+  "tests": "Tests",
+  "reusableSteps": "Reusable steps",
+  "recorder": "Recorder",
+  "runs": "Runs",
+  "settings": "Settings",
+  "engine": {
+    "connecting": "Starting the engine",
+    "ready": "Engine ready",
+    "failed": "Engine is not running"
+  },
+  "engineVersion": "engine {{version}}",
+  "engineFailed": "The engine could not start",
+  "engineFailedHelp": "The engine reads projects and runs tests. Try again. If it still fails, close and reopen the app.",
+  "offline": "On this computer",
+  "running": "Running {{done}}/{{total}}"
+}

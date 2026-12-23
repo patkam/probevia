@@ -1,0 +1,176 @@
+// @vitest-environment jsdom
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { loadProject } from "@probevia/core";
+import { screen, waitFor, within } from "@testing-library/react";
+import { expect, it } from "vitest";
+import {
+  button,
+  folder,
+  nav,
+  openApp,
+  pick,
+  shop,
+  typeInto,
+} from "./open-app.js";
+
+const label = (name: string) => screen.findByLabelText(name);
+
+async function openSettings(path: string) {
+  const app = await openApp({ projects: [path] });
+  await screen.findByRole("table");
+  await app.user.click(nav("ตั้งค่า"));
+  await screen.findByRole("heading", { name: "เว็บเป้าหมาย" });
+  return app;
+}
+
+it("saves settings that probevia run then uses", async () => {
+  const path = await shop();
+  const file = join(path, "probevia.config.yaml");
+  await writeFile(file, `# ของทีม\n${await readFile(file, "utf8")}`);
+  const { user } = await openSettings(path);
+  const { config: before } = await loadProject({ cwd: path });
+  expect(before.settings.retries).toBe(0);
+
+  const retries = await label("รันซ้ำเมื่อพัง");
+  await typeInto(user, retries, "-1");
+  await screen.findByText("ต้องเป็นเลขจำนวนเต็มตั้งแต่ 0");
+  await typeInto(user, retries, "2");
+  const timeout = await label("เวลารอสูงสุดต่อ step");
+  await typeInto(user, timeout, "10");
+  await screen.findByText("ต้องเป็นแบบ 500ms, 10s หรือ 1m");
+  await typeInto(user, timeout, "3s");
+  await pick(user, "เบราว์เซอร์", "Firefox");
+  await typeInto(
+    user,
+    await label("URL ของ web (dev)"),
+    "https://a.example.com",
+  );
+  await user.type(await label("ชื่อตัวแปรใหม่ของ dev"), "1x");
+  await user.type(await label("ค่าของตัวแปรใหม่ของ dev"), "qa{Enter}");
+  await screen.findByText(/ห้ามขึ้นต้นด้วยตัวเลข/);
+  await typeInto(user, await label("ชื่อตัวแปรใหม่ของ dev"), "user");
+  await typeInto(user, await label("ค่าของ user ใน dev"), "qa2");
+
+  await waitFor(async () => {
+    const { config } = await loadProject({ cwd: path, envName: "dev" });
+    expect(config).toMatchObject({
+      settings: { retries: 2, timeout: "3s", browser: "firefox" },
+      targets: { web: { baseUrl: "https://a.example.com" } },
+      variables: { user: "qa2" },
+    });
+  });
+  expect(await readFile(file, "utf8")).toContain("# ของทีม");
+  await user.click(await button("เอา user ออก"));
+  await waitFor(() =>
+    expect(screen.queryByLabelText("ค่าของ user ใน dev")).toBeNull(),
+  );
+});
+
+it("adds, chooses and deletes environments and websites", async () => {
+  const path = await shop();
+  const { user } = await openSettings(path);
+  const newName = await label("ชื่อ environment ใหม่");
+  await user.type(newName, "dev{Enter}");
+  await screen.findByText("มีชื่อนี้แล้ว");
+  await typeInto(user, newName, "uat");
+  const uat = await screen.findByRole("region", { name: "uat" });
+  const url = within(uat).getByLabelText("URL ของ web (uat)");
+  expect(url.getAttribute("placeholder")).toContain("https://shop.example.com");
+  await typeInto(user, url, "https://uat.example.com");
+  await waitFor(async () =>
+    expect(
+      (await loadProject({ cwd: path, envName: "uat" })).config.targets.web,
+    ).toEqual({ baseUrl: "https://uat.example.com" }),
+  );
+  await typeInto(user, url, " ");
+  await user.click(within(uat).getByRole("button", { name: "ใช้เป็นค่าเริ่มต้น" }));
+  await within(uat).findByText("ค่าเริ่มต้น");
+  await user.click(await button("ลบ uat"));
+  await user.click(await button("ยกเลิก"));
+  await user.click(await button("ลบ uat"));
+  await user.click(await button("ลบ environment"));
+  await waitFor(() =>
+    expect(screen.queryByRole("region", { name: "uat" })).toBeNull(),
+  );
+  await user.type(await label("ชื่อเว็บ"), "admin");
+  await user.type(await label("URL ของ"), "https://admin.example.com{Enter}");
+  await label("URL ของ admin");
+  await user.click(await button("เอา admin ออก"));
+  await waitFor(() =>
+    expect(screen.queryByLabelText("URL ของ admin")).toBeNull(),
+  );
+  const { config } = await loadProject({ cwd: path });
+  expect(config.envName).toBe("dev");
+});
+
+it("never shows or saves a secret", async () => {
+  const path = await shop({
+    ".env": "QA_PASSWORD=very-secret",
+    ".env.staging": "QA_TOKEN=also-secret",
+    "tests/a.probe.yaml":
+      "name: a\nsteps:\n  - type: { into: { label: x }, text: '${env.QA_PASSWORD}${env.QA_TOKEN}${env.QA_USER}' }\n",
+  });
+  const { user } = await openSettings(path);
+  const secrets = (await screen.findByText("QA_PASSWORD")).closest("ul");
+  const rows = within(secrets as HTMLElement).getAllByRole("listitem");
+  expect(rows.map((row) => row.textContent)).toEqual([
+    "QA_PASSWORDใส่ค่าแล้ว",
+    "QA_TOKENยังไม่ได้ใส่ค่าใน dev",
+    "QA_USERยังไม่ได้ใส่ค่าใน dev, staging",
+  ]);
+  expect(document.body.innerHTML).not.toMatch(/very-secret|also-secret/);
+  const file = join(path, "probevia.config.yaml");
+  const before = await readFile(file, "utf8");
+  await user.type(await label("ชื่อตัวแปรใหม่ของ dev"), "password");
+  await user.type(await label("ค่าของตัวแปรใหม่ของ dev"), "hunter22{Enter}");
+  await screen.findByRole("dialog", { name: "ทำไม่สำเร็จ" });
+  expect(await readFile(file, "utf8")).toBe(before);
+});
+
+it("shows changes made to the config outside the app", async () => {
+  const path = await folder({
+    "probevia.config.yaml": "version: 1\nname: x\n",
+    "tests/a.probe.yaml": "name: a\nsteps:\n  - goto: https://example.com\n",
+    ".env": "",
+  });
+  await openSettings(path);
+  await screen.findByText(/ยังไม่มี environment/);
+  await screen.findByText(/ยังไม่ได้ใช้ค่าลับ/);
+  await writeFile(
+    join(path, "probevia.config.yaml"),
+    "version: 1\nname: x\nenvironments:\n  live:\n    variables: { n: 1, on: true, s: a }\nsettings: { timeout: 7s }\n",
+  );
+  await screen.findByRole("region", { name: "live" });
+  expect(((await label("เวลารอสูงสุดต่อ step")) as HTMLInputElement).value).toBe(
+    "7s",
+  );
+});
+
+it("keeps numbers and true or false as they were", async () => {
+  const path = await folder({
+    "probevia.config.yaml":
+      "version: 1\nname: x\nenvironments:\n  live:\n    variables: { n: 1, on: true }\n",
+    "tests/a.probe.yaml": "name: a\nsteps:\n  - goto: https://example.com\n",
+  });
+  const { user } = await openSettings(path);
+  await typeInto(user, await label("ค่าของ n ใน live"), "2");
+  await typeInto(user, await label("ค่าของ on ใน live"), "false");
+  await waitFor(async () =>
+    expect(
+      await readFile(join(path, "probevia.config.yaml"), "utf8"),
+    ).toContain("{ n: 2, on: false }"),
+  );
+});
+
+it("lets you choose the language before there is a project", async () => {
+  const { user } = await openApp();
+  await user.click(nav("ตั้งค่า"));
+  await user.click(
+    within(await screen.findByRole("group", { name: "ภาษาของแอป" })).getByRole(
+      "button",
+      { name: "English" },
+    ),
+  );
+  await screen.findByRole("heading", { name: "Settings" });
+});

@@ -1,0 +1,85 @@
+import type { EngineMessage } from "@probevia/messages";
+import type { Browser, Scalar, Step } from "@probevia/schema";
+
+export interface Problem {
+  message: EngineMessage;
+  file?: string;
+  line?: number;
+  column?: number;
+}
+
+export type RunStatus = "passed" | "failed";
+
+export interface RunSummary {
+  id: string;
+  startedAt: string;
+  durationMs: number;
+  status: RunStatus;
+  environment?: string;
+  passed: number;
+  failed: number;
+  tests: string[];
+  reportFile: string;
+}
+
+export type ProjectState = "ready" | "missing" | "noConfig" | "invalid";
+
+export interface ProjectSummary {
+  path: string;
+  state: ProjectState;
+  problems: Problem[];
+  name?: string;
+  browser?: Browser;
+  url?: string;
+  environments: string[];
+  defaultEnvironment?: string;
+  testCount: number;
+  lastRun?: RunSummary;
+}
+
+export interface EnvironmentSettings {
+  name: string;
+  targets: Record<string, string>;
+  variables: Record<string, Scalar>;
+}
+
+export interface SecretState {
+  name: string;
+  missingIn: string[];
+}
+
+export interface ProjectSettings {
+  name: string;
+  targets: { name: string; baseUrl: string }[];
+  environments: EnvironmentSettings[];
+  defaultEnvironment?: string;
+  browser: Browser;
+  timeout: string;
+  retries: number;
+  secrets: SecretState[];
+}
+
+export type StepPhase = "beforeEach" | "steps" | "afterEach";
+
+export interface PlannedStep {
+  phase: StepPhase;
+  step: Step;
+}
+
+export interface TestSummary {
+  file: string;
+  suite: string;
+  name: string;
+  tags: string[];
+  browsers: Browser[];
+  written: "yaml" | "typescript";
+  steps?: PlannedStep[];
+  needsReview: boolean;
+  runsCommands: boolean;
+  lastResult?: { status: RunStatus; startedAt: string };
+}
+
+export interface TestList {
+  tests: TestSummary[];
+  problems: Problem[];
+}

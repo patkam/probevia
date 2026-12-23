@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@probevia/core": "workspace:*",
+    "@probevia/messages": "workspace:*",
     "@probevia/schema": "workspace:*",
     "xmlbuilder2": "^5.1.4"
   },

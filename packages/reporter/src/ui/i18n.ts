@@ -271,8 +271,10 @@ const en: typeof th = {
 
 export const languages = { th: "ไทย", en: "English" } as const;
 
+const { lang } = document.documentElement;
+
 i18next.use(initReactI18next).init({
-  lng: "th",
+  lng: Object.hasOwn(languages, lang) ? lang : "th",
   fallbackLng: "th",
   resources: { th: { translation: th }, en: { translation: en } },
   interpolation: { escapeValue: false },

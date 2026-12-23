@@ -1,0 +1,25 @@
+import type { EngineConnection } from "@probevia/protocol";
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { open } from "@tauri-apps/plugin-dialog";
+import { LazyStore } from "@tauri-apps/plugin-store";
+import type { Platform } from "./platform.js";
+
+const stateKey = "state";
+
+export function tauriPlatform(): Platform {
+  const store = new LazyStore("probevia.json");
+  return {
+    connectEngine: () => invoke<EngineConnection>("engine_connection"),
+    loadState: () => store.get(stateKey),
+    saveState: async (state) => {
+      await store.set(stateKey, state);
+      await store.save();
+    },
+    pickFolder: async (title) =>
+      (await open({ directory: true, title })) ?? undefined,
+    showProject: (path) => invoke("show_project", { path }),
+    openReport: (path) => invoke("open_report", { path }),
+    setTitle: (title) => getCurrentWindow().setTitle(title),
+  };
+}

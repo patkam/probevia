@@ -4,7 +4,7 @@ import { type TestFile, testFileSchema } from "@probevia/schema";
 import { stringify } from "yaml";
 import { safeFileName } from "./run-folder.js";
 
-const testsFolder = "tests";
+export const testsFolder = "tests";
 const testSuffix = ".probe.yaml";
 
 const keyOrder = Object.keys(testFileSchema.shape);

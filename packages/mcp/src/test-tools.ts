@@ -6,7 +6,7 @@ import {
   displayPath,
   formatDiagnostic,
   type LoadedTest,
-  listRunIds,
+  lastResults,
   loadTests,
   ProbeviaError,
   prepareRun,
@@ -24,39 +24,6 @@ import { defineTool, type Tool, type ToolCall, toJson } from "./tool.js";
 import type { Workspace } from "./workspace.js";
 
 const defaultWaitMs = 40_000;
-const longestHistory = 50;
-
-interface LastResult {
-  status: TestReport["status"];
-  runId: string;
-  startedAt: string;
-}
-
-const keyOf = (file: string, name: string) => JSON.stringify([file, name]);
-
-async function lastResults(
-  resultsDir: string,
-  wanted: ReadonlySet<string>,
-): Promise<Map<string, LastResult>> {
-  const found = new Map<string, LastResult>();
-  const ids = await listRunIds(resultsDir);
-  for (const runId of ids.slice(0, longestHistory)) {
-    if ([...wanted].every((key) => found.has(key))) break;
-    const results = await readResults(resultsDir, runId).catch(() => undefined);
-    const inRun = new Map<string, LastResult>();
-    for (const { file, name, status, startedAt } of results?.tests ?? []) {
-      const key = keyOf(file, name);
-      if (inRun.get(key)?.status !== "failed") {
-        inRun.set(key, { status, runId, startedAt });
-      }
-    }
-    for (const [key, result] of inRun) {
-      if (!found.has(key)) found.set(key, result);
-    }
-  }
-  return found;
-}
-
 async function loadEach(files: readonly string[], root: string) {
   const tests: LoadedTest[] = [];
   const problems: string[] = [];
@@ -166,7 +133,7 @@ export class TestTools {
       );
     const last = await lastResults(
       settings.resultsDir,
-      new Set(shown.map(({ file, test }) => keyOf(file, test.name))),
+      shown.map(({ file, test }) => ({ file, name: test.name })),
     );
     return toJson({
       tests: shown.map(({ file, test }) => ({
@@ -175,7 +142,7 @@ export class TestTools {
         tags: test.tags ?? [],
         ...(test.env ? { env: test.env } : {}),
         ...(test.needsReview ? { needsReview: true } : {}),
-        lastResult: last.get(keyOf(file, test.name)) ?? null,
+        lastResult: last(file, test.name) ?? null,
       })),
       ...(problems.length > 0 ? { problems } : {}),
     });

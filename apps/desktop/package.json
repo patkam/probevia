@@ -5,20 +5,43 @@
   "description": "Desktop app for QA",
   "type": "module",
   "license": "MIT",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean",
-    "typecheck": "tsc --noEmit"
+    "build": "vite build",
+    "dev": "vite",
+    "tauri": "node scripts/tauri.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
   },
   "dependencies": {
-    "@probevia/schema": "workspace:*"
+    "@base-ui/react": "^1.10.0",
+    "@probevia/messages": "workspace:*",
+    "@probevia/protocol": "workspace:*",
+    "@probevia/schema": "workspace:*",
+    "@tanstack/react-query": "^5.108.9",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-store": "^2.5.1",
+    "i18next": "^27.2.16",
+    "lucide-react": "^1.95.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@probevia/core": "workspace:*",
+    "@probevia/engine-host": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "playwright-core": "1.63.0",
+    "tailwindcss": "^4.3.5",
+    "ws": "^8.23.4"
   }
 }

@@ -1,0 +1,22 @@
+[package]
+name = "probevia-desktop"
+version = "0.0.0"
+description = "Desktop app for QA"
+license = "MIT"
+edition = "2024"
+rust-version = "1.94"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+dunce = "1"
+getrandom = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-shell = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-store = "2"

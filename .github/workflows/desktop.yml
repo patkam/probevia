@@ -1,0 +1,74 @@
+name: desktop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - apps/**
+      - packages/**
+      - examples/demo-shop/**
+      - pnpm-lock.yaml
+      - .github/workflows/desktop.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            app: apps/desktop/src-tauri/target/release/probevia-desktop.exe
+            bundle: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          - os: macos
+            app: apps/desktop/src-tauri/target/release/bundle/macos/Probevia.app/Contents/MacOS/probevia-desktop
+            bundle: apps/desktop/src-tauri/target/release/bundle/macos/Probevia.app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: build the app
+        run: pnpm tauri build
+      - name: cargo test
+        run: cargo test --release --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: build the CLI
+        run: pnpm turbo run build --filter=probevia
+      - name: install Chromium
+        run: pnpm probevia install-browsers chromium
+      - name: let the test reach the page of the app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name probevia-desktop.exe -Value "--remote-debugging-port=9333" -Force
+      - name: open the app, run tests in it and close it
+        shell: bash
+        run: node apps/desktop/test/app/try-app.mjs "$PWD/${{ matrix.app }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probevia-${{ matrix.os }}
+          path: |
+            ${{ matrix.bundle }}
+            app-pictures
+          retention-days: 14

@@ -1,6 +1,7 @@
 import type { Results, TestReport } from "@probevia/schema";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useEngineText } from "./engine-text.js";
 import { formatTime } from "./format.js";
 import { useNetwork } from "./load-network.js";
 import { NetworkPanel } from "./network-panel.js";
@@ -38,6 +39,7 @@ function firstStepToShow({ steps }: TestReport): number {
 
 function Outcome({ test }: { test: TestReport }) {
   const { t } = useTranslation();
+  const say = useEngineText();
   if (test.status === "passed") {
     return (
       <p className="rounded border-2 border-passed bg-passed-wash px-4 py-3 text-[13px] font-semibold text-passed">
@@ -56,7 +58,7 @@ function Outcome({ test }: { test: TestReport }) {
           : t("failedAt", { step: index + 1, total: test.steps.length })}
       </p>
       <p className="mt-1 text-sm whitespace-pre-wrap wrap-anywhere">
-        {test.error}
+        {say(test.error ?? "")}
       </p>
       {test.errorAt && (
         <p className="mt-1 font-mono text-xs text-muted wrap-anywhere">
@@ -69,6 +71,7 @@ function Outcome({ test }: { test: TestReport }) {
 
 function EarlierAttempts({ test }: { test: TestReport }) {
   const { t } = useTranslation();
+  const say = useEngineText();
   const { attempts = [] } = test;
   if (attempts.length === 0) return null;
   return (
@@ -81,7 +84,7 @@ function EarlierAttempts({ test }: { test: TestReport }) {
               <span className="text-muted">
                 {t("attempt", { attempt: index + 1 })}
               </span>{" "}
-              <span className="whitespace-pre-wrap">{error}</span>
+              <span className="whitespace-pre-wrap">{say(error ?? "")}</span>
             </p>
             {errorAt && (
               <p className="font-mono text-muted">
@@ -100,10 +103,11 @@ function EarlierAttempts({ test }: { test: TestReport }) {
 
 function NetworkView({ test, capture }: TestDetailsProps) {
   const { t } = useTranslation();
+  const say = useEngineText();
   const { network, networkError } = test;
   const loaded = useNetwork(network);
   if (networkError !== undefined) {
-    return <Note>{t("network.failed", { reason: networkError })}</Note>;
+    return <Note>{t("network.failed", { reason: say(networkError) })}</Note>;
   }
   if (!network) {
     return (

@@ -1,7 +1,11 @@
 import { defaultSettings, type SessionOptions } from "@probevia/core";
 import { chromium, firefox } from "playwright-core";
 import { afterEach, expect, it, vi } from "vitest";
-import { installBrowsers, webDriver } from "../src/index.js";
+import {
+  installBrowsers,
+  isBrowserInstalled,
+  webDriver,
+} from "../src/index.js";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -53,3 +57,10 @@ it("closes the browser when a page cannot open", async () => {
 it("runs the Playwright installer", async () => {
   expect(await installBrowsers(["chromium"], ["--dry-run"])).toBe(0);
 }, 30_000);
+
+it("tells if a browser is on this computer", () => {
+  vi.spyOn(firefox, "executablePath").mockReturnValue("/no/such/browser");
+  vi.spyOn(chromium, "executablePath").mockReturnValue(process.execPath);
+  expect(isBrowserInstalled("firefox")).toBe(false);
+  expect(isBrowserInstalled("chromium")).toBe(true);
+});

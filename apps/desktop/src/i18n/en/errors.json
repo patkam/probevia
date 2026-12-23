@@ -1,0 +1,6 @@
+{
+  "title": "That did not work",
+  "internal": "Something unexpected went wrong: {{detail}}",
+  "disconnected": "The engine closed before it finished. Try again.",
+  "page": "This page cannot be shown"
+}

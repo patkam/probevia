@@ -1,0 +1,25 @@
+{
+  "cancel": "Cancel",
+  "close": "Close",
+  "back": "Back",
+  "next": "Next",
+  "remove": "Remove",
+  "removeItem": "Remove {{name}}",
+  "save": "Save",
+  "open": "Open",
+  "tryAgain": "Try again",
+  "loading": "Loading",
+  "passed": "Passed",
+  "failed": "Failed",
+  "neverRun": "Never run",
+  "line": "line {{line}}",
+  "browser": {
+    "chromium": "Chromium",
+    "firefox": "Firefox",
+    "webkit": "WebKit"
+  },
+  "name": "Name",
+  "value": "Value",
+  "count_one": "{{count}} test",
+  "count_other": "{{count}} tests"
+}

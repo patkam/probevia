@@ -19,6 +19,18 @@
       "outputs": ["coverage/**"],
       "env": ["PROBEVIA_TEST_BROWSER"],
       "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
+    "@probevia/engine-host#test": {
+      "dependsOn": ["build", "@probevia/driver-web#test"],
+      "outputs": ["coverage/**"],
+      "env": ["PROBEVIA_TEST_BROWSER"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
+    "@probevia/desktop#test": {
+      "dependsOn": ["build", "@probevia/driver-web#test"],
+      "outputs": ["coverage/**"],
+      "env": ["PROBEVIA_TEST_BROWSER"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
     }
   }
 }

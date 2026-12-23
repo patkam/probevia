@@ -1,0 +1,164 @@
+// @vitest-environment jsdom
+import type { Step } from "@probevia/schema";
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import { StepText } from "../src/features/tests/step-text.js";
+import { startI18n } from "../src/i18n/index.js";
+
+afterEach(cleanup);
+
+const save = { role: "button", name: "Save" };
+const mail = { label: "Email" };
+
+const sentences: [Step, string, string][] = [
+  [{ goto: "/cart" }, "เปิดหน้า /cart", "Open /cart"],
+  [{ click: save }, "คลิกปุ่ม Save", "Click the button Save"],
+  [
+    { hover: { role: "img", name: "Logo" } },
+    "เลื่อนเมาส์ไปที่ img Logo",
+    "Hover over the img Logo",
+  ],
+  [
+    { type: { into: mail, text: "{{x}} <b>" } },
+    "พิมพ์ {{x}} <b> ในช่อง Email",
+    "Type {{x}} <b> in the field Email",
+  ],
+  [
+    { type: { into: { placeholder: "Find" }, text: "" } },
+    "ล้างค่าในช่อง Find",
+    "Clear the field Find",
+  ],
+  [{ press: "Enter" }, "กดปุ่ม Enter", "Press Enter"],
+  [{ press: { key: "Tab" } }, "กดปุ่ม Tab", "Press Tab"],
+  [
+    { press: { key: "Tab", into: mail } },
+    "กดปุ่ม Tab ในช่อง Email",
+    "Press Tab in the field Email",
+  ],
+  [
+    { select: { from: { css: "#size" }, option: ["S", "M"] } },
+    "เลือก S, M ใน element #size",
+    "Select S, M in the element #size",
+  ],
+  [
+    { upload: { into: mail, files: "a.png" } },
+    "เลือกไฟล์ a.png ในช่อง Email",
+    "Upload a.png to the field Email",
+  ],
+  [{ wait: "2s" }, "รอ 2s", "Wait 2s"],
+  [
+    { wait: { for: { text: "Done" } } },
+    "รอจนเห็นข้อความ Done",
+    "Wait until the text Done is visible",
+  ],
+  [
+    { wait: { for: { testId: "spin" }, state: "hidden" } },
+    "รอจน test id spin หายไป",
+    "Wait until test id spin is gone",
+  ],
+  [{ screenshot: "Home" }, "ถ่ายภาพหน้าจอ Home", "Take screenshot Home"],
+  [
+    { screenshot: { name: "Home", area: "fullPage" } },
+    "ถ่ายภาพหน้าจอ Home",
+    "Take screenshot Home",
+  ],
+  [{ use: "login" }, "เรียกใช้ขั้นตอน login", "Use steps login"],
+  [
+    { download: "a.csv" },
+    "เก็บไฟล์ที่ดาวน์โหลดเป็น a.csv",
+    "Save the download as a.csv",
+  ],
+  [
+    { file: { path: "a.csv", expect: { exists: true } } },
+    "ตรวจไฟล์ a.csv",
+    "Check file a.csv",
+  ],
+  [{ shell: { run: "ls" } }, "รันคำสั่ง ls", "Run command ls"],
+  [
+    { storage: { type: "cookie", key: "a", value: "hidden", set: true } },
+    "ตั้งค่า cookie a",
+    "Set cookie a",
+  ],
+  [
+    { storage: { type: "cookie", key: "a", expect: { exists: true } } },
+    "ตรวจค่า cookie a",
+    "Check cookie a",
+  ],
+  [
+    { storage: { type: "cookie", key: "a", remove: true } },
+    "ลบ cookie a",
+    "Remove cookie a",
+  ],
+  [
+    { storage: { type: "cookie", clear: true } },
+    "ล้าง cookie ทั้งหมด",
+    "Clear all cookie",
+  ],
+  [{ expect: { url: "/a" } }, "ตรวจว่า URL คือ /a", "Check that the URL is /a"],
+  [
+    { expect: { url: { equals: "/a" } } },
+    "ตรวจว่า URL คือ /a",
+    "Check that the URL is /a",
+  ],
+  [
+    { expect: { url: { contains: "a" } } },
+    "ตรวจว่า URL มี a",
+    "Check that the URL contains a",
+  ],
+  [
+    { expect: { url: { matches: "a+" } } },
+    "ตรวจว่า URL ตรงกับรูปแบบ a+",
+    "Check that the URL matches a+",
+  ],
+  [
+    { expect: { text: "Hello" } },
+    "ตรวจว่าเห็นข้อความ Hello",
+    "Check that the text Hello is visible",
+  ],
+  [
+    { expect: { role: "status", hidden: true } },
+    "ตรวจว่าไม่เห็น status",
+    "Check that the status is hidden",
+  ],
+  [
+    { expect: { ...save, text: "Go", value: { contains: "x" } } },
+    "ตรวจว่าปุ่ม Save มีข้อความตรงกับ Go · ตรวจว่าค่าในปุ่ม Save มีคำว่า x",
+    "Check that the button Save has the text Go · Check that the value of the button Save contains x",
+  ],
+  [
+    { expect: { ...mail, text: { equals: "a" }, value: "b" } },
+    "ตรวจว่าช่อง Email มีข้อความตรงกับ a · ตรวจว่าช่อง Email มีค่า b",
+    "Check that the field Email has the text a · Check that the field Email has the value b",
+  ],
+  [
+    { expect: { testId: "row", count: 2 } },
+    "ตรวจว่ามี test id row 2 รายการ",
+    "Check that there are 2 of test id row",
+  ],
+  [
+    { expect: { testId: "row", count: { min: 1 } } },
+    "ตรวจว่ามี test id row อย่างน้อย 1 รายการ",
+    "Check that there are at least 1 of test id row",
+  ],
+  [
+    { expect: { testId: "row", count: { max: 3 } } },
+    "ตรวจว่ามี test id row ไม่เกิน 3 รายการ",
+    "Check that there are at most 3 of test id row",
+  ],
+  [
+    { expect: { testId: "row", count: { min: 1, max: 3 }, visible: true } },
+    "ตรวจว่ามี test id row 1 ถึง 3 รายการ · ตรวจว่าเห็น test id row",
+    "Check that there are 1 to 3 of test id row · Check that test id row is visible",
+  ],
+];
+
+it.each(["th", "en"] as const)("writes every step in %s", async (language) => {
+  await startI18n(language);
+  const shown = sentences.map(([step]) => {
+    const { container } = render(<StepText step={step} />);
+    return container.textContent;
+  });
+  expect(shown).toEqual(
+    sentences.map(([, th, en]) => (language === "th" ? th : en)),
+  );
+});

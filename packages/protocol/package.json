@@ -16,9 +16,12 @@
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
   },
   "dependencies": {
-    "@probevia/schema": "workspace:*"
+    "@probevia/messages": "workspace:*",
+    "@probevia/schema": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

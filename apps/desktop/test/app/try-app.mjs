@@ -1,0 +1,128 @@
+import { spawn } from "node:child_process";
+import { cp, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { chromium } from "playwright-core";
+import {
+  closeWindow,
+  descendantsOf,
+  listProcesses,
+  waitFor,
+  waitUntilGone,
+} from "./processes.mjs";
+
+const [command, ...args] = process.argv.slice(2);
+const identifier = "dev.probevia.desktop";
+const appName = /^probevia-deskto(p|p\.exe)?$/i;
+const debugPort = 9333;
+const canDrive = process.platform === "win32";
+const root = resolve(import.meta.dirname, "../../../..");
+const pictures = resolve("app-pictures");
+
+const dataFolder = {
+  win32: () => process.env.APPDATA,
+  darwin: () => join(homedir(), "Library/Application Support"),
+  linux: () => process.env.XDG_DATA_HOME ?? join(homedir(), ".local/share"),
+}[process.platform]();
+
+async function prepareProject() {
+  const project = join(await mkdtemp(join(tmpdir(), "probevia-try-")), "shop");
+  await cp(join(root, "examples/demo-shop"), project, { recursive: true });
+  const state = {
+    language: "en",
+    projects: [{ path: project, name: "shop" }],
+    current: project,
+    environments: {},
+  };
+  await mkdir(join(dataFolder, identifier), { recursive: true });
+  await writeFile(
+    join(dataFolder, identifier, "probevia.json"),
+    JSON.stringify({ state }),
+  );
+}
+
+async function openApp() {
+  const started = spawn(command, args, {
+    stdio: "inherit",
+    shell: canDrive && !command.endsWith(".exe"),
+    env: {
+      ...process.env,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}`,
+    },
+  });
+  started.on("error", (error) => {
+    throw error;
+  });
+  const app = await waitFor(
+    "the app to open",
+    () => listProcesses().find(({ name }) => appName.test(name)),
+    15 * 60_000,
+  );
+  await waitFor("the engine", () =>
+    descendantsOf(app.pid).find(({ name }) => name.startsWith("probevia-node")),
+  );
+  if (!canDrive) {
+    await sleep(3000);
+    return { app };
+  }
+  const browser = await waitFor("the page", () =>
+    chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`).catch(() => null),
+  );
+  const page = browser.contexts()[0].pages()[0];
+  await page.getByText("Engine ready").waitFor();
+  return { app, browser, page };
+}
+
+async function closeAndCheck({ app, browser }, close) {
+  const family = [app, ...descendantsOf(app.pid)];
+  console.log(`running: ${family.map(({ name }) => name).join(", ")}`);
+  await browser?.close();
+  close(app.pid);
+  await waitUntilGone(family);
+  console.log("closed, nothing left running");
+}
+
+async function runOneTest(page) {
+  await page.getByRole("button", { name: "Run ค้นหาสินค้า" }).first().click();
+  await page.getByText("All passed").waitFor({ timeout: 60_000 });
+  await page.screenshot({ path: join(pictures, "run.png") });
+  await page.getByRole("button", { name: "Tests", exact: true }).click();
+  await page.getByRole("table").waitFor();
+  await page.screenshot({ path: join(pictures, "tests.png") });
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "ไทย" }).first().click();
+  await page.getByRole("heading", { name: "ตั้งค่า" }).waitFor();
+  await page.screenshot({ path: join(pictures, "settings-th.png") });
+  await page.getByRole("button", { name: "English" }).first().click();
+  await page.getByRole("button", { name: "Tests", exact: true }).click();
+  console.log("a test passed inside the app");
+}
+
+async function startAllTests(page) {
+  await page.getByRole("button", { name: "Run all" }).click();
+  await page.getByRole("button", { name: "I have read them, run" }).click();
+  await page.getByRole("img", { name: "Passed" }).first().waitFor();
+}
+
+await mkdir(pictures, { recursive: true });
+await prepareProject();
+const shop = spawn(process.execPath, [
+  join(root, "examples/demo-shop/server.mjs"),
+]);
+try {
+  const first = await openApp();
+  if (first.page) {
+    await runOneTest(first.page);
+    await startAllTests(first.page);
+  }
+  await closeAndCheck(first, closeWindow);
+  if (!args.includes("dev")) {
+    const second = await openApp();
+    if (second.page) await startAllTests(second.page);
+    await closeAndCheck(second, (pid) => process.kill(pid, "SIGKILL"));
+  }
+} finally {
+  shop.kill();
+}
+process.exit(0);

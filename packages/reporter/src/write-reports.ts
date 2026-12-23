@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { displayPath, type PreparedRun, type RunResult } from "@probevia/core";
+import type { Language } from "@probevia/messages";
 import { toHtml } from "./html.js";
 import { toJunitXml } from "./junit.js";
 import { toResults } from "./results.js";
@@ -16,12 +17,13 @@ export interface ReportFiles {
 export interface ReportOptions {
   cwd: string;
   junitPath?: string;
+  language?: Language;
 }
 
 export async function writeReports(
   prepared: PreparedRun,
   run: RunResult,
-  { cwd, junitPath }: ReportOptions,
+  { cwd, junitPath, language }: ReportOptions,
 ): Promise<ReportFiles> {
   const results = toResults(prepared, run);
   const files: ReportFiles = {
@@ -36,7 +38,7 @@ export async function writeReports(
   const template = await readFile(templateFile, "utf8");
   await writeFile(files.json, `${JSON.stringify(results, null, 2)}\n`);
   await writeFile(files.junit, junit);
-  await writeFile(files.html, toHtml(template, results));
+  await writeFile(files.html, toHtml(template, results, language));
   if (junitPath !== undefined) {
     const copy = resolve(cwd, junitPath);
     await mkdir(dirname(copy), { recursive: true });
