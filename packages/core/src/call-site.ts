@@ -24,7 +24,9 @@ export function rememberSymlink(file: string, realFile: string): void {
 }
 
 function shownPath(file: string): string {
-  const folder = [...shownFolders.keys()].find((real) => file.startsWith(real));
+  const folder = [...shownFolders.keys()]
+    .filter((real) => file.startsWith(real))
+    .sort((a, b) => b.length - a.length)[0];
   return folder === undefined
     ? file
     : `${shownFolders.get(folder)}${file.slice(folder.length)}`;

@@ -352,6 +352,20 @@ it("shows the path that was asked for when a folder is a symlink", async () => {
   });
 });
 
+it("shows the closest symlink when one folder is reached through two", async () => {
+  const outer = await project({
+    "shop/probevia.config.yaml": config,
+    "shop/tests/a.probe.ts": `${header}test("a", { tagz: 1 } as never, () => {});\n`,
+  });
+  const links = await project();
+  await symlink(outer, join(links, "outer"), "junction");
+  await symlink(join(outer, "shop"), join(links, "inner"), "junction");
+  for (const cwd of [join(links, "outer/shop"), join(links, "inner")]) {
+    const [found] = await failure(() => prepareRun({ cwd }));
+    expect(found).toMatchObject({ file: join(cwd, "tests/a.probe.ts") });
+  }
+});
+
 it("works in a CommonJS package", async () => {
   const cwd = await shop({
     "package.json": '{ "type": "commonjs" }',
