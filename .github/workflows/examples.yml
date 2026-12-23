@@ -45,7 +45,7 @@ jobs:
       - name: every example in every browser, then the ones that fail on purpose
         run: |
           node examples/demo-shop/server.mjs &
-          pnpm probevia run examples/demo-shop/tests --browser all --video always
+          pnpm probevia run examples/demo-shop/tests --browser all --video always --timeout 20s
           code=0
           pnpm probevia run examples/demo-shop/failing --tag demo-fail || code=$?
           test "$code" = 1
