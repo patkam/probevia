@@ -261,17 +261,21 @@ export class PageWatcher {
     const id = visible[0] ?? (ids[0] as number);
     const element = await this.#describe(frame, id);
     events.action({ type: "click", element });
-    await this.#passing(frame, async () => {
-      const target = this.#at(frame, id);
-      try {
-        await target.click({ timeout: performTimeoutMs });
-      } catch {
-        if (this.#closed || !(await countNow(target))) return;
-        events.problem("blockedClick");
-        const corner = await this.#cornerOf(frame);
-        await this.#page.mouse.click(corner.x + x, corner.y + y);
-      }
-    });
+    const target = this.#at(frame, id);
+    try {
+      await target.hover({ timeout: performTimeoutMs });
+    } catch {
+      if (this.#closed || !(await countNow(target))) return;
+      events.problem("blockedClick");
+      const corner = await this.#cornerOf(frame);
+      await this.#passing(frame, () =>
+        this.#page.mouse.click(corner.x + x, corner.y + y),
+      );
+      return;
+    }
+    await this.#passing(frame, () =>
+      target.click({ force: true, timeout: performTimeoutMs }),
+    );
   }
 
   async #cornerOf(frame: Frame): Promise<{ x: number; y: number }> {

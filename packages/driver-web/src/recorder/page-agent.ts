@@ -344,6 +344,11 @@ export function installPageAgent({
   window.addEventListener(
     "click",
     (event) => {
+      if (event.isTrusted && agent.passing) {
+        setTimeout(() => {
+          agent.passing = false;
+        });
+      }
       if (!takesOver(event)) return;
       if (mode === "pick" || swallowing) {
         swallowing = false;
@@ -401,7 +406,7 @@ export function installPageAgent({
     "input",
     (event) => {
       const target = targetOf(event);
-      if (mode !== "record" || !target || agent.passing || !event.isTrusted) {
+      if (mode !== "record" || !target || !event.isTrusted) {
         return;
       }
       const field = isTextField(target)
@@ -426,7 +431,7 @@ export function installPageAgent({
     "change",
     (event) => {
       const target = targetOf(event);
-      if (mode !== "record" || !target || agent.passing || !event.isTrusted) {
+      if (mode !== "record" || !target || !event.isTrusted) {
         return;
       }
       if (typeOf(target) === "file") void send({ type: "file" });

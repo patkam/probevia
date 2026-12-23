@@ -192,8 +192,13 @@ it(
     await user.locator("select").focus();
     await user.keyboard.press("n");
     await user.locator("select").evaluate(() => {});
+    const checkbox = user.locator("input[type=checkbox]");
     await clickAt("input[type=checkbox]");
+    await vi.waitFor(async () => expect(await checkbox.isChecked()).toBe(true));
     await clickAt("text=รับข่าว");
+    await vi.waitFor(async () =>
+      expect(await checkbox.isChecked()).toBe(false),
+    );
     await clickAt("textarea");
     await user.keyboard.press("Enter");
     await clickAt("[name=q]");
@@ -242,6 +247,7 @@ it(
       buffer: Buffer.from("a"),
     });
     await clickAt("text=ลบ");
+    await vi.waitFor(() => expect(problems).toContain("dialog"));
     await clickAt("text=แท็บใหม่");
     await vi.waitFor(() => expect(problems).toContain("newTab"));
     await session.setMode("off");
@@ -251,7 +257,6 @@ it(
       password: true,
       text: "",
     });
-    expect(problems).toContain("dialog");
   },
   newBrowserTestMs,
 );
@@ -475,6 +480,7 @@ it(
       const { __probeviaSend } = globalThis as unknown as {
         __probeviaSend(message: object): void;
       };
+      __probeviaSend({ type: "input", id: 999, text: "a", password: false });
       __probeviaSend({ type: "click", ids: [999], x: 1, y: 1 });
     });
     await vi.waitFor(() => expect(problems).toContain("lostElement"), 9000);
@@ -489,6 +495,7 @@ it(
     const { closed, user } = await watch();
     await user.close();
     await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce());
+    await session.setMode("record");
   },
   newBrowserTestMs,
 );
