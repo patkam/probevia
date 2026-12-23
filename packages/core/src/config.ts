@@ -1,4 +1,4 @@
-import { access, readFile } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import {
   configSchema,
@@ -10,6 +10,7 @@ import {
 import { defaultAllowlist } from "./allowlist.js";
 import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
 import { loadEnvironmentVariables } from "./env-files.js";
+import { readText } from "./replace-file.js";
 import { looksSecret, SecretRegistry } from "./secrets.js";
 import { didYouMean } from "./suggest.js";
 import { toDiagnostics } from "./validate.js";
@@ -250,7 +251,7 @@ export async function loadProject(
   if (!(await exists(file))) {
     throw new ProbeviaError({ message: `ไม่พบไฟล์ config ${file}` });
   }
-  const { source, config } = parseConfig(file, await readFile(file, "utf8"));
+  const { source, config } = parseConfig(file, await readText(file));
   const root = dirname(file);
   const chosen = chooseEnvironment(source, config, envName);
   const environment = chosen ? config.environments?.[chosen] : undefined;

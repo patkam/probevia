@@ -1,9 +1,9 @@
-import { readFile } from "node:fs/promises";
 import { type Browser, isEnabled, type Step } from "@probevia/schema";
 import { type Diagnostic, displayPath, ProbeviaError } from "./diagnostics.js";
 import { discoverTests, isTypeScriptTest, testFileName } from "./discover.js";
 import { suiteOf } from "./edit-test.js";
 import { findFlowUsage, loadFlows } from "./flows.js";
+import { readText } from "./replace-file.js";
 import { parseTest, type StepField, stepFields } from "./test-loader.js";
 import { TypeScriptFile } from "./typescript-source.js";
 
@@ -28,7 +28,7 @@ const usesShell = (steps: readonly Step[] = []) =>
   steps.some((step) => "shell" in step && isEnabled(step));
 
 async function survey(root: string, file: string): Promise<SurveyedTest[]> {
-  const text = await readFile(file, "utf8");
+  const text = await readText(file);
   const place = { file: displayPath(file, root), suite: suiteOf(root, file) };
   if (isTypeScriptTest(file)) {
     const source = new TypeScriptFile(file, text);

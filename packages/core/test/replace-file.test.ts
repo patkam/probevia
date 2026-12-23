@@ -7,8 +7,9 @@ import {
   symlink,
 } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { expect, it } from "vitest";
-import { replaceFile } from "../src/replace-file.js";
+import { readText, replaceFile } from "../src/replace-file.js";
 import { project } from "./helpers.js";
 
 it("never shows a half-written file to someone who reads it", async () => {
@@ -19,8 +20,9 @@ it("never shows a half-written file to someone who reads it", async () => {
   const reads = (async () => {
     const seen = new Set<string>();
     while (writing) {
-      const text = await readFile(file, "utf8");
+      const text = await readText(file);
       seen.add(`${text[0]}${text.length}`);
+      await sleep(1);
     }
     return seen;
   })();
