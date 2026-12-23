@@ -1,14 +1,21 @@
 import { existsSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defaultSettings, type SessionOptions } from "@probevia/core";
 import type { Browser } from "@probevia/schema";
 import { chromium, firefox } from "playwright-core";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, expect, it, vi } from "vitest";
 import { registry } from "../src/browsers.js";
 import {
   installBrowsers,
   isBrowserInstalled,
   webDriver,
 } from "../src/index.js";
+
+const downloaded = await mkdtemp(join(tmpdir(), "probevia-installed-"));
+await writeFile(join(downloaded, "INSTALLATION_COMPLETE"), "");
+afterAll(() => rm(downloaded, { recursive: true, force: true }));
 
 const cleanups: (() => unknown)[] = [];
 
@@ -17,18 +24,28 @@ afterEach(async () => {
   for (const undo of cleanups.splice(0).reverse()) await undo();
 });
 
-function pretendInstalled(...channels: Browser[]) {
-  for (const name of ["chrome", "msedge"] as const) {
-    vi.spyOn(registry.findExecutable(name), "executablePath").mockReturnValue(
-      channels.includes(name) ? process.execPath : undefined,
-    );
-  }
-  for (const name of ["chromium", "chromium-headless-shell", "firefox"]) {
-    const shown = name.startsWith("chromium") ? "chromium" : "firefox";
-    if (channels.includes(shown)) continue;
-    vi.spyOn(registry.findExecutable(name), "executablePath").mockReturnValue(
-      "/no/such/browser",
-    );
+function pretendInstalled(...browsers: Browser[]) {
+  const places = {
+    chrome: ["chrome"],
+    msedge: ["msedge"],
+    chromium: ["chromium", "chromium-headless-shell"],
+    firefox: ["firefox"],
+  };
+  for (const [browser, names] of Object.entries(places)) {
+    const installed = browsers.includes(browser as Browser);
+    for (const name of names) {
+      const place = registry.findExecutable(name);
+      vi.spyOn(place, "executablePath").mockReturnValue(
+        installed ? process.execPath : undefined,
+      );
+      if (place.directory !== undefined) {
+        const { directory } = place;
+        place.directory = downloaded;
+        cleanups.push(() => {
+          place.directory = directory;
+        });
+      }
+    }
   }
 }
 
@@ -62,6 +79,7 @@ it("passes on other launch problems, and the headed choice", async () => {
   const launch = vi
     .spyOn(chromium, "launch")
     .mockRejectedValue("browserType.launch: no display\nlog");
+  pretendInstalled("chromium");
   await expect(webDriver.open(options("chromium"))).rejects.toThrow(
     "เปิด Chromium ไม่ได้: no display",
   );

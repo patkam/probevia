@@ -16,6 +16,7 @@ const folder = await vi.hoisted(async () => {
   return path;
 });
 
+const parts = ["firefox", "ffmpeg", "winldd"];
 const cleanups: (() => unknown)[] = [];
 
 afterEach(async () => {
@@ -53,7 +54,7 @@ function zip(name: string, data: Buffer): Buffer {
 async function downloadFrom(stall: boolean) {
   const files = new Map<string, Buffer>();
   const server = createServer(({ url = "" }, response) => {
-    const name = url.includes("ffmpeg") ? "ffmpeg" : "firefox";
+    const name = parts.find((part) => url.includes(part)) ?? "";
     const body = files.get(name) ?? Buffer.alloc(0);
     response.writeHead(200, { "content-length": body.length });
     if (stall) response.write(body.subarray(0, body.length / 2));
@@ -67,7 +68,7 @@ async function downloadFrom(stall: boolean) {
   const { port } = server.address() as AddressInfo;
   vi.stubEnv("PLAYWRIGHT_DOWNLOAD_HOST", `http://127.0.0.1:${port}`);
   vi.stubEnv("HTTPS_PROXY", undefined);
-  for (const name of ["firefox", "ffmpeg"]) {
+  for (const name of parts) {
     const { directory = "", executablePath } = registry.findExecutable(name);
     const path = relative(directory, executablePath() ?? "");
     files.set(name, zip(path, Buffer.alloc(3_000_000, 1)));
@@ -84,7 +85,7 @@ it("downloads a browser and tells how far it is", async () => {
     }),
   ).toBe(true);
   expect(seen[0]).toMatchObject({ file: 1, megabytes: 2.9 });
-  expect(seen.at(-1)).toEqual({ file: 2, percent: 100, megabytes: 2.9 });
+  expect(seen.at(-1)).toMatchObject({ percent: 100, megabytes: 2.9 });
   expect((await readdir(folder)).join()).toMatch(/ffmpeg.*firefox/);
 }, 60_000);
 

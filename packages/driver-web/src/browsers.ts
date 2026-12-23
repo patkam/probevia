@@ -30,7 +30,7 @@ const downloadedParts: Readonly<Record<DownloadableBrowser, string[]>> = {
 const preferred: readonly Browser[] = ["chrome", "msedge", "chromium"];
 
 export function incompleteFolders(browser: DownloadableBrowser): string[] {
-  return [...downloadedParts[browser], "ffmpeg"].flatMap((part) => {
+  return [...downloadedParts[browser], "ffmpeg", "winldd"].flatMap((part) => {
     const { directory } = registry.findExecutable(part);
     return directory === undefined || isComplete(directory) ? [] : [directory];
   });
