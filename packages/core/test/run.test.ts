@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { readdir, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { Step } from "@probevia/schema";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -191,12 +192,17 @@ describe("screenshots", () => {
     return { driver, screenshot };
   }
 
+  const threeStepsOnSite = threeSteps
+    .replaceAll("/", "https://a.example/")
+    .replace("pa55wordhttps://a.example/1", "pa55word/1");
+
   async function prepareWith(
     screenshots: ResolvedSettings["capture"]["screenshots"],
+    steps = threeStepsOnSite,
   ) {
     const cwd = await project({
       ".env": "QA_PASSWORD=pa55word\n",
-      "tests/a.probe.yaml": `name: a\nsteps:\n${threeSteps.replaceAll("/", "https://a.example/").replace("pa55wordhttps://a.example/1", "pa55word/1")}`,
+      "tests/a.probe.yaml": `name: a\nsteps:\n${steps}`,
     });
     return prepareRun({ cwd, overrides: { capture: { screenshots } } });
   }
@@ -237,6 +243,39 @@ describe("screenshots", () => {
       screenshots: [],
       screenshotError: "•••• crashed",
     });
+  });
+
+  const goto = "  - goto: https://a.example\n";
+  const expectText = "  - expect: { text: a }\n";
+
+  it("are shared by a step and the quick checks after it", async () => {
+    const { driver, screenshot } = pictures();
+    const steps = `${goto}${expectText}${expectText}${goto}`;
+    const result = await run(await prepareWith("every-step", steps), driver);
+    expect(namesOf(result)).toEqual(
+      ["01", "02", "03", "04"].map((order) => [`${folder}/${order}-after.png`]),
+    );
+    expect(screenshot).toHaveBeenCalledTimes(2);
+  });
+
+  it("are taken while a slow check waits, and again after it", async () => {
+    const taken: string[] = [];
+    const driver: Driver = {
+      open: async () => ({
+        execute: async (step) => {
+          if ("expect" in step) await sleep(150);
+          taken.push(Object.keys(step)[0] ?? "");
+        },
+        screenshot: async () => {
+          taken.push("picture");
+          return Buffer.from("png");
+        },
+        close: async () => {},
+      }),
+    };
+    const steps = `${goto}${expectText}`;
+    await run(await prepareWith("every-step", steps), driver);
+    expect(taken).toEqual(["goto", "picture", "expect", "picture"]);
   });
 });
 

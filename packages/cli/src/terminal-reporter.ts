@@ -1,11 +1,17 @@
 import { EventEmitter } from "node:events";
+import { join } from "node:path";
 import {
   describeStep,
+  displayPath,
   formatPosition,
   type PreparedTest,
   type RunEvents,
+  type RunResult,
+  type StepResult,
   type StepStatus,
+  type TestResult,
 } from "@probevia/core";
+import { createColors } from "picocolors";
 import type { CliContext } from "./io.js";
 
 const marks: Record<StepStatus, string> = {
@@ -26,46 +32,139 @@ export function testTitles(tests: readonly Titled[]) {
     several ? `${name} (${browser})` : name;
 }
 
-export function createTerminalReporter(
-  { cwd, out }: CliContext,
-  titleOf: (test: Titled) => string,
-): RunEvents {
-  const events: RunEvents = new EventEmitter();
-  events.on("testStart", (test) => out(`\n${titleOf(test)}`));
-  events.on("stepEnd", (result) => {
-    const { status, step, position, error, usedFallback, screenshotError } =
-      result;
+export const reporterNames = ["pretty", "dot", "json"] as const;
+
+export type ReporterName = (typeof reporterNames)[number];
+
+export interface ReporterOptions {
+  titleOf(test: Titled): string;
+  skipped: number;
+}
+
+type Colors = ReturnType<typeof createColors>;
+
+const colorOf = (colors: Colors, status: StepStatus) =>
+  ({ passed: colors.green, failed: colors.red, skipped: colors.dim })[status];
+
+class Printer {
+  readonly #context: CliContext;
+  readonly #options: ReporterOptions;
+  readonly #colors: Colors;
+  #runDir = "";
+
+  constructor(context: CliContext, options: ReporterOptions) {
+    this.#context = context;
+    this.#options = options;
+    this.#colors = createColors(context.color ?? false);
+  }
+
+  startRun(dir: string): void {
+    this.#runDir = dir;
+  }
+
+  title(test: Titled): void {
+    this.#context.out(`\n${this.#colors.bold(this.#options.titleOf(test))}`);
+  }
+
+  step(result: StepResult): void {
+    const { cwd, out } = this.#context;
+    const { yellow, red, dim } = this.#colors;
+    const { status, step, position, error } = result;
+    const mark = colorOf(this.#colors, status)(marks[status]);
     const skipped = result.reusedSession ? "ใช้ session เดิม" : "ข้าม";
     const time = status === "skipped" ? skipped : formatTime(result.durationMs);
-    out(`  ${marks[status]} ${describeStep(step)} (${time})`);
-    if (usedFallback) out(`      ใช้ locator สำรอง ${usedFallback}`);
-    if (screenshotError) out(`      ถ่ายภาพไม่ได้: ${screenshotError}`);
-    if (error) {
-      out(`      ${error}`);
-      out(`      ${formatPosition(position, cwd)}`);
-      for (const call of position.calls.toReversed()) {
-        out(`      เรียกจาก ${formatPosition(call, cwd)} (use ${call.flow})`);
-      }
+    const detail = (text: string) => out(`      ${text}`);
+    out(`  ${mark} ${describeStep(step)} ${dim(`(${time})`)}`);
+    if (result.usedFallback) {
+      detail(yellow(`ใช้ locator สำรอง ${result.usedFallback}`));
     }
-  });
-  events.on("sessionExpired", (flow) =>
-    out(`  session เดิมของ ${flow} ใช้ไม่ได้แล้ว login ใหม่`),
-  );
-  events.on("testEnd", (result) => {
+    if (result.screenshotError) {
+      detail(yellow(`ถ่ายภาพไม่ได้: ${result.screenshotError}`));
+    }
+    if (!error) return;
+    detail(red(error));
+    detail(formatPosition(position, cwd));
+    for (const call of position.calls.toReversed()) {
+      detail(`เรียกจาก ${formatPosition(call, cwd)} (use ${call.flow})`);
+    }
+    for (const { path } of result.screenshots) {
+      detail(`ภาพ: ${displayPath(join(this.#runDir, path), cwd)}`);
+    }
+  }
+
+  expired(flow: string): void {
+    const { yellow } = this.#colors;
+    this.#context.out(yellow(`  session เดิมของ ${flow} ใช้ไม่ได้แล้ว login ใหม่`));
+  }
+
+  endTest(result: TestResult): void {
+    const { cwd, out } = this.#context;
     const { steps, error, errorAt, status, durationMs } = result;
+    const { red, dim } = this.#colors;
     const reported = steps.some((step) => step.error !== undefined);
-    if (error && !reported) out(`  ${error}`);
+    if (error && !reported) out(`  ${red(error)}`);
     if (errorAt) out(`  ${formatPosition(errorAt, cwd)}`);
-    out(`${marks[status]} ${titleOf(result)} (${formatTime(durationMs)})`);
-  });
-  events.on("runEnd", ({ tests }) => {
+    const mark = colorOf(this.#colors, status)(marks[status]);
+    const title = this.#options.titleOf(result);
+    out(`${mark} ${title} ${dim(`(${formatTime(durationMs)})`)}`);
+  }
+
+  dot({ status }: TestResult): void {
+    const color = colorOf(this.#colors, status);
+    this.#context.write(color(status === "passed" ? "." : "F"));
+  }
+
+  summary({ tests }: RunResult): void {
+    const { green, red } = this.#colors;
+    const { skipped } = this.#options;
     const passed = tests.filter(({ status }) => status === "passed").length;
+    const failed = tests.length - passed;
     const different = new Set(tests.map(({ file, name }) => `${file} ${name}`));
     const unit = tests.length > different.size ? "รอบ" : "test";
     const total = tests.reduce((sum, { durationMs }) => sum + durationMs, 0);
-    out(
-      `\nผ่าน ${passed} พัง ${tests.length - passed} จาก ${tests.length} ${unit} ใช้เวลา ${formatTime(total)}`,
+    const counts = [
+      green(`ผ่าน ${passed}`),
+      failed > 0 ? red(`พัง ${failed}`) : `พัง ${failed}`,
+      ...(skipped > 0 ? [`ข้าม ${skipped}`] : []),
+    ];
+    this.#context.out(
+      `\n${counts.join(" ")} จาก ${tests.length} ${unit} ใช้เวลา ${formatTime(total)}`,
     );
+  }
+}
+
+function printPretty(events: RunEvents, printer: Printer): void {
+  events.on("testStart", (test) => printer.title(test));
+  events.on("stepEnd", (step) => printer.step(step));
+  events.on("sessionExpired", (flow) => printer.expired(flow));
+  events.on("testEnd", (test) => printer.endTest(test));
+  events.on("runEnd", (run) => printer.summary(run));
+}
+
+function printDots(events: RunEvents, printer: Printer, newLine: () => void) {
+  events.on("testEnd", (test) => printer.dot(test));
+  events.on("runEnd", (run) => {
+    newLine();
+    for (const test of run.tests.filter(({ status }) => status === "failed")) {
+      printer.title(test);
+      for (const step of test.steps) {
+        if (step.status === "failed") printer.step(step);
+      }
+      printer.endTest(test);
+    }
+    printer.summary(run);
   });
+}
+
+export function createTerminalReporter(
+  name: ReporterName,
+  context: CliContext,
+  options: ReporterOptions,
+): RunEvents {
+  const events: RunEvents = new EventEmitter();
+  const printer = new Printer(context, options);
+  events.on("runStart", ({ dir }) => printer.startRun(dir));
+  if (name === "pretty") printPretty(events, printer);
+  if (name === "dot") printDots(events, printer, () => context.write("\n"));
   return events;
 }

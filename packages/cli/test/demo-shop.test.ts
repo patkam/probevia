@@ -43,11 +43,14 @@ beforeEach(() => {
   output = [];
 });
 
+const browser = process.env.PROBEVIA_TEST_BROWSER ?? "chromium";
+
 const runDemo = (...args: string[]) =>
-  execute(["run", ...args], {
+  execute(["run", "--browser", browser, ...args], {
     cwd,
     processEnv: {},
     interactive: false,
+    write: (text) => output.push(text),
     out: (text) => output.push(text),
     err: (text) => output.push(text),
     ask: async () => undefined,
@@ -58,7 +61,7 @@ const reportPath = () => output.at(-1)?.replace("report: ", "") ?? "";
 
 async function screenshotsOf(test: string) {
   return readdir(
-    join(cwd, dirname(reportPath()), `assets/01-${test}-chromium`),
+    join(cwd, dirname(reportPath()), `assets/01-${test}-${browser}`),
   );
 }
 

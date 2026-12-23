@@ -6,6 +6,7 @@ import {
   type SessionOptions,
 } from "@probevia/core";
 import type { Step } from "@probevia/schema";
+import type { Page } from "playwright-core";
 import {
   afterAll,
   afterEach,
@@ -16,6 +17,9 @@ import {
   it,
 } from "vitest";
 import { webDriver } from "../src/index.js";
+import type { StepClock } from "../src/poll.js";
+import { runStorage } from "../src/storage.js";
+import { testedBrowser } from "./tested-browser.js";
 
 type StorageStep = Extract<Step, { storage: unknown }>["storage"];
 
@@ -32,7 +36,7 @@ let session: DriverSession;
 
 const optionsFor = (base?: string): SessionOptions => ({
   testFile: "a.probe.yaml",
-  browser: "chromium",
+  browser: testedBrowser,
   ...(base ? { baseUrl: base } : {}),
   config: {
     root: ".",
@@ -216,7 +220,8 @@ describe("details", () => {
     await storage({ ...cookie, key: "safe", secure: true });
     await storage({ ...cookie, key: "other", domain: ".example.com" });
     await run({ goto: "/" });
-    await run(seen("||safe=1"));
+    const sendsSecureOverHttp = testedBrowser !== "webkit";
+    await run(seen(sendsSecureOverHttp ? "||safe=1" : "||"));
     expect(requests.at(-1)?.cookie).toContain("a=1");
     expect(requests.at(-1)?.cookie).not.toContain("deep");
     await run({ goto: "/deep" });
@@ -233,14 +238,26 @@ describe("details", () => {
     await storage({ type: "cookie", key: "deep", expect: { exists: false } });
   });
 
-  it("explains a cookie that the browser refuses", async () => {
-    expect(
-      await problem({
-        type: "cookie",
-        key: "__Secure-a",
-        value: "1",
-        set: true,
-      }),
-    ).toContain('ตั้ง cookie "__Secure-a" ไม่ได้');
+  it("sets a cookie, or explains that the browser refuses it", async () => {
+    const cookie = { type: "cookie", key: "__Secure-a" } as const;
+    const refused = await storage({ ...cookie, value: "1", set: true }).then(
+      () => undefined,
+      (error: Error) => error.message,
+    );
+    if (testedBrowser === "chromium") expect(refused).toBeDefined();
+    if (refused) expect(refused).toContain('ตั้ง cookie "__Secure-a" ไม่ได้');
+    else await storage({ ...cookie, expect: { exists: true } });
+  });
+
+  it("notices a cookie that the browser drops without an error", async () => {
+    const page = {
+      url: () => "https://a.example/",
+      context: () => ({ addCookies: async () => {}, cookies: async () => [] }),
+    } as unknown as Page;
+    const clock = {} as StepClock;
+    const cookie = { type: "cookie", key: "a", value: "1", set: true } as const;
+    await expect(runStorage(page, cookie, clock, undefined)).rejects.toThrow(
+      'ตั้ง cookie "a" ไม่ได้: browser ไม่รับค่านี้',
+    );
   });
 });

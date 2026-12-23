@@ -11,7 +11,10 @@
 <button type="button" id="send">ส่ง</button>
 <button type="button" disabled>ปิดอยู่</button>
 <input aria-label="อ่านอย่างเดียว" readonly value="คงที่">
+<button type="button" id="load-slow">โหลดช้า</button>
+<button type="button" id="load-never">โหลดไม่จบ</button>
 <p id="log"></p>
+<p id="loaded"></p>
 <p id="visits"></p>
 <p id="hidden" hidden>ซ่อนอยู่</p>
 <ul><li data-testid="item">หนึ่ง</li><li data-testid="item">สอง</li></ul>
@@ -28,6 +31,11 @@ document.querySelector("#send").addEventListener("click", () => log("ส่ง�
 document.querySelector("#send").addEventListener("mouseenter", () => log("ชี้อยู่"));
 document.querySelector("[name=file]").addEventListener("change", (event) => log([...event.target.files].map(({ name }) => name).join(",")));
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") log("กด Escape"); });
+document.querySelector("#load-slow").addEventListener("click", async () => {
+  await fetch("/slow");
+  document.querySelector("#loaded").textContent = "โหลดแล้ว";
+});
+document.querySelector("#load-never").addEventListener("click", () => { fetch("/never"); });
 setTimeout(() => {
   const late = document.createElement("p");
   late.id = "late";

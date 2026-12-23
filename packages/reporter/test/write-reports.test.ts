@@ -102,6 +102,9 @@ it("tells where a step of a flow is, and where it was used", async () => {
 
 it("never writes a secret", async () => {
   const copy = join(cwd, "ci/results/junit.xml");
+  expect(await readFile(copy, "utf8")).toContain(
+    'file="tests/50% off #1.probe.yaml"',
+  );
   for (const file of [...Object.values(files), copy]) {
     const text = await readFile(file, "utf8");
     expect(text).toContain("••••");

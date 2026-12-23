@@ -8,6 +8,7 @@ import {
 import type { Step } from "@probevia/schema";
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { webDriver } from "../src/index.js";
+import { testedBrowser } from "./tested-browser.js";
 
 const html = `<!doctype html><meta charset="utf-8"><p id="seen"></p><script>
 const show = (indexed) => {
@@ -54,7 +55,7 @@ afterAll(() => {
 async function open(extra: Partial<SessionOptions> = {}) {
   const session = await webDriver.open({
     testFile: "a.probe.yaml",
-    browser: "chromium",
+    browser: testedBrowser,
     baseUrl,
     config: {
       root: ".",
@@ -116,5 +117,5 @@ it("fails to open when the saved page is gone", async () => {
   await execute(first, { goto: "/account" });
   const state = (await first.saveState?.()) as { url: string };
   const gone = { ...state, url: "http://127.0.0.1:1/" };
-  await expect(open({ state: gone })).rejects.toThrow("ERR_");
+  await expect(open({ state: gone })).rejects.toThrow("127.0.0.1:1");
 }, 30_000);

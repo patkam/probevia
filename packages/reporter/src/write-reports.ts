@@ -29,7 +29,10 @@ export async function writeReports(
     json: join(run.dir, "results.json"),
     junit: join(run.dir, "junit.xml"),
   };
-  const junit = toJunitXml(results, displayPath(run.dir, cwd));
+  const { root } = prepared.project.config;
+  const junit = toJunitXml(results, displayPath(run.dir, cwd), (file) =>
+    displayPath(join(root, file), cwd),
+  );
   const template = await readFile(templateFile, "utf8");
   await writeFile(files.json, `${JSON.stringify(results, null, 2)}\n`);
   await writeFile(files.junit, junit);

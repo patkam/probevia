@@ -8,8 +8,9 @@ import type { ExpandedStep } from "./expand.js";
 import type { KeptSession } from "./kept-session.js";
 import type { PreparedScript, PreparedTest } from "./prepare.js";
 import { createProbe } from "./probe.js";
-import type { RunOptions, Screenshot, StepResult } from "./run-results.js";
+import type { RunOptions, StepResult } from "./run-results.js";
 import type { ScreenshotFolder } from "./screenshot-folder.js";
+import { type FinishedStep, StepRecorder } from "./step-recorder.js";
 import { withinTime } from "./within-time.js";
 
 const screenshotTimeoutMs = 5000;
@@ -50,9 +51,20 @@ function timeoutFor(step: Step, defaultTimeout: string): number {
     : base;
 }
 
+function leavesPageAlone(step: Step): boolean {
+  return (
+    "expect" in step ||
+    "wait" in step ||
+    ("storage" in step && "expect" in step.storage)
+  );
+}
+
 export class TestAttempt {
   readonly #options: AttemptOptions;
   readonly #steps: StepResult[] = [];
+  readonly #recorder: StepRecorder;
+  #resumed: StepResult[] | undefined;
+  #stepCount = 0;
   #driverSession: DriverSession | undefined;
   #failure: Failure | undefined;
   #session: SessionReport | undefined;
@@ -60,6 +72,16 @@ export class TestAttempt {
 
   constructor(options: AttemptOptions) {
     this.#options = options;
+    this.#recorder = new StepRecorder({
+      photograph: (settle) => this.#photograph(settle),
+      attach: ({ number, result, photoName = "" }, png) =>
+        this.#attach(number, result, photoName, png, true),
+      record: (result) => {
+        if (this.#resumed) this.#resumed.push(result);
+        else this.#record(result);
+      },
+      explain: (error) => this.#mask(error),
+    });
   }
 
   async execute(): Promise<AttemptOutcome> {
@@ -77,6 +99,7 @@ export class TestAttempt {
     } catch (error) {
       this.#failure ??= this.#toFailure(error);
     }
+    await this.#recorder.flush();
     const closeFailure = await this.#close();
     this.#failure ??= closeFailure;
     if (this.#failure && this.#session && this.#uncheckedKey !== undefined) {
@@ -127,15 +150,16 @@ export class TestAttempt {
     this.#driverSession ??= await this.#open();
     for (const [index, step] of steps.entries()) {
       if (index < resumed) continue;
+      this.#stepCount += 1;
       if (this.#failure) {
+        await this.#recorder.flush();
         this.#record(this.#skipped(step));
         continue;
       }
-      const result = await this.#perform(step, this.#steps.length + 1);
+      const result = await this.#perform(step, this.#stepCount);
       if (result.error !== undefined) {
         this.#failure = { message: result.error };
       }
-      this.#record(result);
       if (kept && !this.#failure && index + 1 === kept.stepCount) {
         await this.#saveState(kept);
       }
@@ -158,10 +182,12 @@ export class TestAttempt {
       steps.slice(0, stepCount),
       checksFrom,
     );
+    this.#resumed = undefined;
     if (results) {
       this.#session = { flow, state: "reused" };
       if (checksFrom === stepCount) this.#uncheckedKey = sessionKey;
       for (const result of results) this.#record(result);
+      this.#stepCount += stepCount;
       return stepCount;
     }
     sessions.delete(sessionKey);
@@ -184,6 +210,7 @@ export class TestAttempt {
       return undefined;
     }
     const results: StepResult[] = [];
+    this.#resumed = results;
     for (const [index, step] of steps.entries()) {
       if (index < checksFrom) {
         results.push({ ...this.#skipped(step), reusedSession: true });
@@ -191,8 +218,8 @@ export class TestAttempt {
       }
       const result = await this.#perform(step, index + 1);
       if (result.status === "failed") return undefined;
-      results.push(result);
     }
+    await this.#recorder.flush();
     return results;
   }
 
@@ -213,26 +240,13 @@ export class TestAttempt {
     return `${this.#options.test.browser} ${key}`;
   }
 
-  async #perform(
-    { step, origin }: ExpandedStep,
-    stepNumber: number,
-  ): Promise<StepResult> {
-    const { images, project } = this.#options;
-    const { config, secrets } = project;
+  async #perform(expanded: ExpandedStep, number: number): Promise<StepResult> {
+    const { step } = expanded;
+    if (!leavesPageAlone(step)) await this.#recorder.flush();
+    const { config } = this.#options.project;
     const session = this.#driverSession as DriverSession;
+    const result = this.#skipped(expanded);
     const started = performance.now();
-    const screenshots: Screenshot[] = [];
-    let fallback: string | undefined;
-    let failure: string | undefined;
-    const attach = async (
-      name: string,
-      png: Uint8Array,
-      automatic: boolean,
-    ) => {
-      const shown = secrets.mask(name);
-      const path = await images.save(stepNumber, shown, png);
-      screenshots.push({ name: shown, path, automatic });
-    };
     try {
       const timeoutMs = timeoutFor(step, config.settings.timeout);
       await withinTime(timeoutMs, (signal) =>
@@ -240,54 +254,56 @@ export class TestAttempt {
           signal,
           timeoutMs,
           usedFallback: (locator) => {
-            fallback = locator;
+            result.usedFallback = locator;
           },
-          attachScreenshot: (name, png) => attach(name, png, false),
+          attachScreenshot: (name, png) =>
+            this.#attach(number, result, name, png, false),
         }),
       );
+      result.status = "passed";
     } catch (error) {
-      failure = this.#mask(error);
+      result.status = "failed";
+      result.error = this.#mask(error);
     }
-    const durationMs = performance.now() - started;
-    const failed = failure !== undefined;
-    const screenshotError = await this.#automaticScreenshot(
-      failed,
-      screenshots.length > 0,
-      (name, png) => attach(name, png, true),
-    );
-    return {
-      step,
-      position: origin,
-      status: failed ? "failed" : "passed",
-      durationMs,
-      screenshots,
-      ...(failure === undefined ? {} : { error: failure }),
-      ...(fallback === undefined ? {} : { usedFallback: fallback }),
-      ...(screenshotError === undefined ? {} : { screenshotError }),
-    };
+    result.durationMs = performance.now() - started;
+    const photoName = this.#photoNameFor(result);
+    const finished: FinishedStep = { number, result };
+    this.#recorder.add(photoName ? { ...finished, photoName } : finished);
+    if (result.status === "failed" || !photoName) await this.#recorder.flush();
+    return result;
   }
 
-  async #automaticScreenshot(
-    failed: boolean,
-    alreadyTaken: boolean,
-    attach: (name: string, png: Uint8Array) => Promise<void>,
-  ): Promise<string | undefined> {
+  #photoNameFor({ status, screenshots }: StepResult): string | undefined {
     const { screenshots: mode } = this.#options.project.config.settings.capture;
+    const failed = status === "failed";
     const wanted =
-      mode === "every-step" ? !alreadyTaken : mode === "on-failure" && failed;
+      mode === "every-step"
+        ? screenshots.length === 0
+        : mode === "on-failure" && failed;
     if (!wanted) return undefined;
-    try {
-      const png = await withinTime(screenshotTimeoutMs, () =>
-        (this.#driverSession as DriverSession).screenshot({
-          timeoutMs: screenshotTimeoutMs,
-          settleMs: failed ? 0 : settleMs,
-        }),
-      );
-      await attach(failed ? "failed" : "after", png);
-      return undefined;
-    } catch (error) {
-      return this.#mask(error);
-    }
+    return failed ? "failed" : "after";
+  }
+
+  #photograph(settle: boolean): Promise<Uint8Array> {
+    return withinTime(screenshotTimeoutMs, () =>
+      (this.#driverSession as DriverSession).screenshot({
+        timeoutMs: screenshotTimeoutMs,
+        settleMs: settle ? settleMs : 0,
+      }),
+    );
+  }
+
+  async #attach(
+    stepNumber: number,
+    { screenshots }: StepResult,
+    name: string,
+    png: Uint8Array,
+    automatic: boolean,
+  ): Promise<void> {
+    const { images, project } = this.#options;
+    const shown = project.secrets.mask(name);
+    const path = await images.save(stepNumber, shown, png);
+    screenshots.push({ name: shown, path, automatic });
   }
 
   #open(state?: SessionState): Promise<DriverSession> {
