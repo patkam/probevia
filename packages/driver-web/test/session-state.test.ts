@@ -117,5 +117,5 @@ it("fails to open when the saved page is gone", async () => {
   await execute(first, { goto: "/account" });
   const state = (await first.saveState?.()) as { url: string };
   const gone = { ...state, url: "http://127.0.0.1:1/" };
-  await expect(open({ state: gone })).rejects.toThrow("ERR_");
+  await expect(open({ state: gone })).rejects.toThrow("127.0.0.1:1");
 }, 30_000);
