@@ -24,6 +24,7 @@ export interface ResolvedSettings {
   capture: Required<NonNullable<Settings["capture"]>>;
   network: boolean;
   resultsDir: string;
+  keepRuns: number;
 }
 
 export interface ResolvedConfig {
@@ -64,6 +65,7 @@ export const defaultSettings: ResolvedSettings = {
   },
   network: true,
   resultsDir: "probevia-results",
+  keepRuns: 50,
 };
 
 const knownKeys = [

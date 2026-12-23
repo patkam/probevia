@@ -5,6 +5,7 @@ import {
   prepareRun,
   run,
 } from "@probevia/core";
+import { writeReports } from "@probevia/reporter";
 import type { Browser } from "@probevia/schema";
 import { type CliContext, exitCodes } from "./io.js";
 import { createTerminalReporter } from "./terminal-reporter.js";
@@ -17,6 +18,7 @@ export interface RunFlags {
   browser?: Browser;
   timeout?: string;
   headed?: boolean;
+  junit?: string;
 }
 
 function describeSelection(prepared: PreparedRun): string {
@@ -78,5 +80,10 @@ export async function runCommand(
   }
   const events = createTerminalReporter(masked);
   const result = await run(prepared, driver, { events, headed: flags.headed });
+  const report = await writeReports(prepared, result, {
+    cwd,
+    junitPath: flags.junit,
+  });
+  context.out(`report: ${displayPath(report.html, cwd)}`);
   return exitCodes[result.status];
 }

@@ -21,10 +21,12 @@ export function createTerminalReporter({ cwd, out }: CliContext): RunEvents {
   const events: RunEvents = new EventEmitter();
   events.on("testStart", (test) => out(`\n${test.name}`));
   events.on("stepEnd", (result, test) => {
-    const { status, step, position, error, usedFallback } = result;
+    const { status, step, position, error, usedFallback, screenshotError } =
+      result;
     const time = status === "skipped" ? "ข้าม" : formatTime(result.durationMs);
     out(`  ${marks[status]} ${describeStep(step)} (${time})`);
     if (usedFallback) out(`      ใช้ locator สำรอง ${usedFallback}`);
+    if (screenshotError) out(`      ถ่ายภาพไม่ได้: ${screenshotError}`);
     if (error) {
       out(`      ${error}`);
       out(

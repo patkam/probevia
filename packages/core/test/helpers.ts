@@ -14,9 +14,10 @@ afterEach(async () => {
 
 export async function project(
   files: Record<string, string> = {},
+  existing?: string,
 ): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "probevia-"));
-  folders.push(dir);
+  const dir = existing ?? (await mkdtemp(join(tmpdir(), "probevia-")));
+  if (!existing) folders.push(dir);
   for (const [path, content] of Object.entries(files)) {
     await mkdir(dirname(join(dir, path)), { recursive: true });
     await writeFile(join(dir, path), content);

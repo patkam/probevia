@@ -13,10 +13,17 @@ export interface StepContext {
   signal: AbortSignal;
   timeoutMs: number;
   usedFallback(locator: string): void;
+  attachScreenshot(name: string, png: Uint8Array): Promise<void>;
+}
+
+export interface ScreenshotOptions {
+  timeoutMs: number;
+  settleMs: number;
 }
 
 export interface DriverSession {
   execute(step: Step, context: StepContext): Promise<void>;
+  screenshot(options: ScreenshotOptions): Promise<Uint8Array>;
   close(): Promise<void>;
 }
 

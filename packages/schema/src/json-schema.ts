@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { configSchema } from "./config.js";
+import { resultsSchema } from "./results.js";
 import { testFileSchema } from "./test-file.js";
 
 function withId(schema: z.ZodType, id: string, title: string) {
@@ -23,5 +24,13 @@ export function configJsonSchema() {
     configSchema,
     "urn:probevia:schema:config:v1",
     "Probevia config",
+  );
+}
+
+export function resultsJsonSchema() {
+  return withId(
+    resultsSchema,
+    "urn:probevia:schema:results:v1",
+    "Probevia results",
   );
 }

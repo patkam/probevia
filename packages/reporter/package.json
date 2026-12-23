@@ -2,7 +2,7 @@
   "name": "@probevia/reporter",
   "private": true,
   "version": "0.0.0",
-  "description": "HTML, JUnit XML and HAR reports",
+  "description": "HTML, JUnit XML and JSON reports of a run",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -15,10 +15,30 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean",
-    "typecheck": "tsc --noEmit"
+    "build": "tsup src/index.ts --format esm --dts --clean && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
   },
   "dependencies": {
-    "@probevia/schema": "workspace:*"
+    "@probevia/core": "workspace:*",
+    "@probevia/schema": "workspace:*",
+    "xmlbuilder2": "^5.1.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "i18next": "^27.2.16",
+    "jsdom": "^31.3.0",
+    "lucide-react": "^1.95.0",
+    "playwright-core": "1.63.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.4",
+    "tailwindcss": "^4.3.5",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }

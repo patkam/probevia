@@ -2,11 +2,11 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["test/**/*.test.ts"],
+    include: ["test/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
-      include: ["src/**/*.ts"],
-      exclude: ["src/main.ts"],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/main.ts", "src/ui/main.tsx"],
       reporter: ["text", "lcov"],
       thresholds: { lines: 95, functions: 95, statements: 95, branches: 90 },
     },

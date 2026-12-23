@@ -1,0 +1,71 @@
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { expect, it } from "vitest";
+import { create } from "xmlbuilder2";
+import { toJunitXml } from "../src/index.js";
+import { failedTest, results, step, test } from "./sample.js";
+
+const xsd = resolve(import.meta.dirname, "fixtures/jenkins-junit-10.xsd");
+const hasXmllint = spawnSync("xmllint", ["--version"]).status === 0;
+
+const chromium = test();
+const firefox = test({ browser: "firefox" });
+const xml = toJunitXml(
+  results([chromium, firefox, failedTest]),
+  "probevia-results/run-1",
+);
+
+it("has one suite per file and one case per browser", () => {
+  const { testsuites } = create(xml).toObject() as Record<string, never>;
+  expect(testsuites).toMatchObject({
+    "@name": "ร้านตัวอย่าง",
+    "@tests": "3",
+    "@failures": "1",
+    testsuite: [
+      {
+        "@name": "tests/search.probe.yaml",
+        "@tests": "2",
+        "@failures": "0",
+        "@time": "2.468",
+        "@timestamp": "2026-12-23T07:10:23",
+        testcase: [
+          { "@name": "ค้นหาสินค้า [chromium]", "@time": "1.234" },
+          { "@name": "ค้นหาสินค้า [firefox]" },
+        ],
+      },
+      {
+        testcase: {
+          "@name": "ตะกร้า [firefox]",
+          failure: {
+            "@message": 'คาดว่า <b> แต่เจอ "&"',
+            "#": 'step 2: click #a\nคาดว่า <b> แต่เจอ "&"\ntests/cart.probe.yaml:4:5',
+          },
+          "system-out":
+            "[[ATTACHMENT|probevia-results/run-1/assets/01-cart #1-firefox/02-failed.png]]",
+        },
+      },
+    ],
+  });
+});
+
+it("reports a failure outside a step, without characters XML forbids", () => {
+  const broken = test({
+    status: "failed",
+    error: "\u001b[31mno browser\u001b[0m",
+    steps: [],
+  });
+  const text = toJunitXml(results([broken], { project: undefined }), "run");
+  expect(text).toContain('<testsuites name="probevia"');
+  expect(text).toContain(">[31mno browser[0m</failure>");
+  const unexplained = test({ status: "failed", steps: [step("a")] });
+  expect(toJunitXml(results([unexplained]), "run")).toContain("<failure");
+});
+
+it.runIf(hasXmllint)("passes the schema that Jenkins uses", () => {
+  const { status, stderr } = spawnSync(
+    "xmllint",
+    ["--noout", "--schema", xsd, "-"],
+    { input: xml, encoding: "utf8" },
+  );
+  expect(status, stderr).toBe(0);
+});

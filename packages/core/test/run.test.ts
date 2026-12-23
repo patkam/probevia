@@ -1,7 +1,19 @@
 import { EventEmitter } from "node:events";
+import { readdir, readFile, rm } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { Step } from "@probevia/schema";
-import { expect, it, vi } from "vitest";
-import { type Driver, prepareRun, type RunEvents, run } from "../src/index.js";
+import { describe, expect, it, vi } from "vitest";
+import {
+  type Driver,
+  type DriverSession,
+  defaultSettings,
+  type PreparedRun,
+  prepareRun,
+  type ResolvedSettings,
+  type RunEvents,
+  run,
+  safeFileName,
+} from "../src/index.js";
 import { project } from "./helpers.js";
 
 async function prepare(steps: string) {
@@ -12,6 +24,8 @@ async function prepare(steps: string) {
   return prepareRun({ cwd, overrides: { timeout: "30ms" } });
 }
 
+const screenshot: DriverSession["screenshot"] = async () => Buffer.from("png");
+
 function fakeDriver(
   execute: (step: Step, signal: AbortSignal) => Promise<void> = async () => {},
 ) {
@@ -19,6 +33,7 @@ function fakeDriver(
   const driver: Driver = {
     open: async () => ({
       execute: (step, { signal }) => execute(step, signal),
+      screenshot,
       close,
     }),
   };
@@ -87,7 +102,7 @@ it("fails when the driver cannot open or close", async () => {
   const unopened = await run(prepared, { open: broken });
   expect(unopened.tests[0]).toMatchObject({ error: "no browser", steps: [] });
   const unclosed = await run(prepared, {
-    open: async () => ({ execute: async () => {}, close: broken }),
+    open: async () => ({ execute: async () => {}, screenshot, close: broken }),
   });
   expect(unclosed.status).toBe("failed");
 });
@@ -103,6 +118,7 @@ it("reports progress, and which fallback locator was used", async () => {
   events.on("runEnd", ({ status }) => seen.push(`run ${status}`));
   const open = vi.fn<Driver["open"]>(async () => ({
     execute: async (_step, context) => context.usedFallback('css "#a"'),
+    screenshot,
     close: async () => {},
   }));
   const prepared = await prepare("  - goto: https://a.example\n");
@@ -128,4 +144,118 @@ it("prefers the driver's own explanation of a timeout", async () => {
   );
   const result = await run(await prepare(twoSteps), driver);
   expect(result.tests[0]?.error).toBe("ไม่พบปุ่ม");
+});
+
+describe("screenshots", () => {
+  const threeSteps = "  - goto: /a\n  - screenshot: pa55word/1\n  - goto: /c\n";
+
+  function pictures(failAt?: string) {
+    const screenshot = vi.fn<DriverSession["screenshot"]>(async () =>
+      Buffer.from("automatic"),
+    );
+    const driver: Driver = {
+      open: async () => ({
+        execute: async (step, context) => {
+          if ("goto" in step && step.goto === failAt) throw new Error("no");
+          if ("screenshot" in step) {
+            await context.attachScreenshot(
+              String(step.screenshot),
+              Buffer.from("asked"),
+            );
+          }
+        },
+        screenshot,
+        close: async () => {},
+      }),
+    };
+    return { driver, screenshot };
+  }
+
+  async function prepareWith(
+    screenshots: ResolvedSettings["capture"]["screenshots"],
+  ) {
+    const cwd = await project({
+      ".env": "QA_PASSWORD=pa55word\n",
+      "tests/a.probe.yaml": `name: a\nsteps:\n${threeSteps.replaceAll("/", "https://a.example/").replace("pa55wordhttps://a.example/1", "pa55word/1")}`,
+    });
+    return prepareRun({ cwd, overrides: { capture: { screenshots } } });
+  }
+
+  const namesOf = (result: Awaited<ReturnType<typeof run>>) =>
+    result.tests[0]?.steps.map(({ screenshots }) =>
+      screenshots.map(({ path }) => path),
+    );
+  const folder = "assets/01-a-chromium";
+  const asked = `${folder}/02-••••-1.png`;
+  const failAt = "https://a.example/c";
+
+  it.each([
+    ["off", [[], [asked], []]],
+    ["on-failure", [[], [asked], [`${folder}/03-failed.png`]]],
+    [
+      "every-step",
+      [[`${folder}/01-after.png`], [asked], [`${folder}/03-failed.png`]],
+    ],
+  ] as const)("follow the mode %s", async (mode, expected) => {
+    const { driver, screenshot } = pictures(failAt);
+    const result = await run(await prepareWith(mode), driver);
+    expect(namesOf(result)).toEqual(expected);
+    expect(await readFile(join(result.dir, asked), "utf8")).toBe("asked");
+    if (mode === "every-step") {
+      expect(screenshot.mock.calls.map(([{ settleMs }]) => settleMs)).toEqual([
+        500, 0,
+      ]);
+    }
+  });
+
+  it("do not fail a test when they cannot be taken", async () => {
+    const { driver, screenshot } = pictures();
+    screenshot.mockRejectedValue(new Error("pa55word crashed"));
+    const result = await run(await prepareWith("every-step"), driver);
+    expect(result.status).toBe("passed");
+    expect(result.tests[0]?.steps[0]).toMatchObject({
+      screenshots: [],
+      screenshotError: "•••• crashed",
+    });
+  });
+});
+
+describe("run folder", () => {
+  const withKeep = (prepared: PreparedRun, keepRuns: number) => {
+    prepared.project.config.settings.keepRuns = keepRuns;
+    return prepared;
+  };
+
+  it("is new for each run, and only old runs are removed", async () => {
+    const prepared = withKeep(await prepare(twoSteps), 2);
+    const { resultsDir } = prepared.project.config.settings;
+    const old = ["20200101-000000-aaaaaa", "20200102-000000-bbbbbb"];
+    const cwd = dirname(resultsDir);
+    await project({}, resultsDir);
+    for (const name of [...old, "my-notes"]) {
+      await project({ "report.html": "" }, join(resultsDir, name));
+    }
+    const { driver } = fakeDriver();
+    const { id, dir } = await run(prepared, driver);
+    expect(id).toMatch(/^\d{8}-\d{6}-[0-9a-f]{6}$/);
+    expect(dir).toBe(join(cwd, "probevia-results", id));
+    expect((await readdir(resultsDir)).sort()).toEqual(
+      [old[1], id, "my-notes"].sort(),
+    );
+    await run(withKeep(prepared, 1), driver);
+    const left = await readdir(resultsDir);
+    expect(left).toHaveLength(2);
+    expect(left).toContain("my-notes");
+    await rm(resultsDir, { recursive: true });
+  });
+
+  it("keeps 50 runs unless told otherwise", () => {
+    expect(defaultSettings.keepRuns).toBe(50);
+  });
+
+  it("uses names that every system accepts", () => {
+    expect(safeFileName("a/b: c?")).toBe("a-b- c-");
+    expect(safeFileName("...")).toBe("-");
+    expect([...safeFileName("ก".repeat(300))]).toHaveLength(80);
+  });
 });

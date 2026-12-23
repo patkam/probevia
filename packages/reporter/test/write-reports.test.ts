@@ -1,0 +1,109 @@
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { type Driver, prepareRun, run } from "@probevia/core";
+import { resultsSchema } from "@probevia/schema";
+import { type Browser, chromium } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type ReportFiles, writeReports } from "../src/index.js";
+
+const secret = "pa55<word>&";
+let cwd: string;
+let files: ReportFiles;
+let browser: Browser;
+
+const driver: Driver = {
+  open: async () => ({
+    execute: async (step) => {
+      if ("press" in step) throw new Error(`${secret} </script> rejected`);
+    },
+    screenshot: async () => {
+      const page = await browser.newPage();
+      const png = await page.screenshot();
+      await page.close();
+      return png;
+    },
+    close: async () => {},
+  }),
+};
+
+beforeAll(async () => {
+  browser = await chromium.launch();
+  cwd = await mkdtemp(join(tmpdir(), "probevia-report-"));
+  await mkdir(join(cwd, "tests"));
+  await writeFile(join(cwd, ".env"), `QA_PASSWORD='${secret}'\n`);
+  await writeFile(
+    join(cwd, "probevia.config.yaml"),
+    "version: 1\nname: ร้าน\nenvironments:\n  dev: {}\n",
+  );
+  await writeFile(
+    join(cwd, "tests/50% off #1.probe.yaml"),
+    'name: $& ล็อกอิน\nsteps:\n  - type: { into: { css: "#p" }, text: "${env.QA_PASSWORD}" }\n  - press: Enter\n',
+  );
+  const prepared = await prepareRun({ cwd });
+  const result = await run(prepared, driver);
+  files = await writeReports(prepared, result, {
+    cwd,
+    junitPath: "ci/results/junit.xml",
+  });
+}, 30_000);
+
+afterAll(async () => {
+  await browser?.close();
+  await rm(cwd, { recursive: true, force: true });
+});
+
+it("writes results.json that follows its schema", async () => {
+  const parsed = resultsSchema.parse(
+    JSON.parse(await readFile(files.json, "utf8")),
+  );
+  expect(parsed).toMatchObject({
+    project: "ร้าน",
+    environment: "dev",
+    status: "failed",
+    tests: [{ file: "tests/50% off #1.probe.yaml", browser: "chromium" }],
+  });
+});
+
+it("never writes a secret", async () => {
+  const copy = join(cwd, "ci/results/junit.xml");
+  for (const file of [...Object.values(files), copy]) {
+    const text = await readFile(file, "utf8");
+    expect(text).toContain("••••");
+    expect(text).not.toContain("pa55");
+  }
+});
+
+describe("report.html in a browser", () => {
+  it("opens from a file, loads nothing from the network and can move", async () => {
+    const moved = join(cwd, "moved here");
+    await rename(join(files.html, ".."), moved);
+    const page = await browser.newPage();
+    const requests: string[] = [];
+    const errors: string[] = [];
+    page.on("request", (request) => requests.push(request.url()));
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(pathToFileURL(join(moved, "report.html")).href);
+    await page.getByRole("heading", { name: "$& ล็อกอิน" }).waitFor();
+    await page.getByText("•••• </script> rejected").waitFor();
+    const image = page.getByRole("img", { name: "ภาพตอนพัง" });
+    await expect
+      .poll(() =>
+        image.evaluate((node) => (node as HTMLImageElement).naturalWidth),
+      )
+      .toBe(1280);
+    expect(errors).toEqual([]);
+    expect(requests.filter((url) => !url.startsWith("file:"))).toEqual([]);
+    await access(join(moved, "junit.xml"));
+    await page.close();
+  });
+});

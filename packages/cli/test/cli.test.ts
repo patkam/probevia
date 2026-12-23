@@ -1,4 +1,11 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Driver } from "@probevia/core";
@@ -29,11 +36,14 @@ function cli(args: string[], extra: Partial<CliContext> = {}) {
 
 const printed = () => output.join("\n");
 
+const screenshot = async () => Buffer.from("png");
+
 const driver = (error?: string): Driver => ({
   open: async () => ({
     execute: async () => {
       if (error) throw new Error(error);
     },
+    screenshot,
     close: async () => {},
   }),
 });
@@ -79,11 +89,37 @@ describe("exit code of run", () => {
     const fallback: Driver = {
       open: async () => ({
         execute: async (_step, context) => context.usedFallback('css "#a"'),
+        screenshot: async () => {
+          throw new Error("crashed");
+        },
         close: async () => {},
       }),
     };
+    const config =
+      "version: 1\nname: a\nsettings:\n  capture: { screenshots: every-step }\n";
+    await writeFile(join(cwd, "probevia.config.yaml"), config);
     expect(await cli(["run", "--headed"], { driver: fallback })).toBe(0);
     expect(printed()).toContain('ใช้ locator สำรอง css "#a"');
+    expect(printed()).toContain("ถ่ายภาพไม่ได้: crashed");
+  });
+
+  it("writes the reports, and a copy of the JUnit file where asked", async () => {
+    await addTest("a", `name: a\n${open}`);
+    const args = ["run", "--junit", "ci/junit.xml"];
+    expect(await cli(args, { driver: driver("broken") })).toBe(1);
+    const report = /^report: (probevia-results\/.+)\/report\.html$/.exec(
+      output.at(-1) ?? "",
+    )?.[1];
+    const files = await readdir(join(cwd, report ?? ""));
+    expect(files.sort()).toEqual([
+      "assets",
+      "junit.xml",
+      "report.html",
+      "results.json",
+    ]);
+    expect(await readFile(join(cwd, "ci/junit.xml"), "utf8")).toBe(
+      await readFile(join(cwd, report ?? "", "junit.xml"), "utf8"),
+    );
   });
 
   it("is 2 when a file is wrong, and shows the line", async () => {

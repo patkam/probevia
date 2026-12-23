@@ -6,6 +6,8 @@ import {
   configJsonSchema,
   configSchema,
   durationSchema,
+  resultsJsonSchema,
+  resultsSchema,
   stepNameOf,
   stepNames,
   type TestFile,
@@ -83,4 +85,27 @@ it.each([
   expect(durationSchema.safeParse(value).error?.issues[0]?.message).toBe(
     message,
   );
+});
+
+describe("results", () => {
+  const valid = new Ajv({ validateFormats: false }).compile(
+    resultsJsonSchema(),
+  );
+  const results = {
+    version: 1,
+    id: "20261223-141023-ab12cd",
+    status: "passed",
+    startedAt: "2026-12-23T07:10:23.000Z",
+    durationMs: 10,
+    capture: { screenshots: "off" },
+    tests: [],
+  };
+
+  it("have a version, in zod and in JSON Schema", () => {
+    expect(resultsSchema.safeParse(results).error).toBeUndefined();
+    expect(valid(results), JSON.stringify(valid.errors)).toBe(true);
+    const next = { ...results, version: 2 };
+    expect(resultsSchema.safeParse(next).success).toBe(false);
+    expect(valid(next)).toBe(false);
+  });
 });
