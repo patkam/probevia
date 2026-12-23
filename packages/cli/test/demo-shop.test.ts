@@ -104,6 +104,21 @@ it("runs code between the steps of a TypeScript test", async () => {
   expect(output.join("\n")).toContain("ผ่าน 2 พัง 0 จาก 2 test");
 }, 30_000);
 
+it("downloads a file, checks it and keeps it with the report", async () => {
+  expect(await runDemo("tests/download.probe.yaml"), output.join("\n")).toBe(0);
+  const folder = join(cwd, dirname(reportPath()));
+  const { tests } = resultsSchema.parse(
+    JSON.parse(await readFile(join(folder, "results.json"), "utf8")),
+  );
+  const [file] = tests[0]?.steps[2]?.downloads ?? [];
+  expect(file?.path).toBe(
+    `assets/downloads/01-download-${browser}/03-สินค้า.csv`,
+  );
+  const text = await readFile(join(folder, file?.path ?? ""), "utf8");
+  expect(text).toContain("ลำโพงพกพา,890");
+  expect(Buffer.byteLength(text)).toBe(file?.size);
+}, 30_000);
+
 it("points at the broken step and skips the rest", async () => {
   expect(await runDemo("failing", "--timeout", "2s")).toBe(1);
   const text = output.join("\n");

@@ -8,9 +8,12 @@ probevia-results/20261223-141023-ab12cd/
 ├── results.json
 ├── junit.xml
 └── assets/
-    └── 01-search-chromium/
-        ├── 05-failed.png
-        └── 07-หลังค้นหา.png
+    ├── 01-search-chromium/
+    │   ├── 05-failed.png
+    │   └── 07-หลังค้นหา.png
+    └── downloads/
+        └── 02-orders-chromium/
+            └── 03-report.csv
 ```
 
 - **`report.html`:** เปิดด้วย browser ได้โดยไม่ต้องต่อเน็ต เริ่มที่ step ที่พัง และสลับไทยกับอังกฤษได้ ภาพอยู่ใน `assets/` ถ้าจะย้ายหรือส่งให้คนอื่นต้องส่งทั้งโฟลเดอร์
@@ -98,6 +101,10 @@ probevia:
     reports:
       junit: test-results/junit.xml
 ```
+
+## ไฟล์ที่ดาวน์โหลด
+
+ไฟล์จาก step `download` เปิดได้จาก step นั้นใน report และอยู่ใน `downloads` ของ `results.json` กับ `system-out` ของ JUnit ด้วย ถ้า run ซ้ำ เก็บเฉพาะไฟล์ของรอบสุดท้าย Probevia ไม่แก้เนื้อหาไฟล์ ถ้าในไฟล์มีค่าลับ ค่านั้นจะอยู่ใน report ด้วย
 
 ## ผลเก่า
 

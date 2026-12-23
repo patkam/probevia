@@ -10,6 +10,7 @@ import {
 } from "./diagnostics.js";
 import { discoverTests } from "./discover.js";
 import {
+  type CompleteStep,
   type ExpandedStep,
   type ExpandOptions,
   expandSteps,
@@ -54,6 +55,7 @@ export interface PreparedScript {
 export interface PreparedPart {
   steps: Step[];
   positions: StepOrigin[];
+  completions: ReadonlyMap<number, CompleteStep>;
   keptSession?: KeptSession;
   script?: PreparedScript;
 }
@@ -169,12 +171,18 @@ function prepareTest(
     return {
       steps: steps.map(({ step }) => step),
       positions: steps.map(({ origin }) => origin),
+      completions: new Map(
+        steps.flatMap(({ complete }, index) =>
+          complete ? [[index, complete] as const] : [],
+        ),
+      ),
       ...(keptSession ? { keptSession } : {}),
     };
   };
   const scriptOf = (script: ProbeBody): PreparedPart => ({
     steps: [],
     positions: [],
+    completions: new Map(),
     script: {
       body: script,
       variables,

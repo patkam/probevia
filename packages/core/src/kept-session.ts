@@ -1,4 +1,4 @@
-import type { ExpandedStep, FlowCall } from "./expand.js";
+import { type ExpandedStep, type FlowCall, savedName } from "./expand.js";
 import type { FlowLibrary } from "./flows.js";
 
 export interface KeptSession {
@@ -22,9 +22,12 @@ export function findKeptSession(
   const call = steps[0]?.origin.calls.find(isKept);
   if (!call) return undefined;
   const end = steps.findIndex(({ origin }) => !origin.calls.includes(call));
-  const inside = (end === -1 ? steps : steps.slice(0, end)).map(
-    ({ step }) => step,
+  const login = end === -1 ? steps : steps.slice(0, end);
+  const dependsOnRun = login.some(
+    ({ step, complete }) => complete || savedName(step) !== undefined,
   );
+  if (dependsOnRun) return undefined;
+  const inside = login.map(({ step }) => step);
   const lastAction = inside.findLastIndex((step) => !("expect" in step));
   return {
     flow: call.flow,

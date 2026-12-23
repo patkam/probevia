@@ -8,7 +8,7 @@ import type { EnvironmentVariables } from "./variables.js";
 
 export interface ProbeContext {
   test: PreparedTest;
-  variables: Readonly<Record<string, string>>;
+  variables(): Readonly<Record<string, string>>;
   env: EnvironmentVariables;
   secrets: SecretRegistry;
   runStep(step: Step, position: FilePosition): Promise<void>;
@@ -58,7 +58,9 @@ export function createProbe({
   ) as unknown as ProbeSteps;
   const probe: Probe = {
     ...steps,
-    variables,
+    get variables() {
+      return variables();
+    },
     env: watchSecrets(env, secrets),
     browser: test.browser,
     baseUrl: test.baseUrl,

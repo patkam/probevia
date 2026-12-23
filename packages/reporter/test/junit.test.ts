@@ -69,6 +69,16 @@ it("reports a failure outside a step, without characters XML forbids", () => {
   expect(toJunitXml(results([unexplained]), "run")).toContain("<failure");
 });
 
+it("attaches the files that a step downloaded", () => {
+  const downloads = [
+    { name: "a.csv", path: "assets/downloads/a.csv", size: 1 },
+  ];
+  const downloaded = test({ steps: [step("download", { downloads })] });
+  expect(toJunitXml(results([downloaded]), "run")).toContain(
+    "[[ATTACHMENT|run/assets/downloads/a.csv]]",
+  );
+});
+
 it("points at an error in the code of a TypeScript test", () => {
   const errorAt = { file: "tests/a.probe.ts", line: 3, column: 9 };
   const broken = test({ status: "failed", error: "boom", errorAt, steps: [] });

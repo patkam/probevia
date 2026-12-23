@@ -17,6 +17,10 @@ export interface StepContext {
   timeoutMs: number;
   usedFallback(locator: string): void;
   attachScreenshot(name: string, png: Uint8Array): Promise<void>;
+  saveDownload(
+    name: string,
+    save: (file: string) => Promise<void>,
+  ): Promise<void>;
 }
 
 export interface ScreenshotOptions {

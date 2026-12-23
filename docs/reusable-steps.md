@@ -49,6 +49,7 @@ steps:
 - **ใช้ session ร่วมกันเมื่อ:** `use` เป็น step แรกของ test หรือของ `beforeEach` และ step ของ flow หลังแทน variable แล้วเหมือนกันทั้งหมด ผู้ใช้คนละคน เว็บคนละเว็บ หรือ browser คนละตัวจึง login แยกกัน
 - **ตั้งจาก config:** `settings.keepSession: [login]` ให้ผลเหมือนใส่ใน flow
 - **ปิด:** `settings.keepSession: false` ปิดทั้ง project และ `probevia run --fresh-session` ปิดเฉพาะครั้งนั้น
+- **login ใหม่ทุก test:** flow ที่ใช้ `download`, `saveAs` หรือค่าที่ได้ระหว่าง run ไม่ถูกจำ session เพราะค่าเหล่านั้นต่างกันทุก test
 
 session อยู่ในหน่วยความจำและหายไปเมื่อ run จบ ไม่ถูกเขียนลงไฟล์ report บอกว่า test ไหน login เอง ใช้ session เดิม หรือ login ใหม่
 

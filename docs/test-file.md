@@ -67,7 +67,7 @@ flag `--browser` ทับรายการนี้ทุก test เช่น
 - `$${name}` คือข้อความ `${name}` ตรงตัว
 - ค่าที่อยู่ใน `{ }` หรือ `[ ]` ต้องมีเครื่องหมายคำพูดครอบ เช่น `{ text: "${name}" }`
 
-ถ้าค่าไหนไม่มี test จะไม่เริ่ม run
+ถ้าค่าไหนไม่มี test จะไม่เริ่ม run ยกเว้นค่าที่ได้ระหว่าง run เช่น `${lastDownload}` ซึ่งใช้ได้ตั้งแต่ step ถัดจาก `download` และทับ variable ชื่อเดียวกัน ถ้า step นั้นไม่ได้ run step ที่ใช้ค่านี้จะพังพร้อมบอกเหตุผล
 
 ## locator
 
@@ -100,12 +100,13 @@ flag `--browser` ทับรายการนี้ทุก test เช่น
 | `wait`       | `wait: 500ms` หรือ `wait: { for: { testId: list }, state: hidden }`                                 |
 | `screenshot` | `screenshot: หลังกดส่ง` หรือ `screenshot: { name: "หัวเว็บ", area: element, element: { css: header } }` |
 | `shell`      | `shell: { run: "npm run seed", expectExitCode: 0, saveAs: orderId }`                               |
-| `file`       | `file: { path: report.csv, expect: { exists: true, sizeMin: 1, contains: "order_id" } }`           |
+| `download`   | `download: report.csv` ดู [ไฟล์และการดาวน์โหลด](#ไฟล์และการดาวน์โหลด)                                   |
+| `file`       | `file: { path: report.csv, expect: { sizeMin: 1, contains: "order_id" } }`                         |
 | `use`        | `use: login` พร้อม `with: { email: "${env.QA_EMAIL}" }` ดู [reusable steps](reusable-steps.md)       |
 
 ชื่อปุ่มของ `press` ใช้ตาม Playwright เช่น `Control+A` หรือ `ControlOrMeta+A` ที่ใช้ Ctrl บน Windows และ Cmd บน macOS
 
-step `shell` และ `file` ตรวจรูปแบบได้แล้ว แต่ยัง run ไม่ได้ test จะพังที่ step นั้นพร้อมบอกเหตุผล
+step `shell` ตรวจรูปแบบได้แล้ว แต่ยัง run ไม่ได้ test จะพังที่ step นั้นพร้อมบอกเหตุผล
 
 `area` ของ `screenshot` คือ `page`, `fullPage` หรือ `element`
 
@@ -142,6 +143,30 @@ WebKit ไม่ส่ง cookie ที่ตั้ง `secure` ให้เว�
 - `clear` ของ `localStorage` และ `sessionStorage` ล้างเฉพาะเว็บนั้น ส่วน `clear` ของ `cookie` ล้าง cookie ทั้งหมดของ test
 - ค่าที่ตั้งไว้ไม่ติดไป test ถัดไป
 - ถ้าชื่อ `key` ดูเป็นค่าลับ เช่น `access_token` ผลการ run จะแสดง `••••` แทนค่า
+
+### ไฟล์และการดาวน์โหลด
+
+```yaml
+- click: { role: link, name: "ดาวน์โหลด CSV" }
+- download: report.csv
+- file:
+    { path: "${lastDownload}", expect: { sizeMin: 1, contains: "order_id" } }
+```
+
+`download` รอไฟล์ที่ step ก่อนหน้าเริ่มดาวน์โหลด แล้วเก็บด้วยชื่อที่ตั้งไว้ใน `assets/downloads/` ของการ run ถ้ากดดาวน์โหลดหลายไฟล์ ให้ใส่ `download` หนึ่งครั้งต่อไฟล์ ไฟล์ที่เริ่มก่อนได้ก่อน `${lastDownload}` คือ path เต็มของไฟล์ล่าสุด
+
+WebKit บน Linux เปิดไฟล์ข้อความ เช่น CSV ในหน้าเว็บแทนการดาวน์โหลด แม้ server ส่ง `Content-Disposition: attachment` step นี้จึงไม่เจอไฟล์ ยกเว้นลิงก์มี attribute `download` ส่วน Chromium และ Firefox ใช้ได้ทั้งสองแบบ
+
+`file` ตรวจไฟล์ใดก็ได้บนเครื่อง `path` นับจากโฟลเดอร์ที่มี `probevia.config.yaml` และใส่การตรวจได้หลายอย่างพร้อมกัน
+
+| field                | ความหมาย                                                      |
+| -------------------- | ------------------------------------------------------------- |
+| `exists`             | `true` ต้องมีไฟล์ `false` ต้องไม่มี และใช้คู่กับการตรวจอื่นไม่ได้           |
+| `sizeMin`, `sizeMax` | ขนาดเป็น byte                                                  |
+| `contains`           | มีข้อความนี้ ใช้กับไฟล์ข้อความ เช่น CSV และ JSON ที่เป็น UTF-8 หรือ UTF-16 |
+| `sha256`             | hash ของทั้งไฟล์                                                 |
+
+ถ้ายังไม่ตรง step นี้รอจนตรงหรือหมด timeout แล้วพังพร้อมบอกค่าจริง
 
 ## ให้ VS Code ช่วยเติมคำ
 

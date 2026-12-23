@@ -98,6 +98,24 @@ describe("invalid files", () => {
     expect(testFileSchema.safeParse(withStep(step)).success).toBe(false);
   });
 
+  it.each([
+    ["nothing to check", {}, "ต้องมี exists"],
+    [
+      "a check of a file that must not exist",
+      { exists: false, sizeMin: 1 },
+      "ใช้คู่",
+    ],
+    [
+      "sizes the wrong way round",
+      { sizeMin: 2, sizeMax: 1 },
+      "sizeMin ต้องไม่เกิน",
+    ],
+  ])("rejects a file step with %s", (_name, checks, message) => {
+    const step = { file: { path: "a.csv", expect: checks } };
+    const { error } = testFileSchema.safeParse(withStep(step));
+    expect(JSON.stringify(error?.issues)).toContain(message);
+  });
+
   it("rejects a config of another version", () => {
     expect(validConfig({ version: 2, name: "x" })).toBe(false);
   });

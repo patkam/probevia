@@ -12,6 +12,7 @@ import {
   type Page,
   webkit,
 } from "playwright-core";
+import { Downloads } from "./downloads.js";
 import { explain } from "./errors.js";
 import { PageActivity } from "./page-activity.js";
 import {
@@ -55,6 +56,7 @@ async function open(options: SessionOptions): Promise<DriverSession> {
     const context = await browser.newContext(
       state ? { storageState: state.storage } : {},
     );
+    const downloads = new Downloads(context);
     const page = await context.newPage();
     const activity = new PageActivity(page);
     if (state) {
@@ -64,6 +66,9 @@ async function open(options: SessionOptions): Promise<DriverSession> {
     const runner = new StepRunner(page, options);
     return {
       execute: async (step, stepContext) => {
+        if ("download" in step) {
+          return downloads.save(step.download, stepContext);
+        }
         await runner.execute(step, stepContext);
         if (oftenLoadsData(step)) activity.expectRequests();
       },

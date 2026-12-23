@@ -8,6 +8,7 @@ steps:
       password: ${env.QA_PASSWORD}
   - goto: /reports
   - click: { role: link, name: "ดาวน์โหลด CSV" }
+  - download: report.csv
   - file:
-      path: assets/downloads/report.csv
+      path: ${lastDownload}
       expect: { exists: true, sizeMin: 1, contains: "order_id" }
