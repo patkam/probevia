@@ -1,0 +1,178 @@
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { prepareRun } from "../src/index.js";
+import { failure, project } from "./helpers.js";
+
+const config = `version: 1
+name: shop
+targets: { web: { baseUrl: https://example.com } }
+environments: { dev: { variables: { word: หูฟัง } } }
+`;
+const test = (name: string, rest = "") =>
+  `name: ${name}\n${rest}steps:\n  - goto: /\n`;
+
+async function shop(files: Record<string, string>) {
+  return project({ "probevia.config.yaml": config, ...files });
+}
+
+describe("choosing tests", () => {
+  const files = {
+    "tests/a.probe.yaml": test("Search shop", "tags: [smoke, web]\n"),
+    "tests/deep/b.probe.yaml": test("Search blog", "tags: [web]\n"),
+    "tests/c.probe.yaml": test("Pay", "tags: [smoke]\n"),
+    "tests/notes.yaml": "a: b\n",
+  };
+  const names = async (options: object) => {
+    const cwd = await shop(files);
+    const { tests } = await prepareRun({ cwd, ...options });
+    return tests.map(({ name }) => name);
+  };
+
+  it("uses tests/ by default", async () => {
+    expect(await names({})).toEqual(["Search shop", "Pay", "Search blog"]);
+  });
+
+  it("accepts a folder, one file, and a glob", async () => {
+    expect(await names({ path: "tests/deep" })).toEqual(["Search blog"]);
+    expect(await names({ path: "tests/c.probe.yaml" })).toEqual(["Pay"]);
+    expect(await names({ path: "tests/*.yaml" })).toEqual([
+      "Search shop",
+      "Pay",
+    ]);
+  });
+
+  it("combines tags and grep", async () => {
+    expect(await names({ tags: ["smoke"] })).toEqual(["Search shop", "Pay"]);
+    expect(await names({ tags: ["smoke"], grep: "search" })).toEqual([
+      "Search shop",
+    ]);
+  });
+
+  it("rejects a file that is not a test", async () => {
+    const cwd = await shop(files);
+    const [found] = await failure(() =>
+      prepareRun({ cwd, path: "tests/notes.yaml" }),
+    );
+    expect(found?.message).toContain("ไม่ใช่ test file");
+  });
+
+  it("finds nothing without a tests folder", async () => {
+    const cwd = await shop({});
+    expect(await prepareRun({ cwd })).toMatchObject({ found: 0, tests: [] });
+  });
+
+  it("leaves out tests meant for another environment", async () => {
+    const cwd = await shop({
+      "tests/a.probe.yaml": test("a", "env: [prod]\n"),
+      "tests/b.probe.yaml": test("b", "env: [dev]\n"),
+    });
+    const prepared = await prepareRun({ cwd });
+    expect(prepared.tests.map(({ name }) => name)).toEqual(["b"]);
+    expect(prepared.excludedByEnvironment).toBe(1);
+  });
+});
+
+describe("filling in variables", () => {
+  it("reads the test, the environment and .env", async () => {
+    const cwd = await shop({
+      ".env": "QA_PASSWORD=pa55word\n",
+      "tests/a.probe.yaml": `name: a
+variables: { count: 2, greeting: "hi \${env.QA_PASSWORD}" }
+steps:
+  - type: { into: { label: x }, text: "\${word} \${count} \${greeting} $\${raw}" }
+  - select: { from: { label: x }, option: ["\${word}", b] }
+`,
+    });
+    const { tests, project: context } = await prepareRun({ cwd });
+    expect(tests[0]?.baseUrl).toBe("https://example.com");
+    expect(tests[0]?.steps).toEqual([
+      { type: { into: { label: "x" }, text: "หูฟัง 2 hi pa55word ${raw}" } },
+      { select: { from: { label: "x" }, option: ["หูฟัง", "b"] } },
+    ]);
+    expect(context.secrets.mask("hi pa55word")).toBe("hi ••••");
+  });
+
+  it("lets a test override its environment", async () => {
+    const cwd = await shop({
+      "tests/a.probe.yaml":
+        "name: a\nvariables: { word: x }\nsteps:\n  - goto: /${word}\n",
+    });
+    const { tests } = await prepareRun({ cwd });
+    expect(tests[0]?.steps).toEqual([{ goto: "/x" }]);
+  });
+
+  it("stops before the run when a value is missing", async () => {
+    const cwd = await shop({
+      "tests/a.probe.yaml":
+        "name: a\nsteps:\n  - goto: /${wrod}\n  - goto: /${env.NOPE}\n  - goto: /${a b}\n",
+    });
+    const found = await failure(() => prepareRun({ cwd }));
+    expect(found.map(({ line, message }) => [line, message])).toEqual([
+      [3, 'variable "wrod" ไม่มีค่า หมายถึง "word" ใช่ไหม'],
+      [4, expect.stringContaining("ไม่พบค่าของ env.NOPE")],
+      [5, 'variable "${a b}" เขียนไม่ถูกรูปแบบ'],
+    ]);
+  });
+
+  it("allows a value saved by an earlier shell step only", async () => {
+    const shell = "  - shell: { run: x, saveAs: id }\n";
+    const use = "  - goto: /${id}\n";
+    const after = await shop({
+      "tests/a.probe.yaml": `name: a\nsteps:\n${shell}${use}`,
+    });
+    const { tests } = await prepareRun({ cwd: after });
+    expect(tests[0]?.steps[1]).toEqual({ goto: "/${id}" });
+    const before = await shop({
+      "tests/a.probe.yaml": `name: a\nsteps:\n${use}${shell}`,
+    });
+    expect(await failure(() => prepareRun({ cwd: before }))).toHaveLength(1);
+  });
+});
+
+describe("choosing the target", () => {
+  it("rejects a name that is not in the config", async () => {
+    const cwd = await shop({
+      "tests/a.probe.yaml": test("a", "target: wbe\n"),
+    });
+    const [found] = await failure(() => prepareRun({ cwd }));
+    expect(found).toMatchObject({ line: 2, column: 9 });
+    expect(found?.message).toContain("ที่มีคือ web");
+  });
+
+  it("needs a full URL when there is no target", async () => {
+    const cwd = await project({
+      "tests/a.probe.yaml":
+        "name: a\nsteps:\n  - goto: https://example.com\n  - goto: /x\n",
+      "tests/b.probe.yaml": test("b", "target: web\n"),
+    });
+    const found = await failure(() => prepareRun({ cwd }));
+    expect(found.map(({ line }) => line)).toEqual([4, 2]);
+    expect(found[1]?.message).toContain("ที่มีคือ ยังไม่มี");
+  });
+});
+
+it("reports mistakes from every file", async () => {
+  const cwd = await shop({
+    "tests/a.probe.yaml": "name: a\n",
+    "tests/b.probe.yaml": "name: b\n",
+  });
+  const found = await failure(() => prepareRun({ cwd }));
+  expect(found.map(({ file }) => file)).toEqual([
+    join(cwd, "tests/a.probe.yaml"),
+    join(cwd, "tests/b.probe.yaml"),
+  ]);
+});
+
+it("prepares every example in dev and staging", async () => {
+  const cwd = resolve(import.meta.dirname, "../../../examples/shop");
+  const processEnv = { QA_EMAIL: "qa@example.com", QA_PASSWORD: "pa55word" };
+  const dev = await prepareRun({ cwd, processEnv });
+  const staging = await prepareRun({ cwd, processEnv, envName: "staging" });
+  expect(dev.tests).toHaveLength(4);
+  expect(staging.tests).toHaveLength(3);
+  const search = (run: typeof dev) =>
+    run.tests.find(({ name }) => name === "ค้นหาสินค้า")?.baseUrl;
+  expect(search(dev)).toBe("https://dev.shop.example.com");
+  expect(search(staging)).toBe("https://staging.shop.example.com");
+  expect(dev.project.secrets.mask("pa55word")).toBe("••••");
+});

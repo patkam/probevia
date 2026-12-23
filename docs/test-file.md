@@ -1,0 +1,102 @@
+# รูปแบบ test file
+
+test หนึ่งตัวคือไฟล์ `*.probe.yaml` หนึ่งไฟล์
+
+```yaml
+name: ค้นหาสินค้า
+tags: [smoke]
+target: shop-web
+env: [dev, staging]
+variables:
+  keyword: หูฟัง
+steps:
+  - goto: /
+  - type: { into: { label: "ค้นหา" }, text: "${keyword}" }
+  - click: { role: button, name: "ค้นหา" }
+    timeout: 5s
+  - expect: { text: "ผลการค้นหา" }
+```
+
+| field       | ความหมาย                                                |
+| ----------- | ------------------------------------------------------- |
+| `name`      | ชื่อ test ต้องมี                                            |
+| `steps`     | รายการ step ต้องมีอย่างน้อยหนึ่งข้อ                            |
+| `tags`      | ใช้เลือกด้วย `--tag`                                       |
+| `target`    | ชื่อเว็บใน `probevia.config.yaml` ไม่ใส่ได้ถ้า config มีเว็บเดียว |
+| `env`       | run เฉพาะเมื่อเลือก environment ในรายการนี้                  |
+| `variables` | ค่าที่ใช้ในไฟล์นี้ ทับค่าชื่อเดียวกันของ environment                 |
+
+## variable
+
+- `${name}` มาจาก `variables` ของ test แล้วจึงของ environment
+- `${env.NAME}` มาจาก environment variable ของเครื่อง, `.env.<env>` และ `.env` ตามลำดับ
+- `$${name}` คือข้อความ `${name}` ตรงตัว
+- ค่าที่อยู่ใน `{ }` หรือ `[ ]` ต้องมีเครื่องหมายคำพูดครอบ เช่น `{ text: "${name}" }`
+
+ถ้าค่าไหนไม่มี test จะไม่เริ่ม run
+
+## locator
+
+เลือกหนึ่งแบบ: `role` (ใส่ `name` ได้), `text`, `label`, `placeholder`, `testId` หรือ `css`
+
+ใส่ `exact: true` เมื่อต้องการให้ข้อความตรงทั้งคำ และใส่ `fallback` เป็นรายการ locator สำรอง
+
+```yaml
+- click:
+    role: button
+    name: ค้นหา
+    fallback:
+      - testId: search-button
+      - css: header button.search
+```
+
+## step
+
+ทุก step ใส่ `timeout` เช่น `500ms`, `5s` หรือ `1m` ได้
+
+| step         | ตัวอย่าง                                                                                             |
+| ------------ | -------------------------------------------------------------------------------------------------- |
+| `goto`       | `goto: /contact`                                                                                   |
+| `click`      | `click: { role: button, name: "ส่ง" }`                                                              |
+| `type`       | `type: { into: { label: "อีเมล" }, text: "qa@example.com" }`                                        |
+| `press`      | `press: Enter` หรือ `press: { key: Escape, into: { css: body } }`                                   |
+| `select`     | `select: { from: { label: "หัวข้อ" }, option: "สอบถาม" }`                                            |
+| `hover`      | `hover: { text: "เมนู" }`                                                                           |
+| `upload`     | `upload: { into: { label: "ไฟล์แนบ" }, files: assets/note.txt }`                                    |
+| `wait`       | `wait: 500ms` หรือ `wait: { for: { testId: list }, state: hidden }`                                 |
+| `screenshot` | `screenshot: หลังกดส่ง` หรือ `screenshot: { name: "หัวเว็บ", area: element, element: { css: header } }` |
+| `shell`      | `shell: { run: "npm run seed", expectExitCode: 0, saveAs: orderId }`                               |
+| `file`       | `file: { path: report.csv, expect: { exists: true, sizeMin: 1, contains: "order_id" } }`           |
+| `use`        | `use: login` พร้อม `with: { email: "${env.QA_EMAIL}" }` ในระดับเดียวกับ `use`                          |
+
+`area` ของ `screenshot` คือ `page`, `fullPage` หรือ `element`
+
+### expect
+
+| ต้องการตรวจ          | ตัวอย่าง                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| เห็นข้อความ           | `expect: { text: "ขอบคุณ" }`                                                              |
+| เห็นหรือไม่เห็น element | `expect: { testId: cart, visible: true }` หรือ `hidden: true`                             |
+| ข้อความใน element    | `expect: { css: h1, text: "ตะกร้า" }` หรือ `text: { contains: "ตะ" }`                      |
+| ค่าในช่องกรอก         | `expect: { label: "อีเมล", value: "qa@example.com" }`                                     |
+| จำนวน element       | `expect: { testId: card, count: 3 }` หรือ `count: { min: 1, max: 5 }`                     |
+| URL                 | `expect: { url: { contains: "/search" } }`, `{ equals: ... }` หรือ `{ matches: "regex" }` |
+
+ข้อความที่เขียนตรงๆ โดยไม่มี `contains` หมายถึงต้องเท่ากัน
+
+### storage
+
+`type` คือ `localStorage`, `sessionStorage` หรือ `cookie`
+
+```yaml
+- storage: { type: localStorage, key: cart_id, value: "123", set: true }
+- storage: { type: cookie, key: consent, expect: { exists: true } }
+- storage: { type: localStorage, key: cart_id, remove: true }
+- storage: { type: sessionStorage, clear: true }
+```
+
+การตั้ง cookie ใส่ `domain`, `path`, `httpOnly` และ `secure` ได้ ส่วน `expect` ใช้ `equals`, `contains` หรือ `exists`
+
+## ให้ VS Code ช่วยเติมคำ
+
+ลง extension YAML ของ Red Hat และ run `pnpm build` หนึ่งครั้ง repo นี้ตั้ง `yaml.schemas` ไว้แล้วใน `.vscode/settings.json`

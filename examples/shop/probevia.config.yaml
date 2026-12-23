@@ -1,0 +1,41 @@
+version: 1
+name: ร้านตัวอย่าง
+targets:
+  shop-web:
+    baseUrl: https://shop.example.com
+  admin-web:
+    baseUrl: https://admin.example.com
+defaultEnv: dev
+environments:
+  dev:
+    targets:
+      shop-web:
+        baseUrl: https://dev.shop.example.com
+      admin-web:
+        baseUrl: https://dev.admin.example.com
+    variables:
+      keyword: หูฟัง
+  staging:
+    targets:
+      shop-web:
+        baseUrl: https://staging.shop.example.com
+      admin-web:
+        baseUrl: https://staging.admin.example.com
+    variables:
+      keyword: สายชาร์จ
+    settings:
+      timeout: 20s
+settings:
+  browser: chromium
+  timeout: 10s
+  retries: 0
+  capture:
+    screenshots: on-failure
+    video: on-failure
+    resolution: 1280x720
+    frameRate: 25
+  network: true
+  resultsDir: probevia-results
+mcp:
+  allowlist:
+    - dev.shop.example.com

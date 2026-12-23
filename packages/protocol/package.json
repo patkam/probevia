@@ -1,0 +1,24 @@
+{
+  "name": "@probevia/protocol",
+  "private": true,
+  "version": "0.0.0",
+  "description": "JSON-RPC types shared by the app and engine-host",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@probevia/schema": "workspace:*"
+  }
+}

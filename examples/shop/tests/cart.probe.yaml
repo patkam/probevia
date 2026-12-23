@@ -1,0 +1,27 @@
+name: ตะกร้าจำสินค้าไว้
+target: shop-web
+tags: [cart]
+env: [dev]
+steps:
+  - shell: { run: "node -p 123", expectExitCode: 0, saveAs: cartId }
+  - storage: { type: localStorage, key: cart_id, value: "${cartId}", set: true }
+  - storage:
+      {
+        type: cookie,
+        key: consent,
+        value: "yes",
+        set: true,
+        path: /,
+        secure: true,
+      }
+  - goto: /cart
+  - storage:
+      { type: localStorage, key: cart_id, expect: { equals: "${cartId}" } }
+  - press: { key: Escape, into: { css: body } }
+  - click: { text: "ล้างตะกร้า", exact: true }
+  - wait: { for: { testId: cart-item }, state: hidden }
+  - wait: 500ms
+  - expect: { testId: cart-item, hidden: true }
+  - storage: { type: localStorage, key: cart_id, remove: true }
+  - storage: { type: sessionStorage, clear: true }
+  - screenshot: { name: "ตะกร้าว่าง", area: element, element: { css: main } }

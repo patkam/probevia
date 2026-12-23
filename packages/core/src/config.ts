@@ -1,0 +1,281 @@
+import { access, readFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import {
+  configSchema,
+  environmentSchema,
+  type ProjectConfig,
+  type Settings,
+  settingsSchema,
+} from "@probevia/schema";
+import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
+import { loadEnvironmentVariables } from "./env-files.js";
+import { looksSecret, SecretRegistry } from "./secrets.js";
+import { didYouMean } from "./suggest.js";
+import { toDiagnostics } from "./validate.js";
+import { type EnvironmentVariables, interpolate, toText } from "./variables.js";
+import { YamlSource } from "./yaml-source.js";
+
+export const configFileName = "probevia.config.yaml";
+
+export interface ResolvedSettings {
+  browser: NonNullable<Settings["browser"]>;
+  timeout: string;
+  retries: number;
+  capture: Required<NonNullable<Settings["capture"]>>;
+  network: boolean;
+  resultsDir: string;
+}
+
+export interface ResolvedConfig {
+  root: string;
+  file?: string;
+  name?: string;
+  envName?: string;
+  targets: Record<string, { baseUrl: string }>;
+  variables: Record<string, string>;
+  settings: ResolvedSettings;
+  allowlist: string[];
+}
+
+export interface ProjectContext {
+  config: ResolvedConfig;
+  env: EnvironmentVariables;
+  secrets: SecretRegistry;
+  warnings: Diagnostic[];
+}
+
+export interface ProjectOptions {
+  cwd: string;
+  configPath?: string;
+  envName?: string;
+  overrides?: Settings;
+  processEnv?: EnvironmentVariables;
+}
+
+export const defaultSettings: ResolvedSettings = {
+  browser: "chromium",
+  timeout: "10s",
+  retries: 0,
+  capture: {
+    screenshots: "on-failure",
+    video: "on-failure",
+    resolution: "1280x720",
+    frameRate: 25,
+  },
+  network: true,
+  resultsDir: "probevia-results",
+};
+
+const knownKeys = [
+  ...Object.keys(configSchema.shape),
+  ...Object.keys(environmentSchema.shape),
+  ...Object.keys(settingsSchema.shape),
+  "baseUrl",
+  "screenshots",
+  "video",
+  "resolution",
+  "frameRate",
+  "allowlist",
+];
+
+async function exists(file: string): Promise<boolean> {
+  return access(file).then(
+    () => true,
+    () => false,
+  );
+}
+
+export async function findConfig(from: string): Promise<string | undefined> {
+  const candidate = join(from, configFileName);
+  if (await exists(candidate)) return candidate;
+  const parent = dirname(from);
+  return parent === from ? undefined : findConfig(parent);
+}
+
+function withoutUndefined<Value extends object>(value: Value): Value {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, item]) => item !== undefined),
+  ) as Value;
+}
+
+function mergeSettings(...layers: (Settings | undefined)[]): ResolvedSettings {
+  const merged = structuredClone(defaultSettings);
+  for (const { capture = {}, ...rest } of layers.map((layer) => layer ?? {})) {
+    Object.assign(merged, withoutUndefined(rest));
+    Object.assign(merged.capture, withoutUndefined(capture));
+  }
+  return merged;
+}
+
+function chooseEnvironment(
+  source: YamlSource,
+  config: ProjectConfig,
+  requested: string | undefined,
+): string | undefined {
+  const names = Object.keys(config.environments ?? {});
+  const listed = names.length > 0 ? names.join(", ") : "ยังไม่มี";
+  if (requested !== undefined && !names.includes(requested)) {
+    throw new ProbeviaError({
+      file: source.file,
+      message: `ไม่มี environment "${requested}"${didYouMean(requested, names)} ที่มีคือ ${listed}`,
+    });
+  }
+  const { defaultEnv } = config;
+  if (defaultEnv !== undefined && !names.includes(defaultEnv)) {
+    throw new ProbeviaError(
+      source.at(
+        ["defaultEnv"],
+        `ไม่มี environment "${defaultEnv}"${didYouMean(defaultEnv, names)} ที่มีคือ ${listed}`,
+      ),
+    );
+  }
+  const chosen = requested ?? defaultEnv;
+  if (chosen === undefined && names.length > 1) {
+    throw new ProbeviaError(
+      source.atKey(
+        ["environments"],
+        `มีหลาย environment ให้เลือกด้วย --env หรือใส่ defaultEnv ที่มีคือ ${listed}`,
+      ),
+    );
+  }
+  return chosen ?? names[0];
+}
+
+function checkTargetNames(
+  source: YamlSource,
+  config: ProjectConfig,
+): Diagnostic[] {
+  const { targets, environments = {} } = config;
+  if (!targets) return [];
+  const known = Object.keys(targets);
+  return Object.entries(environments).flatMap(([envName, environment]) =>
+    Object.keys(environment.targets ?? {})
+      .filter((name) => !known.includes(name))
+      .map((name) =>
+        source.atKey(
+          ["environments", envName, "targets", name],
+          `ไม่มีเว็บเป้าหมาย "${name}" ใน targets${didYouMean(name, known)}`,
+        ),
+      ),
+  );
+}
+
+function secretWarnings(source: YamlSource): Diagnostic[] {
+  const warnings: Diagnostic[] = [];
+  const visit = (value: unknown, path: PropertyKey[]) => {
+    if (value !== null && typeof value === "object") {
+      for (const [key, item] of Object.entries(value)) {
+        visit(item, [...path, Array.isArray(value) ? Number(key) : key]);
+      }
+      return;
+    }
+    const name = String(path.at(-1));
+    if (looksSecret(name) && !String(value).includes("${env.")) {
+      warnings.push(
+        source.atKey(
+          path,
+          `"${name}" ดูเป็นค่าลับ ให้ย้ายไป .env แล้วเรียกด้วย "\${env.NAME}"`,
+        ),
+      );
+    }
+  };
+  visit(source.value, []);
+  return warnings;
+}
+
+export function parseConfig(file: string, text: string) {
+  const source = new YamlSource(file, text);
+  const result = configSchema.safeParse(source.value);
+  if (!result.success) {
+    throw new ProbeviaError(
+      toDiagnostics(source, result.error.issues, source.value, [], knownKeys),
+    );
+  }
+  const diagnostics = checkTargetNames(source, result.data);
+  if (diagnostics.length > 0) throw new ProbeviaError(diagnostics);
+  return { source, config: result.data };
+}
+
+export async function loadProject(
+  options: ProjectOptions,
+): Promise<ProjectContext> {
+  const { cwd, configPath, envName, overrides, processEnv = {} } = options;
+  const secrets = new SecretRegistry();
+  const file = configPath ? resolve(cwd, configPath) : await findConfig(cwd);
+  if (!file) {
+    if (envName !== undefined) {
+      throw new ProbeviaError({
+        message: `เลือก environment "${envName}" ไม่ได้ เพราะไม่พบ ${configFileName}`,
+      });
+    }
+    const settings = mergeSettings(overrides);
+    return {
+      config: {
+        root: cwd,
+        targets: {},
+        variables: {},
+        settings: {
+          ...settings,
+          resultsDir: resolve(cwd, settings.resultsDir),
+        },
+        allowlist: [],
+      },
+      env: await loadEnvironmentVariables(cwd, undefined, processEnv, secrets),
+      secrets,
+      warnings: [{ message: `ไม่พบ ${configFileName} ใช้ค่าเริ่มต้นแทน` }],
+    };
+  }
+  if (!(await exists(file))) {
+    throw new ProbeviaError({ message: `ไม่พบไฟล์ config ${file}` });
+  }
+  const { source, config } = parseConfig(file, await readFile(file, "utf8"));
+  const root = dirname(file);
+  const chosen = chooseEnvironment(source, config, envName);
+  const environment = chosen ? config.environments?.[chosen] : undefined;
+  const env = await loadEnvironmentVariables(root, chosen, processEnv, secrets);
+  const scope = { variables: {}, env, secrets };
+  const base = interpolate(
+    Object.fromEntries(
+      Object.entries(config.targets ?? {}).filter(
+        ([name]) => !environment?.targets?.[name],
+      ),
+    ),
+    scope,
+    source,
+    ["targets"],
+  );
+  const overridden = interpolate(environment?.targets ?? {}, scope, source, [
+    "environments",
+    chosen ?? "",
+    "targets",
+  ]);
+  const variables = interpolate(toText(environment?.variables), scope, source, [
+    "environments",
+    chosen ?? "",
+    "variables",
+  ]);
+  const diagnostics = [base, overridden, variables].flatMap(
+    (result) => result.diagnostics,
+  );
+  if (diagnostics.length > 0) throw new ProbeviaError(diagnostics);
+  const settings = mergeSettings(
+    config.settings,
+    environment?.settings,
+    overrides,
+  );
+  return {
+    config: {
+      root,
+      file,
+      name: config.name,
+      ...(chosen ? { envName: chosen } : {}),
+      targets: { ...base.value, ...overridden.value },
+      variables: variables.value,
+      settings: { ...settings, resultsDir: resolve(root, settings.resultsDir) },
+      allowlist: config.mcp?.allowlist ?? [],
+    },
+    env,
+    secrets,
+    warnings: secretWarnings(source),
+  };
+}

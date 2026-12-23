@@ -1,0 +1,75 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { Ajv } from "ajv";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import {
+  configJsonSchema,
+  configSchema,
+  stepNameOf,
+  stepNames,
+  type TestFile,
+  testFileJsonSchema,
+  testFileSchema,
+} from "../src/index.js";
+
+const shop = new URL("../../../examples/shop/", import.meta.url);
+const read = (path: string) => parse(readFileSync(new URL(path, shop), "utf8"));
+const tests = readdirSync(new URL("tests/", shop)).map(
+  (file) => [file, read(`tests/${file}`)] as const,
+);
+
+const ajv = new Ajv({ allowUnionTypes: true });
+const validTest = ajv.compile(testFileJsonSchema());
+const validConfig = ajv.compile(configJsonSchema());
+
+describe("examples", () => {
+  it.each(tests)("%s passes zod and JSON Schema", (_file, content) => {
+    expect(testFileSchema.safeParse(content).error).toBeUndefined();
+    expect(validTest(content), JSON.stringify(validTest.errors)).toBe(true);
+  });
+
+  it("cover every step", () => {
+    const used = tests.flatMap(([, content]) =>
+      (content as TestFile).steps.map(stepNameOf),
+    );
+    expect(new Set(used)).toEqual(new Set(stepNames));
+  });
+
+  it("include a config that passes zod and JSON Schema", () => {
+    const config = read("probevia.config.yaml");
+    expect(configSchema.safeParse(config).error).toBeUndefined();
+    expect(validConfig(config), JSON.stringify(validConfig.errors)).toBe(true);
+  });
+});
+
+describe("invalid files", () => {
+  const withStep = (step: unknown) => ({ name: "x", steps: [step] });
+  it.each([
+    ["unknown step", withStep({ clik: { text: "a" } })],
+    ["missing name", { steps: [{ goto: "/" }] }],
+    ["no steps", { name: "x", steps: [] }],
+    ["missing locator", withStep({ click: {} })],
+    ["two locators", withStep({ click: { text: "a", css: "b" } })],
+    ["two actions", withStep({ goto: "/", hover: { text: "a" } })],
+    ["with outside use", withStep({ goto: "/", with: { a: "b" } })],
+    ["bad timeout", withStep({ goto: "/", timeout: "5" })],
+    ["storage without an action", withStep({ storage: { type: "cookie" } })],
+  ])("%s is rejected by zod and JSON Schema", (_name, content) => {
+    expect(testFileSchema.safeParse(content).success).toBe(false);
+    expect(validTest(content)).toBe(false);
+  });
+
+  it("rejects a count without limits", () => {
+    const step = { expect: { css: "a", count: {} } };
+    expect(testFileSchema.safeParse(withStep(step)).success).toBe(false);
+  });
+
+  it("rejects a config of another version", () => {
+    expect(validConfig({ version: 2, name: "x" })).toBe(false);
+  });
+});
+
+it("gives each JSON Schema a versioned id", () => {
+  expect(testFileJsonSchema().$id).toBe("urn:probevia:schema:probe:v1");
+  expect(configJsonSchema().$id).toBe("urn:probevia:schema:config:v1");
+});

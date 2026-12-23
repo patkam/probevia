@@ -1,0 +1,29 @@
+{
+  "name": "@probevia/core",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Loader, variables, project config and runner",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
+  },
+  "dependencies": {
+    "@probevia/schema": "workspace:*",
+    "dotenv": "^18.0.10",
+    "fast-glob": "^3.3.3",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  }
+}

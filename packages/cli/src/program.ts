@@ -1,0 +1,105 @@
+import {
+  formatDiagnostic,
+  ProbeviaError,
+  parseDuration,
+  projectTemplates,
+} from "@probevia/core";
+import { browserSchema } from "@probevia/schema";
+import {
+  Command,
+  CommanderError,
+  InvalidArgumentError,
+  Option,
+} from "commander";
+import { type InitFlags, initCommand } from "./init-command.js";
+import { type CliContext, exitCodes } from "./io.js";
+import { type RunFlags, runCommand } from "./run-command.js";
+import { version } from "./version.js";
+
+const collect = (value: string, previous: string[] = []) => [
+  ...previous,
+  value,
+];
+
+function duration(value: string): string {
+  try {
+    parseDuration(value);
+    return value;
+  } catch {
+    throw new InvalidArgumentError("ต้องเป็นแบบ 500ms, 5s หรือ 1m");
+  }
+}
+
+function browserOption(): Option {
+  return new Option("--browser <name>", "browser ที่ใช้").choices(
+    browserSchema.options,
+  );
+}
+
+function buildProgram(context: CliContext, finish: (code: number) => void) {
+  const program = new Command("probevia")
+    .description("ทดสอบเว็บแบบอัตโนมัติ")
+    .version(version)
+    .exitOverride()
+    .configureOutput({
+      writeOut: (text) => context.out(text.trimEnd()),
+      writeErr: (text) => context.err(text.trimEnd()),
+    });
+  program
+    .command("run")
+    .description("run test ทั้งโฟลเดอร์ ไฟล์เดียว หรือ glob")
+    .argument("[path]", "ไม่ใส่จะใช้โฟลเดอร์ tests/ ของ project")
+    .option("--env <name>", "environment ใน probevia.config.yaml")
+    .option("--tag <tag>", "เลือกตาม tag ใส่ได้หลายครั้ง", collect)
+    .option("--grep <text>", "เลือก test ที่ชื่อมีคำนี้")
+    .option("--config <file>", "ที่อยู่ของ probevia.config.yaml")
+    .option("--timeout <duration>", "เวลารอสูงสุดต่อ step", duration)
+    .addOption(browserOption())
+    .action(async (path: string | undefined, flags: RunFlags) => {
+      finish(await runCommand(path, flags, context));
+    });
+  program
+    .command("init")
+    .description("สร้าง project ใหม่พร้อม test ตัวอย่าง")
+    .argument("[directory]", "โฟลเดอร์ของ project", ".")
+    .option("--name <name>", "ชื่อ project")
+    .option("--url <url>", "URL ของเว็บเป้าหมาย")
+    .option("--env <name=url>", "environment ใส่ได้หลายครั้ง", collect)
+    .addOption(browserOption())
+    .addOption(
+      new Option("--template <name>", "แม่แบบ project").choices(
+        projectTemplates,
+      ),
+    )
+    .option("--yes", "ใช้ค่าเริ่มต้นโดยไม่ถาม")
+    .option("--force", "เขียนทับไฟล์ที่มีอยู่")
+    .action(async (directory: string, flags: InitFlags) => {
+      finish(await initCommand(directory, flags, context));
+    });
+  return program;
+}
+
+export async function execute(
+  args: readonly string[],
+  context: CliContext,
+): Promise<number> {
+  let exitCode: number = exitCodes.passed;
+  const program = buildProgram(context, (code) => {
+    exitCode = code;
+  });
+  try {
+    await program.parseAsync([...args], { from: "user" });
+    return exitCode;
+  } catch (error) {
+    if (error instanceof CommanderError) {
+      return error.exitCode === 0 ? exitCodes.passed : exitCodes.invalid;
+    }
+    if (error instanceof ProbeviaError) {
+      for (const diagnostic of error.diagnostics) {
+        context.err(formatDiagnostic(diagnostic, context.cwd));
+      }
+      return exitCodes.invalid;
+    }
+    throw error;
+  }
+}
