@@ -1,0 +1,18 @@
+version: 1
+name: "{{projectName}}"
+targets:
+  web:
+    baseUrl: "{{baseUrl}}"
+defaultEnv: dev
+environments:
+  dev:
+    targets:
+      web:
+        baseUrl: "{{baseUrl}}"
+  staging:
+    targets:
+      web:
+        baseUrl: "{{baseUrl}}"
+settings:
+  browser: "{{browser}}"
+  timeout: 10s

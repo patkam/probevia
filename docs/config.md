@@ -1,6 +1,6 @@
 # รูปแบบ probevia.config.yaml
 
-ไฟล์นี้อยู่ที่ราก project เก็บใน git ได้ CLI หาไฟล์จากโฟลเดอร์ปัจจุบันขึ้นไปจนเจอ ตัวอย่างเต็มอยู่ใน [examples/shop](../examples/shop/probevia.config.yaml)
+ไฟล์นี้อยู่ที่ราก project เก็บใน git ได้ CLI หาไฟล์จากโฟลเดอร์ปัจจุบันขึ้นไปจนเจอ ถ้าไม่เจอจะหาจาก path ของ test ที่สั่ง run ตัวอย่างเต็มอยู่ใน [examples/shop](../examples/shop/probevia.config.yaml)
 
 ```yaml
 version: 1
@@ -23,6 +23,8 @@ settings:
   browser: chromium
   timeout: 10s
 ```
+
+`probevia init` สร้างไฟล์นี้จากแม่แบบ `web` พร้อม `tests/smoke.probe.yaml`, `flows/login.flow.yaml`, `data/keywords.csv` และ `.env.example` ถ้าไม่ใส่ `--env` จะได้ `dev` และ `staging` ที่ชี้ URL เดียวกัน ให้แก้ URL ของ `staging` เอง แม่แบบอยู่ใน [packages/core/templates](../packages/core/templates)
 
 - **`targets`:** เว็บเป้าหมายและ `baseUrl` เริ่มต้น test อ้างด้วยชื่อ
 - **`environments`:** แต่ละชุดทับ `baseUrl` แยกตามชื่อเว็บ และมี `variables` กับ `settings` ของตัวเอง เว็บที่ไม่ได้ทับใช้ `baseUrl` เริ่มต้น

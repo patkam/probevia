@@ -37,6 +37,7 @@ export interface PrepareOptions {
   envName?: string;
   tags?: readonly string[];
   grep?: string;
+  browsers?: readonly Browser[];
   overrides?: Settings;
   processEnv?: EnvironmentVariables;
 }
@@ -266,15 +267,14 @@ export async function prepareRun(
   );
   const library = await loadFlows(config.root);
   checkKeepSession(project, library);
-  const forced = options.overrides?.browser;
+  const single = options.overrides?.browser;
+  const forced = options.browsers ?? (single ? [single] : undefined);
   const prepared = included.map((loadedTest) =>
     prepareTest(
       loadedTest,
       project,
       library,
-      forced
-        ? [forced]
-        : (loadedTest.test.browsers ?? [config.settings.browser]),
+      forced ?? loadedTest.test.browsers ?? [config.settings.browser],
     ),
   );
   const diagnostics = mergeCallers(

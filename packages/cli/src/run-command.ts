@@ -7,7 +7,11 @@ import {
   run,
 } from "@probevia/core";
 import { writeReports } from "@probevia/reporter";
-import type { Browser, CaptureMode } from "@probevia/schema";
+import {
+  type Browser,
+  browserSchema,
+  type CaptureMode,
+} from "@probevia/schema";
 import { type CliContext, exitCodes } from "./io.js";
 import {
   createTerminalReporter,
@@ -20,7 +24,7 @@ export interface RunFlags {
   env?: string;
   tag?: string[];
   grep?: string;
-  browser?: Browser;
+  browser?: Browser | "all";
   timeout?: string;
   headed?: boolean;
   junit?: string;
@@ -44,6 +48,13 @@ function describeSelection(prepared: PreparedRun): string {
   return `${parts.filter(Boolean).join(" · ")}\nเลือก ${selected} จาก ${found} test${runs}`;
 }
 
+function chosenBrowsers(
+  browser: RunFlags["browser"],
+): readonly Browser[] | undefined {
+  if (browser === undefined) return undefined;
+  return browser === "all" ? browserSchema.options : [browser];
+}
+
 export async function runCommand(
   path: string | undefined,
   flags: RunFlags,
@@ -58,8 +69,8 @@ export async function runCommand(
     envName: flags.env,
     tags: flags.tag,
     grep: flags.grep,
+    browsers: chosenBrowsers(flags.browser),
     overrides: {
-      browser: flags.browser,
       timeout: flags.timeout,
       retries: flags.retries,
       capture: { video: flags.video },
