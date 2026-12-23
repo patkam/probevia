@@ -5,9 +5,8 @@ import {
   type Step,
   type StepName,
   stepActionSchemas,
-  stepEnabledSchema,
   stepNames,
-  stepTimeoutSchema,
+  stepOptionSchemas,
   type TestFile,
   testFileShape,
   useWithSchema,
@@ -29,6 +28,7 @@ import { TypeScriptFile } from "./typescript-source.js";
 import { toDiagnostics } from "./validate.js";
 import { YamlSource } from "./yaml-source.js";
 
+const stepOptionNames = Object.keys(stepOptionSchemas);
 const anySteps = z.array(z.unknown()).min(1);
 const looseSteps = { steps: anySteps };
 const {
@@ -54,6 +54,7 @@ const actionKeys = [
   "role",
   "name",
   "fallback",
+  "frame",
   "into",
   "from",
   "option",
@@ -107,8 +108,8 @@ export function checkStep(
   }
   const keys = Object.keys(step);
   const names = keys.filter(isStepName);
-  const options = ["timeout", "enabled"];
-  const allowed = names[0] === "use" ? [...options, "with"] : options;
+  const allowed =
+    names[0] === "use" ? [...stepOptionNames, "with"] : stepOptionNames;
   const unknown = keys.filter(
     (key) => !isStepName(key) && !allowed.includes(key),
   );
@@ -138,7 +139,7 @@ export function checkStep(
     name,
     stepActionSchemas[name],
   ]);
-  checks.push(["timeout", stepTimeoutSchema], ["enabled", stepEnabledSchema]);
+  checks.push(...Object.entries(stepOptionSchemas));
   if (allowed.includes("with")) checks.push(["with", useWithSchema]);
   for (const [key, schema] of checks) {
     const wrapped = { [key]: values[key] };

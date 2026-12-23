@@ -86,11 +86,15 @@ flag `--browser` ทับรายการนี้ทุก test เช่น
       - css: header button.search
 ```
 
+element ใน iframe ใส่ `frame` เป็น CSS ของ iframe เช่น `click: { role: button, name: จ่ายเงิน, frame: "iframe[name=pay]" }` ถ้า iframe ซ้อนกันใส่เป็นรายการจากนอกเข้าใน
+
 ## step
 
 ทุก step ใส่ `timeout` เช่น `500ms`, `5s` หรือ `1m` ได้
 
 ใส่ `enabled: false` เพื่อปิด step ชั่วคราว step ที่ปิดไม่ถูก run และไม่อยู่ในผลการ run ถ้าปิดทุก step ใน `steps` test จะไม่เริ่ม run
+
+`thumbnail` คือที่อยู่ของภาพเล็กที่แอปถ่ายไว้ตอน record ใช้แสดงในแอปเท่านั้น ไม่มีผลต่อการ run
 
 | step         | ตัวอย่าง                                                                                             |
 | ------------ | -------------------------------------------------------------------------------------------------- |

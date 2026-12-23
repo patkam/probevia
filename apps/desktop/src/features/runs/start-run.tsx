@@ -33,14 +33,19 @@ type Question =
   | { ask: "commands"; request: RunRequest; dangerous: TestSummary[] }
   | {
       ask: "browser";
-      request: RunRequest;
+      again: () => Promise<void>;
       browser: Browser;
       progress: "idle" | "downloading" | "failed";
     };
 
 type StartRun = (request: RunRequest) => void;
+type WithBrowser = (
+  browser: Browser,
+  action: () => Promise<void>,
+) => Promise<void>;
 
 const StartRunContext = createContext<StartRun | undefined>(undefined);
+const WithBrowserContext = createContext<WithBrowser | undefined>(undefined);
 
 export function StartRunProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation(["runs", "tests", "common"]);
@@ -55,14 +60,25 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
   const [question, setQuestion] = useState<Question>();
   const close = () => setQuestion(undefined);
 
+  const isMissing = async (browser: Browser, again: () => Promise<void>) => {
+    const { installed } = await call("browser.status", { browser });
+    if (!installed) {
+      setQuestion({ ask: "browser", again, browser, progress: "idle" });
+    }
+    return !installed;
+  };
+
+  const withBrowser: WithBrowser = async (browser, action) => {
+    if (await isMissing(browser, () => withBrowser(browser, action))) return;
+    close();
+    await action();
+  };
+
   const start = async (request: RunRequest) => {
     const { path, tests, files } = request;
     const browsers = new Set(tests.flatMap((test) => test.browsers));
     for (const browser of browsers) {
-      const { installed } = await call("browser.status", { browser });
-      if (installed) continue;
-      setQuestion({ ask: "browser", request, browser, progress: "idle" });
-      return;
+      if (await isMissing(browser, () => start(request))) return;
     }
     close();
     const project = await queries.ensureQueryData(
@@ -98,14 +114,14 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
       if (question?.ask !== "browser" || question.browser !== event.browser) {
         return;
       }
-      if (event.ok) void attempt(() => start(question.request));
+      if (event.ok) void attempt(question.again);
       else setQuestion({ ...question, progress: "failed" });
     }),
   );
 
   return (
     <StartRunContext value={ask}>
-      {children}
+      <WithBrowserContext value={withBrowser}>{children}</WithBrowserContext>
       {question?.ask === "commands" && (
         <Dialog
           title={t("tests:confirmTitle")}
@@ -196,4 +212,10 @@ export function useStartRun(): StartRun {
   const start = useContext(StartRunContext);
   if (!start) throw new Error("no run provider");
   return start;
+}
+
+export function useWithBrowser(): WithBrowser {
+  const withBrowser = useContext(WithBrowserContext);
+  if (!withBrowser) throw new Error("no run provider");
+  return withBrowser;
 }

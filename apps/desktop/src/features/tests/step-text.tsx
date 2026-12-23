@@ -23,6 +23,9 @@ const knownRoles = {
   button: "target.button",
   link: "target.link",
   textbox: "target.textbox",
+  searchbox: "target.textbox",
+  spinbutton: "target.textbox",
+  combobox: "target.textbox",
   heading: "target.heading",
   checkbox: "target.checkbox",
 } as const;

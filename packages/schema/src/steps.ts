@@ -203,10 +203,16 @@ export const stepTimeoutSchema = durationSchema
   .optional()
   .describe("เวลารอสูงสุดของ step นี้ เช่น 5s");
 
-export const stepEnabledSchema = z
-  .boolean()
-  .optional()
-  .describe("false คือข้าม step นี้ตอน run แต่เก็บไว้ในไฟล์");
+export const stepOptionSchemas = {
+  timeout: stepTimeoutSchema,
+  enabled: z
+    .boolean()
+    .optional()
+    .describe("false คือข้าม step นี้ตอน run แต่เก็บไว้ในไฟล์"),
+  thumbnail: nonEmptyString
+    .optional()
+    .describe("path ของภาพเล็กของ element จากราก project แอปใส่ให้ตอนอัด"),
+} as const;
 
 export const useWithSchema = z
   .record(z.string(), scalarSchema)
@@ -216,6 +222,7 @@ export const useWithSchema = z
 type StepOptions<Name extends StepName> = {
   timeout?: string;
   enabled?: boolean;
+  thumbnail?: string;
 } & (Name extends "use" ? { with?: Record<string, Scalar> } : unknown);
 
 export type StepOf<Name extends StepName> = {
@@ -227,8 +234,7 @@ export type Step = { [Name in StepName]: StepOf<Name> }[StepName];
 const stepObjects = stepNames.map((name) =>
   z.strictObject({
     [name]: stepActionSchemas[name],
-    timeout: stepTimeoutSchema,
-    enabled: stepEnabledSchema,
+    ...stepOptionSchemas,
     ...(name === "use" ? { with: useWithSchema } : {}),
   }),
 );

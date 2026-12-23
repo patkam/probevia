@@ -22,6 +22,7 @@ import {
   summarize,
 } from "./projects.js";
 import { createQueue } from "./queue.js";
+import { Recorder, readThumbnail } from "./recorder.js";
 import { RunService } from "./runs.js";
 
 export interface EngineOptions {
@@ -38,6 +39,7 @@ export function createHandlers(
 ): MethodHandlers {
   const { processEnv, driver, version } = options;
   const runs = new RunService(driver, processEnv, send);
+  const recorder = new Recorder(driver, processEnv, send);
   const watcher = new ProjectWatcher((path) =>
     send({ type: "projectChanged", path }),
   );
@@ -92,6 +94,29 @@ export function createHandlers(
       runs.stop(runId);
       return null;
     },
+    "record.start": async (params) => {
+      await recorder.start(params);
+      return null;
+    },
+    "record.status": async (params) => {
+      await recorder.setStatus(params);
+      return null;
+    },
+    "record.add": async ({ step }) => {
+      await recorder.add(step);
+      return null;
+    },
+    "record.remove": async ({ index }) => {
+      await recorder.remove(index);
+      return null;
+    },
+    "record.tryLocator": ({ locator }) => recorder.tryLocator(locator),
+    "record.save": ({ name }) => inTurn(() => recorder.save(name)),
+    "record.close": async () => {
+      await recorder.close();
+      return null;
+    },
+    "thumbnail.read": ({ path, file }) => readThumbnail(path, file),
     "browser.status": async ({ browser }) => ({
       installed: options.isBrowserInstalled(browser),
     }),

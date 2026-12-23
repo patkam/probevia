@@ -1,0 +1,61 @@
+{
+  "mode": "Inspector · โหมดชี้",
+  "pointHelp": "เลื่อนเมาส์ไปที่สิ่งที่ต้องการใน browser แล้วคลิกเลือก กด Esc เพื่อยกเลิก",
+  "nothingPointed": "ยังไม่ได้ชี้อะไร",
+  "tag": "{{kind}} · {{name}}",
+  "kind": {
+    "button": "ปุ่ม",
+    "link": "ลิงก์",
+    "field": "ช่องกรอก",
+    "select": "รายการเลือก",
+    "checkbox": "ช่องติ๊ก",
+    "radio": "ตัวเลือก",
+    "heading": "หัวข้อ",
+    "image": "รูป",
+    "item": "รายการ",
+    "text": "ข้อความ",
+    "element": "element"
+  },
+  "close": "ปิดแผงนี้",
+  "property": {
+    "kind": "ประเภท",
+    "name": "ชื่อที่ผู้ใช้เห็น",
+    "text": "ข้อความ",
+    "value": "ค่าในช่อง",
+    "visible": "มองเห็นบนจอ",
+    "enabled": "ใช้งานได้"
+  },
+  "yes": "ใช่",
+  "no": "ไม่",
+  "empty": "ไม่มี",
+  "locator": "วิธีหา element",
+  "changeLocator": "แก้วิธีหา",
+  "way": "หาด้วย",
+  "wayName": {
+    "role": "role",
+    "label": "label",
+    "placeholder": "placeholder",
+    "text": "ข้อความ",
+    "testId": "test id",
+    "css": "CSS"
+  },
+  "wayValue": "ค่าที่ใช้หา",
+  "roleName": "ชื่อของ role",
+  "try": "ลองหา",
+  "found": {
+    "none": "หาไม่เจอในหน้านี้",
+    "one": "เจอ 1 ตัวในหน้านี้ ใช้ได้",
+    "many": "เจอ {{count}} ตัว ควรเลือกตัวที่เจาะจงกว่า"
+  },
+  "better": "ตัวที่เจาะจงกว่า",
+  "use": "ใช้ {{locator}}",
+  "spares": "ตัวสำรอง ใช้เมื่อตัวหลักหาไม่เจอ",
+  "add": "เพิ่มเป็น step",
+  "addClick": "คลิก{{kind}}นี้",
+  "addVisible": "ตรวจว่ามองเห็น{{kind}}นี้",
+  "addText": "ตรวจข้อความ",
+  "addValue": "ตรวจค่าในช่อง",
+  "expectedText": "ข้อความที่ต้องเป็น",
+  "expectedValue": "ค่าที่ต้องเป็น",
+  "textNeedsOther": "ตรวจข้อความไม่ได้ เพราะหา element นี้ได้จากข้อความของมันเท่านั้น ใส่ data-testid ให้ element หรือแก้วิธีหาเป็น CSS"
+}

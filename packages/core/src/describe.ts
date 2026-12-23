@@ -15,7 +15,7 @@ export function describeLocator(locator: SimpleLocator): string {
     return locator.name ? `${locator.role} "${locator.name}"` : locator.role;
   }
   const [kind, value] = Object.entries(locator).find(
-    ([key]) => key !== "exact" && key !== "fallback",
+    ([key]) => !["exact", "fallback", "frame"].includes(key),
   ) as [string, string];
   return `${kind} "${value}"`;
 }

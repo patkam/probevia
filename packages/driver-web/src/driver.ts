@@ -3,6 +3,8 @@ import {
   type DriverSession,
   parseDuration,
   type SessionOptions,
+  type WatchedSession,
+  type WatchOptions,
 } from "@probevia/core";
 import type { Browser as BrowserName, Step } from "@probevia/schema";
 import {
@@ -16,6 +18,7 @@ import { explain } from "./errors.js";
 import { NavigationGuard } from "./navigation-guard.js";
 import { PageActivity } from "./page-activity.js";
 import { readSnapshot, suggestLocators } from "./page-snapshot.js";
+import { PageWatcher, prepareWatching } from "./recorder/watch.js";
 import { openRecordedPage } from "./recording.js";
 import {
   isWebSessionState,
@@ -54,8 +57,10 @@ function oftenLoadsData(step: Step): boolean {
   );
 }
 
-async function open(options: SessionOptions): Promise<DriverSession> {
-  const browser = await launch(options.browser, options.headed ?? false);
+async function openPage(
+  browser: Browser,
+  options: SessionOptions,
+): Promise<{ page: Page; session: DriverSession }> {
   try {
     const state = isWebSessionState(options.state) ? options.state : undefined;
     const { page, downloads, finish } = await openRecordedPage(
@@ -72,7 +77,7 @@ async function open(options: SessionOptions): Promise<DriverSession> {
       await openSavedPage(page, state, timeoutMs);
     }
     const runner = new StepRunner(page, options);
-    return {
+    const session: DriverSession = {
       execute: async (step, stepContext) => {
         if ("download" in step) {
           return downloads.save(step.download, stepContext);
@@ -109,10 +114,31 @@ async function open(options: SessionOptions): Promise<DriverSession> {
       stopRecording: finish,
       close: () => browser.close(),
     };
+    return { page, session };
   } catch (error) {
     await browser.close();
     throw error;
   }
 }
 
-export const webDriver: Driver = { open };
+async function open(options: SessionOptions): Promise<DriverSession> {
+  const browser = await launch(options.browser, options.headed ?? false);
+  const { session } = await openPage(browser, options);
+  return session;
+}
+
+async function watch(options: WatchOptions): Promise<WatchedSession> {
+  await prepareWatching();
+  const browser = await launch(options.browser, options.headed ?? true);
+  const { page, session } = await openPage(browser, options);
+  const watcher = new PageWatcher(page, options);
+  try {
+    await watcher.start();
+  } catch (error) {
+    await browser.close();
+    throw error;
+  }
+  return watcher.extend(session);
+}
+
+export const webDriver: Driver = { open, watch };

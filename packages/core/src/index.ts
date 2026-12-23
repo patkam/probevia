@@ -28,6 +28,7 @@ export * from "./flows.js";
 export * from "./kept-session.js";
 export * from "./live-session.js";
 export * from "./prepare.js";
+export * from "./recording-session.js";
 export * from "./run.js";
 export { type RunFolder, safeFileName } from "./run-folder.js";
 export * from "./run-history.js";

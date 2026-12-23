@@ -2,8 +2,11 @@ import { languages } from "@probevia/messages";
 import {
   browserSchema,
   configSchema,
+  elementKinds,
+  locatorSchema,
   nonEmptyString,
   stepSchema,
+  variablesSchema,
 } from "@probevia/schema";
 import { z } from "zod";
 import type {
@@ -14,6 +17,7 @@ import type {
   RunSummary,
   TestList,
 } from "./project.js";
+import type { LocatorTrial } from "./recording.js";
 
 const path = nonEmptyString;
 
@@ -76,6 +80,25 @@ export const methodParams = {
     language: z.enum(languages),
   }),
   "run.stop": z.strictObject({ runId: nonEmptyString }),
+  "record.start": z.strictObject({
+    path,
+    environment: nonEmptyString.optional(),
+    url: nonEmptyString.optional(),
+    target: nonEmptyString.optional(),
+    variables: variablesSchema.optional(),
+    replay: z.array(stepSchema).optional(),
+    record: z.boolean(),
+    labels: z.record(z.enum(elementKinds), z.string()),
+  }),
+  "record.status": z.strictObject({
+    status: z.enum(["recording", "paused", "picking"]),
+  }),
+  "record.add": z.strictObject({ step: stepSchema }),
+  "record.remove": z.strictObject({ index: z.int().min(0) }),
+  "record.tryLocator": z.strictObject({ locator: locatorSchema }),
+  "record.save": z.strictObject({ name: nonEmptyString }),
+  "record.close": z.strictObject({}),
+  "thumbnail.read": z.strictObject({ path, file: nonEmptyString }),
   "browser.status": z.strictObject({ browser: browserSchema }),
   "browser.install": z.strictObject({ browser: browserSchema }),
 } as const;
@@ -99,6 +122,14 @@ export interface MethodResults {
   "flows.list": FlowSummary[];
   "run.start": { runId: string };
   "run.stop": null;
+  "record.start": null;
+  "record.status": null;
+  "record.add": null;
+  "record.remove": null;
+  "record.tryLocator": LocatorTrial;
+  "record.save": { file: string };
+  "record.close": null;
+  "thumbnail.read": { image: string | null };
   "browser.status": { installed: boolean };
   "browser.install": null;
 }

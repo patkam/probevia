@@ -1,5 +1,6 @@
 export * from "./common.js";
 export * from "./config.js";
+export * from "./element-kinds.js";
 export * from "./flow-file.js";
 export * from "./har.js";
 export * from "./json-schema.js";

@@ -10,7 +10,7 @@ import {
   isOnlyMatch,
   readElementFacts,
 } from "./element-facts.js";
-import { find, targetOf, toPageLocator } from "./locate.js";
+import { find, framesOf, targetOf, toPageLocator } from "./locate.js";
 import { StepClock } from "./poll.js";
 
 interface AriaNode {
@@ -276,17 +276,33 @@ export async function suggestLocators(
     saveDownload: ignore,
   });
   const { element } = await find(targetOf(page, locator), clock);
+  return locatorsOf(page, element, framesOf(locator)).catch(() => []);
+}
+
+const withFrame = (locator: SimpleLocator, frames: readonly string[]) => {
+  if (frames.length === 0) return locator;
+  const frame = frames.length === 1 ? (frames[0] as string) : [...frames];
+  return { ...locator, frame } as SimpleLocator;
+};
+
+export async function locatorsOf(
+  page: Page,
+  element: PageLocator,
+  frames: readonly string[],
+): Promise<SimpleLocator[]> {
+  const [node] = (await element.ariaSnapshotJSON({
+    timeout: readTimeoutMs,
+  })) as unknown as AriaChild[];
+  const handle = await handleOf(element);
   try {
-    const [node] = (await element.ariaSnapshotJSON({
-      timeout: readTimeoutMs,
-    })) as unknown as AriaChild[];
-    const handle = await handleOf(element);
     const facts = await handle.evaluate(readElementFacts);
     const described = typeof node === "object" ? node : { role: "generic" };
-    const candidates = candidatesFor(described, facts);
+    const candidates = candidatesFor(described, facts).map((candidate) =>
+      withFrame(candidate, frames),
+    );
     return await workingLocators(page, handle, candidates, candidates.length);
-  } catch {
-    return [];
+  } finally {
+    await handle.dispose();
   }
 }
 

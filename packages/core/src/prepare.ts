@@ -3,6 +3,7 @@ import {
   isEnabled,
   type Settings,
   type Step,
+  type TestFile,
 } from "@probevia/schema";
 import { CallSource } from "./call-site.js";
 import { loadProject, type ProjectContext } from "./config.js";
@@ -173,7 +174,8 @@ function prepareTest(
     return { ...expanded, ...(keptSession ? { keptSession } : {}) };
   };
   const diagnostics: Diagnostic[] = [];
-  if (!body && !test.steps.some(isEnabled)) {
+  const isOff = test.steps.length > 0 && !test.steps.some(isEnabled);
+  if (!body && isOff) {
     diagnostics.push(source.at(["steps"], "ทุก step ใน test นี้ถูกปิดไว้"));
   }
   const partOf = (field: StepField): PreparedPart => {
@@ -261,6 +263,37 @@ function checkKeepSession(
       message: `keepSession: ไม่มี reusable steps "${name}"${didYouMean(name, names)}`,
     })),
   );
+}
+
+export interface PrepareStepsOptions {
+  steps: readonly Step[];
+  target?: string;
+  variables?: TestFile["variables"];
+}
+
+export async function prepareSteps(
+  project: ProjectContext,
+  { steps, target, variables }: PrepareStepsOptions,
+): Promise<PreparedTest> {
+  const { root, settings } = project.config;
+  const test: TestFile = {
+    name: "-",
+    steps: [...steps],
+    ...(target === undefined ? {} : { target }),
+    ...(variables === undefined ? {} : { variables }),
+  };
+  const source = new CallSource({ file: root, line: 1, column: 1 }, test);
+  const library = await loadFlows(root);
+  const { tests, diagnostics } = prepareTest(
+    { file: root, source, test },
+    project,
+    library,
+    [settings.browser],
+  );
+  if (diagnostics.length > 0) {
+    throw new ProbeviaError(diagnostics.map(({ message }) => ({ message })));
+  }
+  return tests[0] as PreparedTest;
 }
 
 export async function prepareRun(
