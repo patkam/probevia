@@ -9,12 +9,22 @@ import {
   ProbeviaError,
 } from "./diagnostics.js";
 import { discoverTests } from "./discover.js";
-import { type ExpandedStep, expandSteps, type StepOrigin } from "./expand.js";
+import {
+  type ExpandedStep,
+  type ExpandOptions,
+  expandSteps,
+  type StepOrigin,
+} from "./expand.js";
 import { type FlowLibrary, loadFlows } from "./flows.js";
 import { findKeptSession, type KeptSession } from "./kept-session.js";
 import type { Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
-import { checkStep, type LoadedTest, loadTests } from "./test-loader.js";
+import {
+  checkStep,
+  type LoadedTest,
+  loadTests,
+  type StepField,
+} from "./test-loader.js";
 import { type EnvironmentVariables, interpolate, toText } from "./variables.js";
 
 const absoluteUrl = /^[a-z][a-z\d+.-]*:/i;
@@ -41,16 +51,21 @@ export interface PreparedScript {
   expand(step: Step, position: FilePosition): ExpandedCall;
 }
 
-export interface PreparedTest {
+export interface PreparedPart {
+  steps: Step[];
+  positions: StepOrigin[];
+  keptSession?: KeptSession;
+  script?: PreparedScript;
+}
+
+export interface PreparedTest extends PreparedPart {
   file: string;
   name: string;
   tags: string[];
   browser: Browser;
   baseUrl?: string;
-  steps: Step[];
-  positions: StepOrigin[];
-  keptSession?: KeptSession;
-  script?: PreparedScript;
+  beforeEach: PreparedPart[];
+  afterEach: PreparedPart[];
 }
 
 export interface PreparedRun {
@@ -103,7 +118,7 @@ function prepareTest(
   library: FlowLibrary,
   browsers: readonly Browser[],
 ): { tests: PreparedTest[]; diagnostics: Diagnostic[] } {
-  const { file, source, test, body } = loaded;
+  const { file, source, test, body, hooks } = loaded;
   const { config, env, secrets } = project;
   const own = interpolate(
     toText(test.variables),
@@ -117,13 +132,19 @@ function prepareTest(
   );
   const needsFullUrl = baseUrl === undefined && targetDiagnostics.length === 0;
   const variables = { ...config.variables, ...own.value };
-  const expand = (from: Source, steps: readonly Step[], literal: boolean) => {
+  const runtimeNames = new Set<string>();
+  const expand = (
+    from: Source,
+    steps: readonly Step[],
+    how: Pick<ExpandOptions, "field" | "literal">,
+  ) => {
     const expanded = expandSteps(from, steps, {
       library,
       variables,
       env,
       secrets,
-      literal,
+      runtimeNames,
+      ...how,
       checkStep: (step) =>
         needsFullUrl && "goto" in step && !absoluteUrl.test(step.goto)
           ? {
@@ -140,19 +161,40 @@ function prepareTest(
     );
     return { ...expanded, ...(keptSession ? { keptSession } : {}) };
   };
-  const { steps, keptSession, diagnostics } = expand(source, test.steps, false);
-  const script: PreparedScript | undefined = body && {
-    body,
-    variables,
-    expand: (step, position) => {
-      const from = new CallSource(position);
-      const problems = checkStep(from, step, 0);
-      if (problems.length > 0) throw new ProbeviaError(problems);
-      const { diagnostics: found, ...call } = expand(from, [step], true);
-      if (found.length > 0) throw new ProbeviaError(found);
-      return call;
-    },
+  const diagnostics: Diagnostic[] = [];
+  const partOf = (field: StepField): PreparedPart => {
+    const expanded = expand(source, test[field] ?? [], { field });
+    const { steps, keptSession } = expanded;
+    diagnostics.push(...expanded.diagnostics);
+    return {
+      steps: steps.map(({ step }) => step),
+      positions: steps.map(({ origin }) => origin),
+      ...(keptSession ? { keptSession } : {}),
+    };
   };
+  const scriptOf = (script: ProbeBody): PreparedPart => ({
+    steps: [],
+    positions: [],
+    script: {
+      body: script,
+      variables,
+      expand: (step, position) => {
+        const from = new CallSource(position);
+        const problems = checkStep(from, step, ["steps", 0]);
+        if (problems.length > 0) throw new ProbeviaError(problems);
+        const { diagnostics: found, ...call } = expand(from, [step], {
+          literal: true,
+        });
+        if (found.length > 0) throw new ProbeviaError(found);
+        return call;
+      },
+    },
+  });
+  const before = (hooks?.beforeEach ?? []).map(scriptOf);
+  if (test.beforeEach) before.push(partOf("beforeEach"));
+  const main = body ? scriptOf(body) : partOf("steps");
+  const after = test.afterEach ? [partOf("afterEach")] : [];
+  after.push(...(hooks?.afterEach ?? []).map(scriptOf));
   return {
     tests: browsers.map((browser) => ({
       file,
@@ -160,10 +202,9 @@ function prepareTest(
       tags: test.tags ?? [],
       browser,
       ...(baseUrl ? { baseUrl } : {}),
-      steps: steps.map(({ step }) => step),
-      positions: steps.map(({ origin }) => origin),
-      ...(keptSession ? { keptSession } : {}),
-      ...(script ? { script } : {}),
+      ...main,
+      beforeEach: before,
+      afterEach: after,
     })),
     diagnostics: [...own.diagnostics, ...diagnostics, ...targetDiagnostics],
   };

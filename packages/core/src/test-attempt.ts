@@ -1,12 +1,13 @@
 import type { SessionReport, Step } from "@probevia/schema";
 import { positionInStack } from "./call-site.js";
 import type { ProjectContext } from "./config.js";
+import type { HookName } from "./define-test.js";
 import { type FilePosition, ProbeviaError } from "./diagnostics.js";
 import type { Driver, DriverSession, SessionState } from "./driver.js";
 import { parseDuration } from "./duration.js";
 import type { ExpandedStep } from "./expand.js";
 import type { KeptSession } from "./kept-session.js";
-import type { PreparedScript, PreparedTest } from "./prepare.js";
+import type { PreparedPart, PreparedScript, PreparedTest } from "./prepare.js";
 import { createProbe } from "./probe.js";
 import type { RunOptions, StepResult } from "./run-results.js";
 import type { ScreenshotFolder } from "./screenshot-folder.js";
@@ -67,6 +68,9 @@ export class TestAttempt {
   #stepCount = 0;
   #driverSession: DriverSession | undefined;
   #failure: Failure | undefined;
+  #stopped: Failure | undefined;
+  #phase: HookName | undefined;
+  #cannotOpen = false;
   #session: SessionReport | undefined;
   #uncheckedKey: string | undefined;
 
@@ -86,18 +90,13 @@ export class TestAttempt {
 
   async execute(): Promise<AttemptOutcome> {
     const { test, sessions } = this.#options;
-    try {
-      if (test.script) {
-        await this.#runScript(test.script);
-      } else {
-        const steps = test.steps.map((step, index) => ({
-          step,
-          origin: test.positions[index] as ExpandedStep["origin"],
-        }));
-        await this.#runSteps(steps, test.keptSession);
-      }
-    } catch (error) {
-      this.#failure ??= this.#toFailure(error);
+    for (const part of test.beforeEach) {
+      await this.#runPart(part, "beforeEach");
+    }
+    await this.#runPart(test, undefined);
+    for (const part of test.afterEach) {
+      this.#stopped = undefined;
+      await this.#runPart(part, "afterEach");
     }
     await this.#recorder.flush();
     const closeFailure = await this.#close();
@@ -113,6 +112,32 @@ export class TestAttempt {
     };
   }
 
+  async #runPart(
+    { steps, positions, keptSession, script }: PreparedPart,
+    phase: HookName | undefined,
+  ): Promise<void> {
+    if (this.#cannotOpen) return;
+    this.#phase = phase;
+    try {
+      if (!script) {
+        const expanded = steps.map((step, index) => ({
+          step,
+          origin: positions[index] as ExpandedStep["origin"],
+        }));
+        await this.#runSteps(expanded, keptSession);
+      } else if (!this.#stopped) {
+        await this.#runScript(script);
+      }
+    } catch (error) {
+      this.#fail(this.#toFailure(error));
+    }
+  }
+
+  #fail(failure: Failure): void {
+    this.#stopped ??= failure;
+    this.#failure ??= failure;
+  }
+
   async #runScript({ body, variables, expand }: PreparedScript): Promise<void> {
     const { test, project } = this.#options;
     const { probe, finish } = createProbe({
@@ -121,15 +146,15 @@ export class TestAttempt {
       env: project.env,
       secrets: project.secrets,
       runStep: async (step, position) => {
-        if (!this.#failure) {
+        if (!this.#stopped) {
           try {
             const { steps, keptSession } = expand(step, position);
             await this.#runSteps(steps, keptSession);
           } catch (error) {
-            this.#failure = this.#toFailure(error);
+            this.#fail(this.#toFailure(error));
           }
         }
-        if (this.#failure) throw new Error(this.#failure.message);
+        if (this.#stopped) throw new Error(this.#stopped.message);
       },
     });
     try {
@@ -147,20 +172,20 @@ export class TestAttempt {
   ): Promise<void> {
     const kept = this.#driverSession ? undefined : keptSession;
     const resumed = kept ? await this.#resume(steps, kept) : 0;
-    this.#driverSession ??= await this.#open();
+    await this.#openFresh();
     for (const [index, step] of steps.entries()) {
       if (index < resumed) continue;
       this.#stepCount += 1;
-      if (this.#failure) {
+      if (this.#stopped) {
         await this.#recorder.flush();
         this.#record(this.#skipped(step));
         continue;
       }
       const result = await this.#perform(step, this.#stepCount);
       if (result.error !== undefined) {
-        this.#failure = { message: result.error };
+        this.#fail({ message: result.error });
       }
-      if (kept && !this.#failure && index + 1 === kept.stepCount) {
+      if (kept && !this.#stopped && index + 1 === kept.stepCount) {
         await this.#saveState(kept);
       }
     }
@@ -306,6 +331,16 @@ export class TestAttempt {
     screenshots.push({ name: shown, path, automatic });
   }
 
+  async #openFresh(): Promise<void> {
+    if (this.#driverSession) return;
+    try {
+      this.#driverSession = await this.#open();
+    } catch (error) {
+      this.#cannotOpen = true;
+      throw error;
+    }
+  }
+
   #open(state?: SessionState): Promise<DriverSession> {
     const { test, project, driver, options } = this.#options;
     return driver.open({
@@ -336,11 +371,16 @@ export class TestAttempt {
   #skipped({ step, origin }: ExpandedStep): StepResult {
     return {
       step,
+      ...this.#phaseField(),
       position: origin,
       status: "skipped",
       durationMs: 0,
       screenshots: [],
     };
+  }
+
+  #phaseField(): Pick<StepResult, "phase"> {
+    return this.#phase === undefined ? {} : { phase: this.#phase };
   }
 
   #toFailure(error: unknown): Failure {

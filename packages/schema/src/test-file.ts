@@ -27,6 +27,16 @@ export const testFileShape = {
     .meta({ uniqueItems: true })
     .optional()
     .describe("run test นี้ครั้งละหนึ่ง browser ตามรายการ"),
+  beforeEach: z
+    .array(stepSchema)
+    .min(1)
+    .optional()
+    .describe("step ที่ run ก่อนทุก test ในไฟล์"),
+  afterEach: z
+    .array(stepSchema)
+    .min(1)
+    .optional()
+    .describe("step ที่ run หลังทุก test ในไฟล์ แม้ test พัง"),
   variables: variablesSchema.optional().describe("ค่าที่เรียกใน step ด้วย ${ชื่อ}"),
 };
 

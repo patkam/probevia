@@ -13,7 +13,7 @@ import {
 } from "@probevia/schema";
 import { z } from "zod";
 import { CallSource } from "./call-site.js";
-import type { DefinedTest, ProbeBody } from "./define-test.js";
+import type { DefinedTest, Hooks, ProbeBody } from "./define-test.js";
 import { desktopOnly, isDesktopOnly } from "./desktop-only.js";
 import {
   type Diagnostic,
@@ -21,16 +21,27 @@ import {
   ProbeviaError,
 } from "./diagnostics.js";
 import { isTypeScriptTest } from "./discover.js";
-import type { Source } from "./source.js";
+import type { Path, Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
 import { loadTypeScriptTests } from "./typescript-loader.js";
 import { TypeScriptFile } from "./typescript-source.js";
 import { toDiagnostics } from "./validate.js";
 import { YamlSource } from "./yaml-source.js";
 
-const looseSteps = { steps: z.array(z.unknown()).min(1) };
-const testHeaderSchema = z.strictObject({ ...testFileShape, ...looseSteps });
-const optionsSchema = z.strictObject(testFileShape);
+const anySteps = z.array(z.unknown()).min(1);
+const looseSteps = { steps: anySteps };
+const {
+  beforeEach: _before,
+  afterEach: _after,
+  ...optionsShape
+} = testFileShape;
+const testHeaderSchema = z.strictObject({
+  ...testFileShape,
+  ...looseSteps,
+  beforeEach: anySteps.optional(),
+  afterEach: anySteps.optional(),
+});
+const optionsSchema = z.strictObject(optionsShape);
 const flowHeaderSchema = z.strictObject({ ...flowFileShape, ...looseSteps });
 
 const actionKeys = [
@@ -57,11 +68,20 @@ const actionKeys = [
   "expect",
 ];
 
+export type StepField = "beforeEach" | "steps" | "afterEach";
+
+export const stepFields: readonly StepField[] = [
+  "beforeEach",
+  "steps",
+  "afterEach",
+];
+
 export interface LoadedTest {
   file: string;
   source: Source;
   test: TestFile;
   body?: ProbeBody;
+  hooks?: Hooks;
 }
 
 export interface LoadedFlow {
@@ -77,9 +97,8 @@ function isStepName(key: string): key is StepName {
 export function checkStep(
   source: Source,
   step: unknown,
-  index: number,
+  path: Path,
 ): Diagnostic[] {
-  const path = ["steps", index];
   if (step === null || typeof step !== "object" || Array.isArray(step)) {
     const hint =
       typeof step === "string" && isStepName(step) ? ` เช่น ${step}: ...` : "";
@@ -146,10 +165,13 @@ function parseStepsFile<Header extends { steps: unknown[] }>(
   const diagnostics = header.success
     ? []
     : toDiagnostics(source, header.error.issues, source.value, [], knownKeys);
-  const steps = (source.value as { steps?: unknown } | null)?.steps;
-  if (Array.isArray(steps)) {
+  for (const field of stepFields) {
+    const steps = (source.value as Record<string, unknown> | null)?.[field];
+    if (!knownKeys.includes(field) || !Array.isArray(steps)) continue;
     diagnostics.push(
-      ...steps.flatMap((step, index) => checkStep(source, step, index)),
+      ...steps.flatMap((step, index) =>
+        checkStep(source, step, [field, index]),
+      ),
     );
   }
   if (!header.success || diagnostics.length > 0) {
@@ -168,7 +190,7 @@ export function parseTest(file: string, text: string): LoadedTest {
     testHeaderSchema,
     keys,
   );
-  return { file, source: parsed.source, test: parsed.content };
+  return { file, source: parsed.source, test: parsed.content as TestFile };
 }
 
 export function parseFlow(file: string, text: string): LoadedFlow {
@@ -200,7 +222,7 @@ function parseDefinedTest(
   if (!body) {
     const keys = Object.keys(testHeaderSchema.shape);
     const parsed = parseStepsFile(source, testHeaderSchema, keys);
-    return { file, source, test: parsed.content };
+    return { file, source, test: parsed.content as TestFile };
   }
   const options = optionsSchema.safeParse(content);
   if (!options.success) {
@@ -221,7 +243,7 @@ function repeatedNames(tests: readonly LoadedTest[]): Diagnostic[] {
 }
 
 async function loadTypeScript(file: string): Promise<LoadedTest[]> {
-  const defined = await loadTypeScriptTests(file);
+  const { tests: defined, hooks } = await loadTypeScriptTests(file);
   if (defined.length === 0) {
     throw new ProbeviaError({
       file,
@@ -238,7 +260,7 @@ async function loadTypeScript(file: string): Promise<LoadedTest[]> {
         ? parsed.sourceOf(item.content, call)
         : new CallSource(call, item.content);
     try {
-      tests.push({ ...parseDefinedTest(item, source), file });
+      tests.push({ ...parseDefinedTest(item, source), file, hooks });
     } catch (error) {
       if (!(error instanceof ProbeviaError)) throw error;
       diagnostics.push(...error.diagnostics);

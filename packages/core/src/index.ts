@@ -1,7 +1,10 @@
 export * from "./config.js";
 export * from "./create-project.js";
 export {
+  afterEach,
+  beforeEach,
   defineTest,
+  type HookName,
   type Probe,
   type ProbeBody,
   type ProbeStepOptions,

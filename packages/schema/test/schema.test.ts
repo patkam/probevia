@@ -69,6 +69,7 @@ describe("invalid files", () => {
     ["with outside use", withStep({ goto: "/", with: { a: "b" } })],
     ["bad timeout", withStep({ goto: "/", timeout: "5" })],
     ["no browsers", { ...withStep({ goto: "/" }), browsers: [] }],
+    ["an empty hook", { ...withStep({ goto: "/" }), beforeEach: [] }],
     ["unknown browser", { ...withStep({ goto: "/" }), browsers: ["ie"] }],
     [
       "repeated browser",

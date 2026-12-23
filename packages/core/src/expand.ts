@@ -4,7 +4,7 @@ import { type FlowLibrary, flowsFolder } from "./flows.js";
 import type { SecretRegistry } from "./secrets.js";
 import type { Path, Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
-import type { LoadedFlow } from "./test-loader.js";
+import type { LoadedFlow, StepField } from "./test-loader.js";
 import {
   type EnvironmentVariables,
   type Interpolation,
@@ -31,6 +31,8 @@ export interface ExpandOptions {
   variables: Readonly<Record<string, string>>;
   env: EnvironmentVariables;
   secrets: SecretRegistry;
+  runtimeNames: Set<string>;
+  field?: StepField;
   literal?: boolean;
   checkStep(step: Step): { path: Path; message: string } | undefined;
 }
@@ -40,6 +42,7 @@ interface Frame {
   steps: readonly Step[];
   variables: Readonly<Record<string, string>>;
   calls: FlowCall[];
+  field: StepField;
   timeout?: string;
   literal?: boolean;
 }
@@ -53,10 +56,9 @@ export function expandSteps(
   steps: readonly Step[],
   options: ExpandOptions,
 ): { steps: ExpandedStep[]; diagnostics: Diagnostic[] } {
-  const { library, env, secrets } = options;
+  const { library, env, secrets, runtimeNames } = options;
   const expanded: ExpandedStep[] = [];
   const diagnostics: Diagnostic[] = [];
-  const runtimeNames = new Set<string>();
 
   const report = (calls: readonly FlowCall[], found: readonly Diagnostic[]) => {
     const [caller] = calls;
@@ -171,6 +173,7 @@ export function expandSteps(
     visit({
       source: loaded.source,
       steps: loaded.flow.steps,
+      field: "steps",
       variables: { ...options.variables, ...params },
       calls,
       ...(timeout === undefined ? {} : { timeout }),
@@ -179,7 +182,7 @@ export function expandSteps(
 
   const visit = (frame: Frame) => {
     for (const [index, step] of frame.steps.entries()) {
-      const path = ["steps", index];
+      const path = [frame.field, index];
       if ("use" in step) {
         visitUse(frame, step, path);
         continue;
@@ -213,6 +216,7 @@ export function expandSteps(
     steps,
     variables: options.variables,
     calls: [],
+    field: options.field ?? "steps",
     literal: options.literal ?? false,
   });
   return { steps: expanded, diagnostics };

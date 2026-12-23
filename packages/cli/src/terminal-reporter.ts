@@ -20,6 +20,14 @@ const marks: Record<StepStatus, string> = {
   skipped: "-",
 };
 
+const phaseNames = {
+  beforeEach: "ก่อน test",
+  test: "test",
+  afterEach: "หลัง test",
+};
+
+type StepPhase = keyof typeof phaseNames;
+
 function formatTime(ms: number): string {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
@@ -51,6 +59,7 @@ class Printer {
   readonly #options: ReporterOptions;
   readonly #colors: Colors;
   #runDir = "";
+  #phase: StepPhase = "test";
 
   constructor(context: CliContext, options: ReporterOptions) {
     this.#context = context;
@@ -63,6 +72,7 @@ class Printer {
   }
 
   title(test: Titled): void {
+    this.#phase = "test";
     this.#context.out(`\n${this.#colors.bold(this.#options.titleOf(test))}`);
   }
 
@@ -70,6 +80,9 @@ class Printer {
     const { cwd, out } = this.#context;
     const { yellow, red, dim } = this.#colors;
     const { status, step, position, error } = result;
+    const phase = result.phase ?? "test";
+    if (phase !== this.#phase) out(`  ${phaseNames[phase]}`);
+    this.#phase = phase;
     const mark = colorOf(this.#colors, status)(marks[status]);
     const skipped = result.reusedSession ? "ใช้ session เดิม" : "ข้าม";
     const time = status === "skipped" ? skipped : formatTime(result.durationMs);
@@ -93,6 +106,7 @@ class Printer {
   }
 
   expired(flow: string): void {
+    this.#phase = "test";
     const { yellow } = this.#colors;
     this.#context.out(yellow(`  session เดิมของ ${flow} ใช้ไม่ได้แล้ว login ใหม่`));
   }

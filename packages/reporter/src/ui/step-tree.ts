@@ -67,3 +67,20 @@ export function buildStepTree(
   }
   return nodes;
 }
+
+export interface StepSection {
+  phase: StepReport["phase"];
+  first: number;
+  nodes: StepNode[];
+}
+
+export function buildSections(steps: readonly StepReport[]): StepSection[] {
+  const starts = steps.flatMap(({ phase }, index) =>
+    index === 0 || phase !== steps[index - 1]?.phase ? [index] : [],
+  );
+  return starts.map((first, index) => ({
+    phase: steps[first]?.phase,
+    first,
+    nodes: buildStepTree(steps.slice(first, starts[index + 1]), 0, first),
+  }));
+}

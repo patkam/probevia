@@ -18,17 +18,40 @@ steps:
   - expect: { text: "ผลการค้นหา" }
 ```
 
-| field       | ความหมาย                                                       |
-| ----------- | -------------------------------------------------------------- |
-| `name`      | ชื่อ test ต้องมี                                                   |
-| `steps`     | รายการ step ต้องมีอย่างน้อยหนึ่งข้อ                                   |
-| `tags`      | ใช้เลือกด้วย `--tag`                                              |
-| `target`    | ชื่อเว็บใน `probevia.config.yaml` ไม่ใส่ได้ถ้า config มีเว็บเดียว        |
-| `env`       | run เฉพาะเมื่อเลือก environment ในรายการนี้                         |
-| `browsers`  | run ครั้งละหนึ่ง browser ตามรายการ ไม่ใส่จะใช้ `browser` ของ settings |
-| `variables` | ค่าที่ใช้ในไฟล์นี้ ทับค่าชื่อเดียวกันของ environment                        |
+| field        | ความหมาย                                                       |
+| ------------ | -------------------------------------------------------------- |
+| `name`       | ชื่อ test ต้องมี                                                   |
+| `steps`      | รายการ step ต้องมีอย่างน้อยหนึ่งข้อ                                   |
+| `tags`       | ใช้เลือกด้วย `--tag`                                              |
+| `target`     | ชื่อเว็บใน `probevia.config.yaml` ไม่ใส่ได้ถ้า config มีเว็บเดียว        |
+| `env`        | run เฉพาะเมื่อเลือก environment ในรายการนี้                         |
+| `browsers`   | run ครั้งละหนึ่ง browser ตามรายการ ไม่ใส่จะใช้ `browser` ของ settings |
+| `beforeEach` | step ที่ run ก่อน `steps`                                         |
+| `afterEach`  | step ที่ run หลัง `steps` แม้ test พัง                              |
+| `variables`  | ค่าที่ใช้ในไฟล์นี้ ทับค่าชื่อเดียวกันของ environment                        |
 
 ถ้าต้องใช้ loop เงื่อนไข หรือเตรียมข้อมูลด้วยโค้ด เขียนเป็น [TypeScript](typescript.md) ได้
+
+## beforeEach และ afterEach
+
+แยก step เตรียมและเก็บกวาดออกจาก step ของ test ใช้ step ได้ทุกแบบรวมถึง `use`
+
+```yaml
+name: ลบสินค้าในตะกร้า
+beforeEach:
+  - use: login
+steps:
+  - goto: /cart
+  - click: { role: button, name: "ลบ" }
+afterEach:
+  - goto: /cart/clear
+```
+
+- ถ้า `beforeEach` พัง test นับเป็นพังและ step ของ test ไม่ run
+- `afterEach` run เสมอ ยกเว้นเปิด browser ไม่ได้ ถ้า `afterEach` พัง test นับเป็นพังด้วย
+- ผลการ run แยกเป็น "ก่อน test" และ "หลัง test"
+
+YAML หนึ่งไฟล์มี test เดียว ถ้าอยากให้หลาย test ใช้ hook ชุดเดียวกัน ใช้ [TypeScript](typescript.md#beforeeach-และ-aftereach) หรือรวม step เป็น [reusable steps](reusable-steps.md)
 
 ## browsers
 

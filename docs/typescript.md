@@ -35,6 +35,24 @@ export default defineTest({
 });
 ```
 
+## beforeEach และ afterEach
+
+run รอบทุก test ในไฟล์ ไม่ว่าจะเขียนไว้ก่อนหรือหลัง `test` ความหมายเดียวกับ [ใน YAML](test-file.md#beforeeach-และ-aftereach)
+
+```ts
+import { afterEach, beforeEach, test } from "@probevia/test";
+
+beforeEach(async (p) => {
+  await p.use("login");
+});
+
+afterEach(async (p) => {
+  await p.goto("/cart/clear");
+});
+```
+
+ใส่ได้หลายตัว run ตามลำดับที่เขียน `afterEach` ทุกตัว run แม้ตัวก่อนหน้าพัง
+
 ## สิ่งที่ควรรู้
 
 - error ชี้บรรทัดในไฟล์ `.ts` ทั้งตอนโหลด ตอน step พัง และตอนโค้ดใน test พัง

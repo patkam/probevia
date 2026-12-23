@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatTime } from "./format.js";
 import { StatusIcon } from "./status-icon.js";
-import { buildStepTree, type StepGroup, type StepNode } from "./step-tree.js";
+import { buildSections, type StepGroup, type StepNode } from "./step-tree.js";
 
 interface Selection {
   selected: number;
@@ -87,18 +87,29 @@ function Nodes({ nodes, ...selection }: { nodes: StepNode[] } & Selection) {
   });
 }
 
+function Heading({ children }: { children: string }) {
+  return <h3 className="mb-1 px-2 text-[13px] font-semibold">{children}</h3>;
+}
+
 export function StepTimeline({ steps, ...selection }: StepTimelineProps) {
   const { t } = useTranslation();
-  const nodes = useMemo(() => buildStepTree(steps), [steps]);
+  const sections = useMemo(() => buildSections(steps), [steps]);
   return (
     <section className="rounded border border-line bg-white p-3">
-      <h3 className="mb-1 px-2 text-[13px] font-semibold">{t("steps")}</h3>
       {steps.length === 0 && (
-        <p className="px-2 text-[13px] text-muted">{t("noSteps")}</p>
+        <>
+          <Heading>{t("steps")}</Heading>
+          <p className="px-2 text-[13px] text-muted">{t("noSteps")}</p>
+        </>
       )}
-      <ol>
-        <Nodes nodes={nodes} {...selection} />
-      </ol>
+      {sections.map(({ phase, first, nodes }) => (
+        <div key={first} className="not-first:mt-3">
+          <Heading>{t(phase ? `phase.${phase}` : "steps")}</Heading>
+          <ol>
+            <Nodes nodes={nodes} {...selection} />
+          </ol>
+        </div>
+      ))}
     </section>
   );
 }

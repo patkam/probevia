@@ -7,8 +7,10 @@ import {
   rememberSymlink,
 } from "./call-site.js";
 import {
+  afterEach,
+  beforeEach,
+  type Collection,
   collectTests,
-  type DefinedTest,
   defineTest,
   test,
 } from "./define-test.js";
@@ -21,6 +23,8 @@ const apiUrl = "probevia:test";
 const apiKey = "probevia.test";
 const typeScriptFile = /\.m?ts$/;
 
+const api = { afterEach, beforeEach, defineTest, test };
+
 let loads = 0;
 let hooked = false;
 let queue: Promise<unknown> = Promise.resolve();
@@ -28,7 +32,7 @@ let queue: Promise<unknown> = Promise.resolve();
 function hookImports(): void {
   if (hooked) return;
   hooked = true;
-  Reflect.set(globalThis, Symbol.for(apiKey), { defineTest, test });
+  Reflect.set(globalThis, Symbol.for(apiKey), api);
   registerHooks({
     resolve(specifier, context, next) {
       const load = new URL(context.parentURL ?? "file:///").searchParams.get(
@@ -50,7 +54,7 @@ function hookImports(): void {
         return {
           format: "module",
           shortCircuit: true,
-          source: `export const { defineTest, test } = globalThis[Symbol.for("${apiKey}")];`,
+          source: `export const { ${Object.keys(api).join(", ")} } = globalThis[Symbol.for("${apiKey}")];`,
         };
       }
       return url.includes(`?${loadParameter}=`)
@@ -114,7 +118,7 @@ function toProblem(file: string, error: unknown): ProbeviaError {
   });
 }
 
-async function importTests(file: string): Promise<DefinedTest[]> {
+async function importTests(file: string): Promise<Collection> {
   hookImports();
   loads += 1;
   rememberSymlink(file, realpathSync(file));
@@ -127,7 +131,7 @@ async function importTests(file: string): Promise<DefinedTest[]> {
   }
 }
 
-export function loadTypeScriptTests(file: string): Promise<DefinedTest[]> {
+export function loadTypeScriptTests(file: string): Promise<Collection> {
   const result = queue.then(() => importTests(file));
   queue = result.catch(() => {});
   return result;

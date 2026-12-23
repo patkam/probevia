@@ -26,7 +26,9 @@ export interface Probe extends ProbeSteps {
 
 export type ProbeBody = (p: Probe) => Promise<void> | void;
 
-export type TestOptions = Omit<TestFile, "name" | "steps">;
+export type HookName = "beforeEach" | "afterEach";
+
+export type TestOptions = Omit<TestFile, "name" | "steps" | HookName>;
 
 export interface DefinedTest {
   content: unknown;
@@ -34,13 +36,22 @@ export interface DefinedTest {
   position: FilePosition | undefined;
 }
 
-let collected: DefinedTest[] | undefined;
+export type Hooks = Record<HookName, ProbeBody[]>;
+
+export interface Collection {
+  tests: DefinedTest[];
+  hooks: Hooks;
+}
+
+let collected: Collection | undefined;
+
+function collection(): Collection {
+  if (collected) return collected;
+  throw new Error("ไฟล์ .probe.ts ต้อง run ด้วยคำสั่ง probevia run");
+}
 
 function collect(content: unknown, body?: ProbeBody): void {
-  if (!collected) {
-    throw new Error("ไฟล์ .probe.ts ต้อง run ด้วยคำสั่ง probevia run");
-  }
-  collected.push({
+  collection().tests.push({
     content,
     position: callSite(),
     ...(body ? { body } : {}),
@@ -69,15 +80,33 @@ export function test(
   collect({ ...optionsOrBody, name }, body);
 }
 
+function addHook(name: HookName, body: ProbeBody): void {
+  if (typeof body !== "function") {
+    throw new TypeError(`${name} ต้องมีฟังก์ชัน เช่น ${name}(async (p) => { ... })`);
+  }
+  collection().hooks[name].push(body);
+}
+
+export function beforeEach(body: ProbeBody): void {
+  addHook("beforeEach", body);
+}
+
+export function afterEach(body: ProbeBody): void {
+  addHook("afterEach", body);
+}
+
 export async function collectTests(
   load: () => Promise<unknown>,
-): Promise<DefinedTest[]> {
-  const tests: DefinedTest[] = [];
-  collected = tests;
+): Promise<Collection> {
+  const result: Collection = {
+    tests: [],
+    hooks: { beforeEach: [], afterEach: [] },
+  };
+  collected = result;
   try {
     await load();
   } finally {
     collected = undefined;
   }
-  return tests;
+  return result;
 }

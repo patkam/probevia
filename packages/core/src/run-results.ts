@@ -1,5 +1,6 @@
 import type { EventEmitter } from "node:events";
 import type { Browser, SessionReport, Step } from "@probevia/schema";
+import type { HookName } from "./define-test.js";
 import type { FilePosition } from "./diagnostics.js";
 import type { StepOrigin } from "./expand.js";
 import type { PreparedTest } from "./prepare.js";
@@ -15,6 +16,7 @@ export interface Screenshot {
 
 export interface StepResult {
   step: Step;
+  phase?: HookName;
   position: StepOrigin;
   status: StepStatus;
   durationMs: number;

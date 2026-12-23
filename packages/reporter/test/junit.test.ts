@@ -69,6 +69,16 @@ it("points at an error in the code of a TypeScript test", () => {
   );
 });
 
+it("says when the step that failed was in a hook", () => {
+  const steps = [
+    step("goto /", { phase: "beforeEach", status: "failed", error: "no" }),
+  ];
+  const broken = test({ status: "failed", error: "no", steps });
+  expect(toJunitXml(results([broken]), "run")).toContain(
+    "step 1 (ก่อน test): goto /",
+  );
+});
+
 it("points into the flow that failed, and at each use step", () => {
   expect(toJunitXml(results([testWithFlows(true)]), "run")).toContain(
     [
