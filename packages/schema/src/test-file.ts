@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { browserSchema, nonEmptyString } from "./common.js";
+import { browserSchema, nonEmptyString, variableNameSchema } from "./common.js";
 import { stepSchema } from "./steps.js";
 
 export const variablesSchema = z.record(
-  z.string().regex(/^[A-Za-z_]\w*$/),
+  variableNameSchema,
   z.union([z.string(), z.number(), z.boolean()]),
 );
 

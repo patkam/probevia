@@ -129,6 +129,24 @@ steps:
     expect(context.secrets.mask("hi pa55word")).toBe("hi ••••");
   });
 
+  it("accepts Thai names, from variables and from a shell step", async () => {
+    const cwd = await shop({
+      "tests/a.probe.yaml": `name: a
+variables: { ผลขั้นต่ำ: 3 }
+steps:
+  - goto: "/\${ผลขั้นต่ำ}"
+  - shell: { run: x, saveAs: เลขที่สั่งซื้อ }
+  - goto: "/\${เลขที่สั่งซื้อ}"
+`,
+      "tests/b.probe.yaml": "name: b\nsteps:\n  - goto: /${env.ชื่อ}\n",
+    });
+    const { tests } = await prepareRun({ cwd, path: "tests/a.probe.yaml" });
+    expect(tests[0]?.steps[0]).toEqual({ goto: "/3" });
+    expect(tests[0]?.steps[2]).toEqual({ goto: "/${เลขที่สั่งซื้อ}" });
+    const [found] = await failure(() => prepareRun({ cwd }));
+    expect(found?.message).toContain("เขียนไม่ถูกรูปแบบ");
+  });
+
   it("lets a test override its environment", async () => {
     const cwd = await shop({
       "tests/a.probe.yaml":

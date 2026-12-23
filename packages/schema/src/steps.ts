@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { durationSchema, nonEmptyString } from "./common.js";
+import {
+  durationSchema,
+  nonEmptyString,
+  variableNameSchema,
+} from "./common.js";
 import { fallbackSchema, locatorSchema, locatorShapes } from "./locator.js";
 
 const textMatcher = z.union([
@@ -151,10 +155,7 @@ export const stepActionSchemas = {
       run: nonEmptyString,
       cwd: nonEmptyString.optional(),
       expectExitCode: z.int().min(0).optional(),
-      saveAs: z
-        .string()
-        .regex(/^[A-Za-z_]\w*$/, "ใช้ได้เฉพาะ A-Z, a-z, 0-9 และ _")
-        .optional(),
+      saveAs: variableNameSchema.optional(),
     })
     .describe("run คำสั่ง shell"),
 } as const;

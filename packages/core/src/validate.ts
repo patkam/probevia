@@ -1,3 +1,4 @@
+import { variableNameRule } from "@probevia/schema";
 import type { z } from "zod";
 import { desktopOnly, isDesktopOnly } from "./desktop-only.js";
 import type { Diagnostic } from "./diagnostics.js";
@@ -76,7 +77,7 @@ function describe(issue: Issue, input: unknown): string {
     case "too_big":
       return `ต้องไม่เกิน ${issue.maximum}`;
     case "invalid_key":
-      return "ชื่อใช้ได้เฉพาะ A-Z, a-z, 0-9 และ _ และห้ามขึ้นต้นด้วยตัวเลข";
+      return `ชื่อ${variableNameRule}`;
     case "invalid_format":
     case "custom":
       return issue.message;

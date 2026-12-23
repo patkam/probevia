@@ -12,7 +12,7 @@ import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
 
 export type Path = readonly PropertyKey[];
 
-const unquotedVariable = /[{[,]\s*(?:[\w-]+:\s*)?\$\{/;
+const unquotedVariable = /[{[,]\s*(?:[\p{L}\p{M}\p{N}_-]+:\s*)?\$\{/u;
 
 export class YamlSource {
   readonly file: string;

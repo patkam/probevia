@@ -158,7 +158,7 @@ it.each([
     "name: x\nvariables: { 1a: b }\nsteps:\n  - goto: /\n",
     2,
     18,
-    "ชื่อใช้ได้เฉพาะ A-Z, a-z, 0-9 และ _ และห้ามขึ้นต้นด้วยตัวเลข",
+    "ชื่อใช้ได้เฉพาะตัวอักษรไทยหรืออังกฤษ ตัวเลข และ _ และห้ามขึ้นต้นด้วยตัวเลข",
   ],
   ["empty file", "", 1, 1, "ต้องเป็นชุดของ field"],
 ])("points at the line: %s", async (_name, text, line, column, message) => {

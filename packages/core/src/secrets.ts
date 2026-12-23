@@ -1,5 +1,6 @@
 const maskText = "••••";
-const secretName = /(token|password|passwd|secret|api_?key|private_?key)/i;
+const secretName =
+  /(token|password|passwd|secret|api_?key|private_?key|รหัสผ่าน|ความลับ)/i;
 const shortestPlainValue = 4;
 
 export function looksSecret(name: string): boolean {

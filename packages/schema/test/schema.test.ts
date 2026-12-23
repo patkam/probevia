@@ -78,6 +78,29 @@ describe("invalid files", () => {
   });
 });
 
+it.each([
+  ["ผลขั้นต่ำ", true],
+  ["keyword", true],
+  ["_min_1", true],
+  ["1a", false],
+  ["a-b", false],
+  ["มี ช่องว่าง", false],
+])(
+  "judges the variable name %s the same in zod and JSON Schema",
+  (name, ok) => {
+    const content = {
+      name: "x",
+      variables: { [name]: "1" },
+      steps: [{ shell: { run: "x", saveAs: "a" } }],
+    };
+    expect(testFileSchema.safeParse(content).success).toBe(ok);
+    expect(validTest(content)).toBe(ok);
+    const saved = { name: "x", steps: [{ shell: { run: "x", saveAs: name } }] };
+    expect(testFileSchema.safeParse(saved).success).toBe(ok);
+    expect(validTest(saved)).toBe(ok);
+  },
+);
+
 it("gives each JSON Schema a versioned id", () => {
   expect(testFileJsonSchema().$id).toBe("urn:probevia:schema:probe:v1");
   expect(configJsonSchema().$id).toBe("urn:probevia:schema:config:v1");
