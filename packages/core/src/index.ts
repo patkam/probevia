@@ -1,5 +1,6 @@
 export * from "./config.js";
 export * from "./create-project.js";
+export * from "./describe.js";
 export * from "./diagnostics.js";
 export * from "./discover.js";
 export * from "./driver.js";

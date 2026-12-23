@@ -16,9 +16,12 @@
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
   },
   "dependencies": {
-    "@probevia/schema": "workspace:*"
+    "@probevia/core": "workspace:*",
+    "@probevia/schema": "workspace:*",
+    "playwright-core": "1.63.0"
   }
 }

@@ -49,15 +49,41 @@ describe("exit code of run", () => {
   it("is 0 when every test passes", async () => {
     await addTest("a", `name: a\n${open}`);
     expect(await cli(["run"], { driver: driver() })).toBe(0);
-    expect(printed()).toContain("✓ a");
+    expect(printed()).toMatch(/✓ goto https:\/\/example.com \(\d+ ms\)/);
+    expect(printed()).toContain("ผ่าน 1 พัง 0 จาก 1 test");
   });
 
   it("is 1 when a test fails, without printing secrets", async () => {
     await writeFile(join(cwd, ".env"), "QA_PASSWORD=pa55word\n");
-    await addTest("a", `name: a\n${open}`);
+    await addTest("a", `name: a\n${open}  - press: Enter\n`);
     const code = await cli(["run"], { driver: driver("pa55word rejected") });
     expect(code).toBe(1);
-    expect(printed()).toContain("✗ a\n    •••• rejected");
+    expect(printed()).toContain(
+      "      •••• rejected\n      tests/a.probe.yaml:3:5\n  - press Enter (ข้าม)",
+    );
+  });
+
+  it("is 1 when the browser cannot open", async () => {
+    await addTest("a", `name: a\n${open}`);
+    const broken: Driver = {
+      open: async () => {
+        throw new Error("no browser");
+      },
+    };
+    expect(await cli(["run"], { driver: broken })).toBe(1);
+    expect(printed()).toContain("\na\n  no browser\n✗ a");
+  });
+
+  it("says when a fallback locator was used", async () => {
+    await addTest("a", `name: a\n${open}`);
+    const fallback: Driver = {
+      open: async () => ({
+        execute: async (_step, context) => context.usedFallback('css "#a"'),
+        close: async () => {},
+      }),
+    };
+    expect(await cli(["run", "--headed"], { driver: fallback })).toBe(0);
+    expect(printed()).toContain('ใช้ locator สำรอง css "#a"');
   });
 
   it("is 2 when a file is wrong, and shows the line", async () => {
@@ -90,6 +116,19 @@ describe("exit code of run", () => {
     expect(await cli(["run", "--timeout", "5"])).toBe(2);
     expect(await cli(["run", "--browser", "ie"])).toBe(2);
   });
+});
+
+it("installs the chosen browsers", async () => {
+  const chosen: string[][] = [];
+  const installBrowsers = async (browsers: readonly string[]) => {
+    chosen.push([...browsers]);
+    return 0;
+  };
+  expect(await cli(["install-browsers"], { installBrowsers })).toBe(0);
+  await cli(["install-browsers", "firefox", "webkit"], { installBrowsers });
+  expect(chosen).toEqual([["chromium"], ["firefox", "webkit"]]);
+  expect(await cli(["install-browsers", "ie"], { installBrowsers })).toBe(2);
+  expect(await cli(["install-browsers"])).toBe(3);
 });
 
 it("prints help and version", async () => {

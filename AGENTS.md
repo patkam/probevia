@@ -15,6 +15,7 @@
 ```sh
 pnpm lint
 pnpm build
+pnpm probevia install-browsers chromium
 pnpm typecheck
 pnpm test
 ```

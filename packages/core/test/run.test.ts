@@ -1,6 +1,7 @@
+import { EventEmitter } from "node:events";
 import type { Step } from "@probevia/schema";
 import { expect, it, vi } from "vitest";
-import { type Driver, prepareRun, run } from "../src/index.js";
+import { type Driver, prepareRun, type RunEvents, run } from "../src/index.js";
 import { project } from "./helpers.js";
 
 async function prepare(steps: string) {
@@ -89,4 +90,42 @@ it("fails when the driver cannot open or close", async () => {
     open: async () => ({ execute: async () => {}, close: broken }),
   });
   expect(unclosed.status).toBe("failed");
+});
+
+it("reports progress, and which fallback locator was used", async () => {
+  const seen: string[] = [];
+  const events: RunEvents = new EventEmitter();
+  events.on("testStart", ({ name }) => seen.push(`start ${name}`));
+  events.on("stepEnd", ({ status, usedFallback }) =>
+    seen.push(`${status} ${usedFallback}`),
+  );
+  events.on("testEnd", ({ status }) => seen.push(`end ${status}`));
+  events.on("runEnd", ({ status }) => seen.push(`run ${status}`));
+  const open = vi.fn<Driver["open"]>(async () => ({
+    execute: async (_step, context) => context.usedFallback('css "#a"'),
+    close: async () => {},
+  }));
+  const prepared = await prepare("  - goto: https://a.example\n");
+  await run(prepared, { open }, { events, headed: true });
+  expect(seen).toEqual([
+    "start a",
+    'passed css "#a"',
+    "end passed",
+    "run passed",
+  ]);
+  expect(open.mock.calls[0]?.[0]).toMatchObject({
+    headed: true,
+    testFile: prepared.tests[0]?.file,
+  });
+});
+
+it("prefers the driver's own explanation of a timeout", async () => {
+  const { driver } = fakeDriver(
+    (_step, signal) =>
+      new Promise((_, reject) => {
+        signal.addEventListener("abort", () => reject(new Error("ไม่พบปุ่ม")));
+      }),
+  );
+  const result = await run(await prepare(twoSteps), driver);
+  expect(result.tests[0]?.error).toBe("ไม่พบปุ่ม");
 });

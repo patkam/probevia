@@ -8,6 +8,10 @@
       "outputs": ["dist/**"]
     },
     "typecheck": { "dependsOn": ["^build"] },
-    "test": { "dependsOn": ["build"], "outputs": ["coverage/**"] }
+    "test": {
+      "dependsOn": ["build"],
+      "outputs": ["coverage/**"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    }
   }
 }

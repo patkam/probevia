@@ -3,11 +3,11 @@ import {
   formatDiagnostic,
   type PreparedRun,
   prepareRun,
-  type RunResult,
   run,
 } from "@probevia/core";
 import type { Browser } from "@probevia/schema";
 import { type CliContext, exitCodes } from "./io.js";
+import { createTerminalReporter } from "./terminal-reporter.js";
 
 export interface RunFlags {
   config?: string;
@@ -16,6 +16,7 @@ export interface RunFlags {
   grep?: string;
   browser?: Browser;
   timeout?: string;
+  headed?: boolean;
 }
 
 function describeSelection(prepared: PreparedRun): string {
@@ -26,14 +27,6 @@ function describeSelection(prepared: PreparedRun): string {
     config.settings.browser,
   ];
   return `${parts.filter(Boolean).join(" · ")}\nเลือก ${prepared.tests.length} จาก ${prepared.found} test`;
-}
-
-function printResults(result: RunResult, context: CliContext): void {
-  for (const test of result.tests) {
-    const mark = test.status === "passed" ? "✓" : "✗";
-    const reason = test.error ? `\n    ${test.error}` : "";
-    context.out(`  ${mark} ${test.name}${reason}`);
-  }
 }
 
 export async function runCommand(
@@ -83,7 +76,7 @@ export async function runCommand(
     masked.err("ไฟล์ถูกต้องทั้งหมด แต่ยังไม่ได้ run เพราะเวอร์ชันนี้ยังเปิด browser ไม่ได้");
     return exitCodes.notRun;
   }
-  const result = await run(prepared, driver);
-  printResults(result, masked);
+  const events = createTerminalReporter(masked);
+  const result = await run(prepared, driver, { events, headed: flags.headed });
   return exitCodes[result.status];
 }

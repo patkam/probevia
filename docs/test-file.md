@@ -39,7 +39,7 @@ steps:
 
 เลือกหนึ่งแบบ: `role` (ใส่ `name` ได้), `text`, `label`, `placeholder`, `testId` หรือ `css`
 
-ใส่ `exact: true` เมื่อต้องการให้ข้อความตรงทั้งคำ และใส่ `fallback` เป็นรายการ locator สำรอง
+ใส่ `exact: true` เมื่อต้องการให้ข้อความตรงทั้งคำ และใส่ `fallback` เป็นรายการ locator สำรอง ตัวสำรองจะเริ่มใช้เมื่อหาตัวหลักไม่เจอหนึ่งในสี่ของ timeout หรือ 2 วินาที แล้วแต่อย่างไหนสั้นกว่า และผลการ run จะบอกว่าใช้ตัวไหน
 
 ```yaml
 - click:
@@ -71,6 +71,8 @@ steps:
 
 ชื่อปุ่มของ `press` ใช้ตาม Playwright เช่น `Control+A` หรือ `ControlOrMeta+A` ที่ใช้ Ctrl บน Windows และ Cmd บน macOS
 
+step `storage`, `shell`, `file` และ `use` ตรวจรูปแบบได้แล้ว แต่ยัง run ไม่ได้ test จะพังที่ step นั้นพร้อมบอกเหตุผล
+
 `area` ของ `screenshot` คือ `page`, `fullPage` หรือ `element`
 
 ### expect
@@ -84,7 +86,7 @@ steps:
 | จำนวน element       | `expect: { testId: card, count: 3 }` หรือ `count: { min: 1, max: 5 }`                     |
 | URL                 | `expect: { url: { contains: "/search" } }`, `{ equals: ... }` หรือ `{ matches: "regex" }` |
 
-ข้อความที่เขียนตรงๆ โดยไม่มี `contains` หมายถึงต้องเท่ากัน
+ข้อความที่เขียนตรงๆ โดยไม่มี `contains` หมายถึงต้องเท่ากัน ส่วน `expect` ที่มีแค่ `text` หมายถึงเห็นข้อความนั้นบนหน้า
 
 ### storage
 

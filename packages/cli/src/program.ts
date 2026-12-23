@@ -4,8 +4,9 @@ import {
   parseDuration,
   projectTemplates,
 } from "@probevia/core";
-import { browserSchema } from "@probevia/schema";
+import { type Browser, browserSchema } from "@probevia/schema";
 import {
+  Argument,
   Command,
   CommanderError,
   InvalidArgumentError,
@@ -54,9 +55,21 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
     .option("--grep <text>", "เลือก test ที่ชื่อมีคำนี้")
     .option("--config <file>", "ที่อยู่ของ probevia.config.yaml")
     .option("--timeout <duration>", "เวลารอสูงสุดต่อ step", duration)
+    .option("--headed", "เปิดหน้าต่าง browser ให้ดูระหว่าง run")
     .addOption(browserOption())
     .action(async (path: string | undefined, flags: RunFlags) => {
       finish(await runCommand(path, flags, context));
+    });
+  program
+    .command("install-browsers")
+    .description("ลง browser ที่ใช้ run test")
+    .addArgument(
+      new Argument("[browsers...]", "ไม่ใส่จะลง chromium")
+        .choices(browserSchema.options)
+        .default(["chromium"]),
+    )
+    .action(async (browsers: Browser[]) => {
+      finish((await context.installBrowsers?.(browsers)) ?? exitCodes.notRun);
     });
   program
     .command("init")

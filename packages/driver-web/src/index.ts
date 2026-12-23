@@ -1,1 +1,2 @@
-export type { TestFile } from "@probevia/schema";
+export { webDriver } from "./driver.js";
+export { installBrowsers } from "./install.js";

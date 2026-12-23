@@ -1,0 +1,71 @@
+import {
+  cp,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { webDriver } from "@probevia/driver-web";
+import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { execute } from "../src/index.js";
+
+const example = resolve(import.meta.dirname, "../../../examples/demo-shop");
+
+let shop: { url: string; close(): Promise<void> };
+let cwd: string;
+let output: string[] = [];
+
+beforeAll(async () => {
+  const server = pathToFileURL(join(example, "server.mjs")).href;
+  shop = await (await import(server)).startShop();
+  cwd = await mkdtemp(join(tmpdir(), "probevia-demo-"));
+  for (const path of ["tests", "failing"]) {
+    await cp(join(example, path), join(cwd, path), { recursive: true });
+  }
+  const config = await readFile(join(example, "probevia.config.yaml"), "utf8");
+  await writeFile(
+    join(cwd, "probevia.config.yaml"),
+    config.replace("http://127.0.0.1:4173", shop.url),
+  );
+});
+
+afterAll(async () => {
+  await shop?.close();
+  await rm(cwd, { recursive: true, force: true });
+});
+
+beforeEach(() => {
+  output = [];
+});
+
+const runDemo = (...args: string[]) =>
+  execute(["run", ...args], {
+    cwd,
+    processEnv: {},
+    interactive: false,
+    out: (text) => output.push(text),
+    err: (text) => output.push(text),
+    ask: async () => undefined,
+    driver: webDriver,
+  });
+
+it("runs the search example in a real browser", async () => {
+  expect(await runDemo(), output.join("\n")).toBe(0);
+  expect(output.filter((line) => line.startsWith("  ✓ "))).toHaveLength(7);
+  expect(
+    await readdir(join(cwd, "probevia-results/screenshots/search")),
+  ).toEqual(["01-หลังค้นหา.png"]);
+}, 30_000);
+
+it("points at the broken step and skips the rest", async () => {
+  expect(await runDemo("failing", "--timeout", "2s")).toBe(1);
+  const text = output.join("\n");
+  expect(text).toContain(
+    'คาดว่ามีคำว่า "สายชาร์จ" แต่เจอ "หูฟังไร้สาย รุ่น A1" (รอ 2000 ms)\n      failing/search.probe.yaml:15:5',
+  );
+  expect(output.filter((line) => line.endsWith("(ข้าม)"))).toHaveLength(2);
+}, 30_000);
