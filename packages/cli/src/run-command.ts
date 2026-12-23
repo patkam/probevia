@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import {
   displayPath,
   formatDiagnostic,
@@ -8,7 +9,11 @@ import {
 import { writeReports } from "@probevia/reporter";
 import type { Browser } from "@probevia/schema";
 import { type CliContext, exitCodes } from "./io.js";
-import { createTerminalReporter, testTitles } from "./terminal-reporter.js";
+import {
+  createTerminalReporter,
+  type ReporterName,
+  testTitles,
+} from "./terminal-reporter.js";
 
 export interface RunFlags {
   config?: string;
@@ -19,6 +24,7 @@ export interface RunFlags {
   timeout?: string;
   headed?: boolean;
   junit?: string;
+  reporter: ReporterName;
   freshSession?: boolean;
 }
 
@@ -57,9 +63,11 @@ export async function runCommand(
     },
   });
   const { secrets, warnings } = prepared.project;
+  const onlyJson = flags.reporter === "json";
+  const print = onlyJson ? context.err : context.out;
   const masked: CliContext = {
     ...context,
-    out: (text) => context.out(secrets.mask(text)),
+    out: (text) => print(secrets.mask(text)),
     err: (text) => context.err(secrets.mask(text)),
   };
   for (const warning of warnings) {
@@ -88,12 +96,16 @@ export async function runCommand(
     masked.err("ไฟล์ถูกต้องทั้งหมด แต่ยังไม่ได้ run เพราะเวอร์ชันนี้ยังเปิด browser ไม่ได้");
     return exitCodes.notRun;
   }
-  const events = createTerminalReporter(masked, titleOf);
+  const events = createTerminalReporter(flags.reporter, masked, {
+    titleOf,
+    skipped: prepared.excludedByEnvironment,
+  });
   const result = await run(prepared, driver, { events, headed: flags.headed });
   const report = await writeReports(prepared, result, {
     cwd,
     junitPath: flags.junit,
   });
-  context.out(`report: ${displayPath(report.html, cwd)}`);
+  print(`report: ${displayPath(report.html, cwd)}`);
+  if (onlyJson) context.out((await readFile(report.json, "utf8")).trimEnd());
   return exitCodes[result.status];
 }

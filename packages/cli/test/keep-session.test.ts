@@ -96,6 +96,7 @@ const runAll = (...flags: string[]) =>
     cwd,
     processEnv: {},
     interactive: false,
+    write: (text) => output.push(text),
     out: (text) => output.push(text),
     err: (text) => output.push(text),
     ask: async () => undefined,

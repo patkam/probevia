@@ -25,7 +25,8 @@
     "@probevia/driver-web": "workspace:*",
     "@probevia/reporter": "workspace:*",
     "@probevia/schema": "workspace:*",
-    "commander": "^15.1.0"
+    "commander": "^15.1.0",
+    "picocolors": "^1.1.1"
   },
   "bin": {
     "probevia": "./dist/main.js"

@@ -1,0 +1,43 @@
+name: browsers
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  driver:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    env:
+      PROBEVIA_TEST_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: pnpm build
+        run: pnpm build
+      - name: install ${{ matrix.browser }}
+        run: pnpm --filter @probevia/driver-web exec playwright-core install --with-deps ${{ matrix.browser }}
+      - name: driver tests
+        run: pnpm --filter @probevia/driver-web exec vitest run --config ../../vitest.config.ts
+      - name: demo shop
+        run: pnpm --filter probevia exec vitest run --config ../../vitest.config.ts demo-shop

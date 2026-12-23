@@ -98,6 +98,7 @@ export async function run(
   const startedAt = new Date();
   const started = performance.now();
   const folder = await createRunFolder(resultsDir, startedAt);
+  options.events?.emit("runStart", folder);
   const context: RunContext = {
     run: prepared,
     folder,

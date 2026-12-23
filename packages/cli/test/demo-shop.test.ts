@@ -42,11 +42,14 @@ beforeEach(() => {
   output = [];
 });
 
+const browser = process.env.PROBEVIA_TEST_BROWSER ?? "chromium";
+
 const runDemo = (...args: string[]) =>
-  execute(["run", ...args], {
+  execute(["run", "--browser", browser, ...args], {
     cwd,
     processEnv: {},
     interactive: false,
+    write: (text) => output.push(text),
     out: (text) => output.push(text),
     err: (text) => output.push(text),
     ask: async () => undefined,
@@ -55,7 +58,7 @@ const runDemo = (...args: string[]) =>
 
 async function screenshotsOf(test: string) {
   const report = output.at(-1)?.replace("report: ", "") ?? "";
-  return readdir(join(cwd, dirname(report), `assets/01-${test}-chromium`));
+  return readdir(join(cwd, dirname(report), `assets/01-${test}-${browser}`));
 }
 
 it("skips the welcome message by setting localStorage first", async () => {

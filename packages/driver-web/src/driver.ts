@@ -13,6 +13,7 @@ import {
   webkit,
 } from "playwright-core";
 import { explain } from "./errors.js";
+import { PageActivity } from "./page-activity.js";
 import {
   isWebSessionState,
   openSavedPage,
@@ -49,6 +50,7 @@ async function open(options: SessionOptions): Promise<DriverSession> {
       state ? { storageState: state.storage } : {},
     );
     const page = await context.newPage();
+    const activity = new PageActivity(page);
     if (state) {
       const timeoutMs = parseDuration(options.config.settings.timeout);
       await openSavedPage(page, state, timeoutMs);
@@ -57,7 +59,7 @@ async function open(options: SessionOptions): Promise<DriverSession> {
     return {
       execute: (step, stepContext) => runner.execute(step, stepContext),
       screenshot: async ({ timeoutMs, settleMs }) => {
-        if (settleMs > 0) await settle(page, settleMs);
+        await activity.settle(settleMs);
         return page.screenshot({ timeout: timeoutMs });
       },
       saveState: async () => {

@@ -11,6 +11,9 @@ import {
 import type { Step } from "@probevia/schema";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { webDriver } from "../src/index.js";
+import { testedBrowser } from "./tested-browser.js";
+
+const slowReplyMs = 300;
 
 let server: Server;
 let root: string;
@@ -26,8 +29,11 @@ function sizeOf(png: Uint8Array) {
 
 beforeAll(async () => {
   const html = await readFile(join(import.meta.dirname, "page.html"));
-  server = createServer((_request, response) => {
-    response.writeHead(200, { "content-type": "text/html" }).end(html);
+  server = createServer((request, response) => {
+    const reply = () =>
+      response.writeHead(200, { "content-type": "text/html" }).end(html);
+    if (request.url === "/slow") setTimeout(reply, slowReplyMs);
+    else if (request.url !== "/never") reply();
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const { port } = server.address() as AddressInfo;
@@ -35,7 +41,7 @@ beforeAll(async () => {
   await writeFile(join(root, "note.txt"), "note");
   options = {
     testFile: join(root, "tests/form.probe.yaml"),
-    browser: "chromium",
+    browser: testedBrowser,
     baseUrl: `http://127.0.0.1:${port}`,
     config: {
       root,
@@ -138,6 +144,26 @@ describe("actions", () => {
     const now = await session.screenshot({ ...options, settleMs: 0 });
     const settled = await session.screenshot({ ...options, settleMs: 500 });
     expect(sizeOf(now)).toEqual(sizeOf(settled));
+  });
+});
+
+describe("settling before a screenshot", () => {
+  const timeTaken = async (settleMs: number) => {
+    const started = performance.now();
+    await session.screenshot({ timeoutMs: 2000, settleMs });
+    return performance.now() - started;
+  };
+
+  it("waits for a request that the last step started", async () => {
+    await step({ click: { css: "#load-slow" } });
+    await timeTaken(2000);
+    await step({ expect: { css: "#loaded", text: "โหลดแล้ว" } }, 100);
+  });
+
+  it("gives up on a request that never ends, and only once", async () => {
+    await step({ click: { css: "#load-never" } });
+    expect(await timeTaken(400)).toBeGreaterThanOrEqual(395);
+    expect(await timeTaken(5000)).toBeLessThan(2000);
   });
 });
 

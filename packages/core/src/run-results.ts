@@ -2,6 +2,7 @@ import type { EventEmitter } from "node:events";
 import type { Browser, SessionReport, Step } from "@probevia/schema";
 import type { StepOrigin } from "./expand.js";
 import type { PreparedTest } from "./prepare.js";
+import type { RunFolder } from "./run-folder.js";
 
 export type StepStatus = "passed" | "failed" | "skipped";
 
@@ -46,6 +47,7 @@ export interface RunResult {
 }
 
 export type RunEvents = EventEmitter<{
+  runStart: [folder: RunFolder];
   testStart: [test: PreparedTest];
   stepEnd: [step: StepResult, test: PreparedTest];
   sessionExpired: [test: PreparedTest];
