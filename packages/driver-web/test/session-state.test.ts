@@ -8,7 +8,7 @@ import {
 import type { Step } from "@probevia/schema";
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { webDriver } from "../src/index.js";
-import { testedBrowser } from "./tested-browser.js";
+import { newBrowserStepMs, testedBrowser } from "./tested-browser.js";
 
 const html = `<!doctype html><meta charset="utf-8"><p id="seen"></p><script>
 const show = (indexed) => {
@@ -62,7 +62,7 @@ async function open(extra: Partial<SessionOptions> = {}) {
       targets: {},
       variables: {},
       allowlist: [],
-      settings: { ...defaultSettings, timeout: "2s" },
+      settings: { ...defaultSettings, timeout: `${newBrowserStepMs}ms` },
     },
     ...extra,
   });
@@ -73,8 +73,8 @@ async function open(extra: Partial<SessionOptions> = {}) {
 async function execute(session: DriverSession, ...steps: Step[]) {
   for (const step of steps) {
     await session.execute(step, {
-      timeoutMs: 2000,
-      signal: AbortSignal.timeout(2000),
+      timeoutMs: newBrowserStepMs,
+      signal: AbortSignal.timeout(newBrowserStepMs),
       usedFallback: () => {},
       attachScreenshot: async () => {},
       saveDownload: async () => {},
