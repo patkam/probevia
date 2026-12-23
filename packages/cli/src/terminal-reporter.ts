@@ -99,7 +99,7 @@ class Printer {
     }
     if (!error) return;
     this.#errorShown = true;
-    detail(red(error));
+    detail(red(error.replaceAll("\n", "\n      ")));
     detail(formatPosition(position, cwd));
     for (const call of position.calls.toReversed()) {
       detail(`เรียกจาก ${formatPosition(call, cwd)} (use ${call.flow})`);

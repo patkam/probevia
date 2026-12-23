@@ -182,9 +182,11 @@ export const stepActionSchemas = {
   shell: z
     .strictObject({
       run: nonEmptyString,
-      cwd: nonEmptyString.optional(),
-      expectExitCode: z.int().min(0).optional(),
-      saveAs: variableNameSchema.optional(),
+      cwd: nonEmptyString.optional().describe("โฟลเดอร์ที่ run นับจากราก project"),
+      expectExitCode: z.int().min(0).optional().describe("ไม่ใส่คือ 0"),
+      saveAs: variableNameSchema
+        .optional()
+        .describe("เก็บข้อความใน stdout เป็น variable ชื่อนี้"),
     })
     .describe("run คำสั่ง shell"),
 } as const;

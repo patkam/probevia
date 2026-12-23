@@ -19,6 +19,7 @@ import type { KeptSession } from "./kept-session.js";
 import type { PreparedPart, PreparedScript, PreparedTest } from "./prepare.js";
 import { createProbe } from "./probe.js";
 import type { RunOptions, StepResult } from "./run-results.js";
+import { looksSecret } from "./secrets.js";
 import { type FinishedStep, StepRecorder } from "./step-recorder.js";
 import { StorageDiff } from "./storage-diff.js";
 import { withinTime } from "./within-time.js";
@@ -26,6 +27,7 @@ import { withinTime } from "./within-time.js";
 const screenshotTimeoutMs = 5000;
 const settleMs = 500;
 const saveStateTimeoutMs = 5000;
+const stopCommandMs = 5000;
 const readStorageTimeoutMs = 1000;
 
 export interface AttemptOptions {
@@ -302,7 +304,7 @@ export class TestAttempt {
   async #perform(expanded: ExpandedStep, number: number): Promise<StepResult> {
     const { complete } = expanded;
     if (!leavesPageAlone(expanded.step)) await this.#recorder.flush();
-    const { config } = this.#options.project;
+    const { config, env, secrets } = this.#options.project;
     const session = this.#driverSession as DriverSession;
     const result = this.#skipped(expanded);
     const started = performance.now();
@@ -311,19 +313,30 @@ export class TestAttempt {
       if (complete) result.step = complete(this.#saved);
       const { step } = result;
       const timeoutMs = timeoutFor(step, config.settings.timeout);
-      await withinTime(timeoutMs, (signal) =>
-        executeStep(step, session, {
-          root: config.root,
-          signal,
-          timeoutMs,
-          usedFallback: (locator) => {
-            result.usedFallback = locator;
-          },
-          attachScreenshot: (name, png) =>
-            this.#attach(number, result, name, png, false),
-          saveDownload: (name, save) =>
-            this.#saveDownload(number, result, name, save),
-        }),
+      await withinTime(
+        timeoutMs,
+        (signal) =>
+          executeStep(step, session, {
+            root: config.root,
+            env,
+            recordOutput: (output) => {
+              result.output = output;
+            },
+            saveValue: (name, value) => {
+              if (looksSecret(name)) secrets.add(name, value);
+              this.#saved[name] = value;
+            },
+            signal,
+            timeoutMs,
+            usedFallback: (locator) => {
+              result.usedFallback = locator;
+            },
+            attachScreenshot: (name, png) =>
+              this.#attach(number, result, name, png, false),
+            saveDownload: (name, save) =>
+              this.#saveDownload(number, result, name, save),
+          }),
+        "shell" in step ? stopCommandMs : undefined,
       );
       result.status = "passed";
     } catch (error) {
