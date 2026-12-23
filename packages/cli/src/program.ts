@@ -15,6 +15,7 @@ import {
 import { type InitFlags, initCommand } from "./init-command.js";
 import { type CliContext, exitCodes } from "./io.js";
 import { type RunFlags, runCommand } from "./run-command.js";
+import { reporterNames } from "./terminal-reporter.js";
 import { version } from "./version.js";
 
 const collect = (value: string, previous: string[] = []) => [
@@ -57,6 +58,11 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
     .option("--timeout <duration>", "เวลารอสูงสุดต่อ step", duration)
     .option("--headed", "เปิดหน้าต่าง browser ให้ดูระหว่าง run")
     .option("--junit <file>", "เขียน JUnit XML ไว้ที่นี่ด้วย")
+    .addOption(
+      new Option("--reporter <name>", "รูปแบบผลใน terminal")
+        .choices(reporterNames)
+        .default("pretty"),
+    )
     .addOption(browserOption())
     .action(async (path: string | undefined, flags: RunFlags) => {
       finish(await runCommand(path, flags, context));

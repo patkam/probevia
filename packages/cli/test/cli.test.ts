@@ -9,7 +9,9 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Driver } from "@probevia/core";
+import { resultsSchema } from "@probevia/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { supportsColor } from "../src/color.js";
 import { type CliContext, execute } from "../src/index.js";
 
 let cwd: string;
@@ -27,6 +29,7 @@ function cli(args: string[], extra: Partial<CliContext> = {}) {
     cwd,
     processEnv: {},
     interactive: false,
+    write: (text) => output.push(text),
     out: (text) => output.push(text),
     err: (text) => output.push(text),
     ask: async () => undefined,
@@ -69,8 +72,9 @@ describe("exit code of run", () => {
     const code = await cli(["run"], { driver: driver("pa55word rejected") });
     expect(code).toBe(1);
     expect(printed()).toContain(
-      "      •••• rejected\n      tests/a.probe.yaml:3:5\n  - press Enter (ข้าม)",
+      "      •••• rejected\n      tests/a.probe.yaml:3:5\n",
     );
+    expect(printed()).toContain("\n  - press Enter (ข้าม)");
   });
 
   it("is 1 when the browser cannot open", async () => {
@@ -168,6 +172,85 @@ describe("exit code of run", () => {
     expect(await cli(["run", "--timeout", "5"])).toBe(2);
     expect(await cli(["run", "--browser", "ie"])).toBe(2);
   });
+});
+
+describe("--reporter", () => {
+  const failing = `${open}  - press: Enter\n`;
+  const onlyA: Driver = {
+    open: async ({ testFile }) => ({
+      execute: async () => {
+        if (testFile.includes("a.probe")) throw new Error("broken");
+      },
+      screenshot,
+      close: async () => {},
+    }),
+  };
+
+  it("pretty shows where the picture of a broken step is", async () => {
+    await addTest("a", `name: a\n${failing}`);
+    await cli(["run"], { driver: onlyA });
+    const path = /^ {6}ภาพ: (probevia-results\/.+\/01-failed\.png)$/m.exec(
+      printed(),
+    )?.[1];
+    expect(await readFile(join(cwd, path ?? ""), "utf8")).toBe("png");
+  });
+
+  it("dot prints one character per test, then what broke", async () => {
+    await addTest("a", `name: a\n${failing}`);
+    await addTest("b", `name: b\n${open}`);
+    await addTest("c", `name: c\nenv: [prod]\n${open}`);
+    expect(await cli(["run", "--reporter", "dot"], { driver: onlyA })).toBe(1);
+    expect(output.slice(output.indexOf("F")).slice(0, 7)).toEqual([
+      "F",
+      ".",
+      "\n",
+      "\na",
+      expect.stringMatching(/^ {2}✗ goto/),
+      "      broken",
+      "      tests/a.probe.yaml:3:5",
+    ]);
+    expect(printed()).toContain("ผ่าน 1 พัง 1 ข้าม 1 จาก 2 test");
+  });
+
+  it("json prints only the results, without secrets", async () => {
+    await writeFile(join(cwd, ".env"), "QA_PASSWORD=pa55word\n");
+    await addTest("a", `name: ค้นหา\n${failing}`);
+    const errors: string[] = [];
+    const code = await cli(["run", "--reporter", "json"], {
+      driver: driver("pa55word rejected"),
+      err: (text) => errors.push(text),
+    });
+    expect(code).toBe(1);
+    expect(output).toHaveLength(1);
+    expect(resultsSchema.parse(JSON.parse(printed())).tests[0]).toMatchObject({
+      name: "ค้นหา",
+      error: "•••• rejected",
+    });
+    expect(errors.at(-1)).toMatch(/^report: /);
+  });
+
+  it("uses color only where it is asked for", async () => {
+    await addTest("a", `name: a\n${open}`);
+    await cli(["run"], { driver: driver() });
+    expect(printed()).not.toContain("\u001b");
+    await cli(["run"], { driver: driver(), color: true });
+    expect(printed()).toContain("\u001b[32m✓\u001b[39m");
+  });
+
+  it("is 2 for a name that does not exist", async () => {
+    expect(await cli(["run", "--reporter", "spec"])).toBe(2);
+  });
+});
+
+it.each([
+  [true, {}, true],
+  [false, {}, false],
+  [undefined, {}, false],
+  [true, { NO_COLOR: "1" }, false],
+  [true, { CI: "true" }, false],
+  [true, { TERM: "dumb" }, false],
+])("supports color: terminal %s with %j is %s", (terminal, env, expected) => {
+  expect(supportsColor(terminal, env)).toBe(expected);
 });
 
 it("installs the chosen browsers", async () => {

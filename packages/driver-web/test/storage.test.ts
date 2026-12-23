@@ -16,6 +16,7 @@ import {
   it,
 } from "vitest";
 import { webDriver } from "../src/index.js";
+import { testedBrowser } from "./tested-browser.js";
 
 type StorageStep = Extract<Step, { storage: unknown }>["storage"];
 
@@ -32,7 +33,7 @@ let session: DriverSession;
 
 const optionsFor = (base?: string): SessionOptions => ({
   testFile: "a.probe.yaml",
-  browser: "chromium",
+  browser: testedBrowser,
   ...(base ? { baseUrl: base } : {}),
   config: {
     root: ".",

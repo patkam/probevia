@@ -19,6 +19,8 @@ export interface CliContext {
   cwd: string;
   processEnv: EnvironmentVariables;
   interactive: boolean;
+  color?: boolean;
+  write(text: string): void;
   out(text: string): void;
   err(text: string): void;
   ask(defaults: { name: string }): Promise<InitAnswers | undefined>;

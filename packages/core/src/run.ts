@@ -12,6 +12,7 @@ import {
   removeOldRuns,
   safeFileName,
 } from "./run-folder.js";
+import { StepRecorder } from "./step-recorder.js";
 
 export type StepStatus = "passed" | "failed" | "skipped";
 
@@ -54,6 +55,7 @@ export interface RunResult {
 }
 
 export type RunEvents = EventEmitter<{
+  runStart: [folder: RunFolder];
   testStart: [test: PreparedTest];
   stepEnd: [step: StepResult, test: PreparedTest];
   testEnd: [result: TestResult];
@@ -79,6 +81,14 @@ function timeoutFor(step: Step, defaultTimeout: string): number {
   return "wait" in step && typeof step.wait === "string"
     ? base + parseDuration(step.wait)
     : base;
+}
+
+function leavesPageAlone(step: Step): boolean {
+  return (
+    "expect" in step ||
+    "wait" in step ||
+    ("storage" in step && "expect" in step.storage)
+  );
 }
 
 async function withinTime<Value>(
@@ -158,75 +168,77 @@ async function executeTest(
       ...(test.baseUrl ? { baseUrl: test.baseUrl } : {}),
     });
     const active = session;
+    const attach = async (
+      stepNumber: number,
+      { screenshots }: StepResult,
+      name: string,
+      png: Uint8Array,
+      automatic: boolean,
+    ) => {
+      const shown = secrets.mask(name);
+      const path = await images.save(stepNumber, shown, png);
+      screenshots.push({ name: shown, path, automatic });
+    };
+    const recorder = new StepRecorder({
+      record,
+      attach: ({ number, result, photoName = "" }, png) =>
+        attach(number, result, photoName, png, true),
+      explain: (error) => secrets.mask(messageOf(error)),
+      photograph: (settle) =>
+        withinTime(screenshotTimeoutMs, () =>
+          active.screenshot({
+            timeoutMs: screenshotTimeoutMs,
+            settleMs: settle ? settleMs : 0,
+          }),
+        ),
+    });
     for (const [index, step] of test.steps.entries()) {
       const position = test.positions[index] as StepOrigin;
+      const result: StepResult = {
+        step,
+        position,
+        status: "skipped",
+        durationMs: 0,
+        screenshots: [],
+      };
       if (failure !== undefined) {
-        record({
-          step,
-          position,
-          status: "skipped",
-          durationMs: 0,
-          screenshots: [],
-        });
+        record(result);
         continue;
       }
+      if (!leavesPageAlone(step)) await recorder.flush();
       const stepStarted = performance.now();
-      let fallback: string | undefined;
-      const screenshots: Screenshot[] = [];
-      const attach = async (
-        name: string,
-        png: Uint8Array,
-        automatic: boolean,
-      ) => {
-        const shown = secrets.mask(name);
-        const path = await images.save(index + 1, shown, png);
-        screenshots.push({ name: shown, path, automatic });
-      };
       const context: Omit<StepContext, "signal" | "timeoutMs"> = {
         usedFallback: (locator) => {
-          fallback = locator;
+          result.usedFallback = locator;
         },
-        attachScreenshot: (name, png) => attach(name, png, false),
+        attachScreenshot: (name, png) =>
+          attach(index + 1, result, name, png, false),
       };
       try {
         const timeoutMs = timeoutFor(step, config.settings.timeout);
         await withinTime(timeoutMs, (signal) =>
           active.execute(step, { ...context, signal, timeoutMs }),
         );
+        result.status = "passed";
       } catch (error) {
         failure = secrets.mask(messageOf(error));
+        result.status = "failed";
+        result.error = failure;
       }
-      const durationMs = performance.now() - stepStarted;
-      const failed = failure !== undefined;
+      result.durationMs = performance.now() - stepStarted;
+      const failed = result.status === "failed";
       const wanted =
         capture.screenshots === "every-step"
-          ? screenshots.length === 0
+          ? result.screenshots.length === 0
           : capture.screenshots === "on-failure" && failed;
-      let screenshotError: string | undefined;
-      if (wanted) {
-        try {
-          const png = await withinTime(screenshotTimeoutMs, () =>
-            active.screenshot({
-              timeoutMs: screenshotTimeoutMs,
-              settleMs: failed ? 0 : settleMs,
-            }),
-          );
-          await attach(failed ? "failed" : "after", png, true);
-        } catch (error) {
-          screenshotError = secrets.mask(messageOf(error));
-        }
-      }
-      record({
-        step,
-        position,
-        status: failure === undefined ? "passed" : "failed",
-        durationMs,
-        screenshots,
-        ...(failure === undefined ? {} : { error: failure }),
-        ...(fallback === undefined ? {} : { usedFallback: fallback }),
-        ...(screenshotError === undefined ? {} : { screenshotError }),
+      recorder.add({
+        number: index + 1,
+        result,
+        ...(wanted ? { photoName: failed ? "failed" : "after" } : {}),
       });
+      if (failed || !wanted) await recorder.flush();
     }
+    await recorder.flush();
   } catch (error) {
     failure = secrets.mask(messageOf(error));
   }
@@ -259,6 +271,7 @@ export async function run(
   const startedAt = new Date();
   const started = performance.now();
   const folder = await createRunFolder(resultsDir, startedAt);
+  options.events?.emit("runStart", folder);
   const tests: TestResult[] = [];
   for (const [index, test] of prepared.tests.entries()) {
     tests.push(
