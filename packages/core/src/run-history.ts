@@ -56,7 +56,9 @@ export async function lastResults(
     if ([...wanted].every((key) => found.has(key))) break;
     const results = await readResults(resultsDir, runId).catch(() => undefined);
     const inRun = new Map<string, LastResult>();
-    for (const { file, name, status, startedAt } of results?.tests ?? []) {
+    for (const test of results?.tests ?? []) {
+      if (test.stopped) continue;
+      const { file, name, status, startedAt } = test;
       const key = keyOf({ file, name });
       if (inRun.get(key)?.status !== "failed") {
         inRun.set(key, { status, runId, startedAt });

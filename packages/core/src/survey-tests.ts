@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Browser, Step } from "@probevia/schema";
+import { type Browser, isEnabled, type Step } from "@probevia/schema";
 import { type Diagnostic, displayPath, ProbeviaError } from "./diagnostics.js";
 import { discoverTests, isTypeScriptTest, testFileName } from "./discover.js";
 import { suiteOf } from "./edit-test.js";
@@ -25,7 +25,7 @@ export interface TestSurvey {
 }
 
 const usesShell = (steps: readonly Step[] = []) =>
-  steps.some((step) => "shell" in step);
+  steps.some((step) => "shell" in step && isEnabled(step));
 
 async function survey(root: string, file: string): Promise<SurveyedTest[]> {
   const text = await readFile(file, "utf8");

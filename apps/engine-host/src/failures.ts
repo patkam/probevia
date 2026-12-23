@@ -1,4 +1,8 @@
-import { type Diagnostic, ProbeviaError } from "@probevia/core";
+import {
+  type Diagnostic,
+  FileChangedError,
+  ProbeviaError,
+} from "@probevia/core";
 import { toEngineMessage } from "@probevia/messages";
 import {
   EngineError,
@@ -23,6 +27,9 @@ function toEngineError(error: unknown): EngineError {
   if (error instanceof ProbeviaError) {
     const problems = error.diagnostics.map(toProblem);
     return new EngineError("problems", error.message, problems);
+  }
+  if (error instanceof FileChangedError) {
+    return new EngineError("fileChanged", error.message);
   }
   const message = error instanceof Error ? error.message : String(error);
   const invalid = error instanceof ZodError || error instanceof SyntaxError;

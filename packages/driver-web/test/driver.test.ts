@@ -146,6 +146,12 @@ describe("actions", () => {
     const now = await session.screenshot({ ...options, settleMs: 0 });
     const settled = await session.screenshot({ ...options, settleMs: 500 });
     expect(sizeOf(now)).toEqual(sizeOf(settled));
+    const whole = await session.screenshot({
+      ...options,
+      settleMs: 0,
+      fullPage: true,
+    });
+    expect(sizeOf(whole).height).toBeGreaterThan(sizeOf(now).height);
   });
 });
 

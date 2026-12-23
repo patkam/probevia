@@ -38,11 +38,12 @@ export function ProblemList({ problems }: { problems: readonly Problem[] }) {
 export class ExplainedFailure extends Error {}
 
 export function FailureText({ error }: { error: unknown }) {
-  const { t } = useTranslation(["errors", "runs"]);
+  const { t } = useTranslation(["errors", "runs", "editor"]);
   if (error instanceof ExplainedFailure) return error.message;
   if (error instanceof EngineError) {
     if (error.reason === "disconnected") return t("disconnected");
     if (error.reason === "busy") return t("runs:busy");
+    if (error.reason === "fileChanged") return t("editor:changedOutside");
     if (error.reason === "noTests") return t("runs:noTests");
     if (error.problems.length > 0) {
       return <ProblemList problems={error.problems} />;

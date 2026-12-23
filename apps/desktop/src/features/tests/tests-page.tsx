@@ -1,9 +1,10 @@
 import type { TestSummary } from "@probevia/protocol";
 import { browserSchema } from "@probevia/schema";
-import { Tags } from "lucide-react";
+import { Play, Tags } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentRun } from "../../app/current-run.js";
+import { useUnsavedTests } from "../../app/drafts.js";
 import { useProjectQuery } from "../../app/engine.js";
 import { FailureText, ProblemList } from "../../app/failures.js";
 import { useFormat } from "../../app/format.js";
@@ -53,13 +54,15 @@ function LastResult({ test }: { test: TestSummary }) {
 function TestRow({
   path,
   test,
+  unsaved,
   onEdit,
 }: {
   path: string;
   test: TestSummary;
+  unsaved: boolean;
   onEdit(): void;
 }) {
-  const { t } = useTranslation(["tests", "common"]);
+  const { t } = useTranslation(["tests", "common", "editor"]);
   const { go } = useNavigation();
   const start = useStartRun();
   const run = useCurrentRun();
@@ -74,6 +77,12 @@ function TestRow({
         >
           {name}
         </LinkButton>
+        {unsaved && (
+          <>
+            {" "}
+            <Chip tone="warning">{t("editor:unsaved")}</Chip>
+          </>
+        )}
         <div className="text-muted text-xs">
           <TestDescription test={test} />
         </div>
@@ -112,7 +121,8 @@ function TestRow({
             size="small"
             look="quiet"
             aria-label={t("editNamed", { name })}
-            title={t("editTitle")}
+            title={t(unsaved ? "editor:saveFirst" : "editTitle")}
+            disabled={unsaved}
             onClick={onEdit}
           >
             <Tags size={14} aria-hidden />
@@ -120,6 +130,36 @@ function TestRow({
         </span>
       </Cell>
     </tr>
+  );
+}
+
+function SuiteRun({
+  path,
+  suite,
+  tests,
+}: {
+  path: string;
+  suite: string;
+  tests: readonly TestSummary[];
+}) {
+  const { t } = useTranslation("tests");
+  const start = useStartRun();
+  const run = useCurrentRun();
+  const own = tests.filter((test) => test.suite === suite);
+  const name = suite || t("noSuite");
+  return (
+    <Button
+      size="small"
+      look="quiet"
+      aria-label={t("runSuiteNamed", { name })}
+      disabled={run?.status === "running"}
+      onClick={() =>
+        start({ path, tests: own, files: own.map(({ file }) => file) })
+      }
+    >
+      <Play size={12} fill="currentColor" aria-hidden />
+      {t("runSuite")}
+    </Button>
   );
 }
 
@@ -226,6 +266,7 @@ export function TestsPage({ path }: { path: string }) {
   const { t } = useTranslation(["tests", "layout", "projects"]);
   const { go } = useNavigation();
   const { data, error } = useProjectQuery("tests.list", { path });
+  const isUnsaved = useUnsavedTests(path);
   const [filters, setFilters] = useState(noFilters);
   const [editing, edit] = useState<TestSummary>();
   const tests = data?.tests ?? [];
@@ -291,9 +332,13 @@ export function TestsPage({ path }: { path: string }) {
                   <th
                     colSpan={5}
                     scope="rowgroup"
+                    aria-label={suite || t("noSuite")}
                     className="border-hairline border-b bg-[#fafafb] px-2.5 py-1 text-left font-semibold text-soft text-xs"
                   >
-                    {suite || t("noSuite")}
+                    <span className="flex items-center justify-between gap-2">
+                      {suite || t("noSuite")}
+                      <SuiteRun path={path} suite={suite} tests={tests} />
+                    </span>
                   </th>
                 </tr>
               )}
@@ -304,6 +349,7 @@ export function TestsPage({ path }: { path: string }) {
                     key={`${test.file}:${test.name}`}
                     path={path}
                     test={test}
+                    unsaved={isUnsaved(test.file)}
                     onEdit={() => edit(test)}
                   />
                 ))}

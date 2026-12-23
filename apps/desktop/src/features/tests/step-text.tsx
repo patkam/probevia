@@ -122,7 +122,19 @@ function storageSentence(action: StepOf<"storage">["storage"]): Sentence {
   if ("clear" in action) return { key: "storage.clear", values: { type } };
   const values = { type, key: action.key };
   if ("remove" in action) return { key: "storage.remove", values };
-  return { key: "set" in action ? "storage.set" : "storage.check", values };
+  if ("set" in action) {
+    return { key: "storage.set", values: { ...values, value: action.value } };
+  }
+  const { expect } = action;
+  if ("equals" in expect) {
+    const { equals } = expect;
+    return { key: "storage.equals", values: { ...values, value: equals } };
+  }
+  if ("contains" in expect) {
+    const { contains } = expect;
+    return { key: "storage.contains", values: { ...values, value: contains } };
+  }
+  return { key: expect.exists ? "storage.exists" : "storage.missing", values };
 }
 
 export function sentencesOf(step: Step): Sentence[] {

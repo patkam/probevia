@@ -1,0 +1,128 @@
+import type { StepPhase } from "@probevia/protocol";
+import type { Step } from "@probevia/schema";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  type DraftStep,
+  isCompleteStep,
+  type OpenDraft,
+  phases,
+  stepsIn,
+} from "../../app/drafts.js";
+import { useCall, useProjectQuery } from "../../app/engine.js";
+import { LinkButton } from "../../components/ui/button.js";
+import { Card } from "../../components/ui/card.js";
+import { Select } from "../../components/ui/select.js";
+import { ActionFields, useDurationCheck } from "./action-fields.js";
+import { MissingVariables, TextField } from "./fields.js";
+import {
+  changeKind,
+  kindOf,
+  type StepKind,
+  stepKinds,
+  withTimeout,
+} from "./step-kinds.js";
+import { useMissingVariables } from "./use-missing-variables.js";
+
+function StepYaml({ step }: { step: Step }) {
+  const { t } = useTranslation("editor");
+  const call = useCall();
+  const [open, setOpen] = useState(false);
+  const complete = isCompleteStep(step);
+  const { data } = useQuery({
+    queryKey: ["step.yaml", step],
+    queryFn: () => call("step.yaml", { step }),
+    enabled: open && complete,
+  });
+  return (
+    <div className="flex flex-col items-start gap-1.5 border-hairline border-t pt-2.5">
+      <LinkButton aria-expanded={open} onClick={() => setOpen(!open)}>
+        {t(open ? "hideYaml" : "showYaml")}
+      </LinkButton>
+      {open && (
+        <pre className="w-full select-text overflow-x-auto rounded bg-canvas p-2 font-mono text-xs">
+          {complete ? data?.text : t("yamlIncomplete")}
+        </pre>
+      )}
+    </div>
+  );
+}
+
+export function StepPanel({
+  path,
+  item,
+  editor,
+}: {
+  path: string;
+  item: DraftStep;
+  editor: OpenDraft;
+}) {
+  const { t } = useTranslation(["editor", "tests"]);
+  const { draft, opened, changeStep, changePhase } = editor;
+  const { id, phase, step } = item;
+  const kind = kindOf(step);
+  const number = stepsIn(draft.steps, phase).indexOf(item) + 1;
+  const { data: settings } = useProjectQuery("project.settings", { path });
+  const checkDuration = useDurationCheck();
+  const isMissing = useMissingVariables(path, opened.variables, draft, item);
+  const change = (next: Step) => changeStep(id, next);
+  return (
+    <Card
+      aria-label={t("stepForm")}
+      className="flex min-w-[300px] flex-[2_1_320px] flex-col gap-3.5 p-3.5"
+    >
+      <h2 className="text-muted text-xs">
+        {t("stepNumber", { number })}
+        {phase !== "steps" && ` · ${t(`tests:phase.${phase}`)}`}
+      </h2>
+      <div className="flex flex-col gap-1.5">
+        <span aria-hidden className="text-soft">
+          {t("action")}
+        </span>
+        <Select<StepKind>
+          label={t("action")}
+          value={kind}
+          options={stepKinds.map((value) => ({
+            value,
+            label: t(`kind.${value}`),
+          }))}
+          onChange={(next) => change(changeKind(step, next))}
+        />
+      </div>
+      <MissingVariables value={isMissing}>
+        <ActionFields
+          key={`${id}:${kind}`}
+          path={path}
+          step={step}
+          onChange={change}
+        />
+      </MissingVariables>
+      {kind !== "waitTime" && (
+        <TextField
+          label={t("timeout")}
+          value={step.timeout ?? ""}
+          placeholder={settings?.timeout}
+          help={t("timeoutHelp")}
+          check={checkDuration}
+          onChange={(timeout) => change(withTimeout(step, timeout))}
+        />
+      )}
+      <div className="flex flex-col gap-1.5">
+        <span aria-hidden className="text-soft">
+          {t("phase")}
+        </span>
+        <Select<StepPhase>
+          label={t("phase")}
+          value={phase}
+          options={phases.map((value) => ({
+            value,
+            label: t(`tests:phase.${value}`),
+          }))}
+          onChange={(next) => changePhase(id, next)}
+        />
+      </div>
+      <StepYaml step={step} />
+    </Card>
+  );
+}

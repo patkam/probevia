@@ -67,6 +67,7 @@ export const defaultSettings: ResolvedSettings = {
     video: "on-failure",
     resolution: "1280x720",
     frameRate: 25,
+    fullPage: false,
   },
   network: true,
   storage: true,
@@ -84,6 +85,7 @@ const knownKeys = [
   "video",
   "resolution",
   "frameRate",
+  "fullPage",
   "allowlist",
   "allowAddTargets",
 ];

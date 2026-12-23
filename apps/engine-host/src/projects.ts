@@ -72,6 +72,7 @@ export async function listRuns(
           startedAt,
           durationMs,
           status,
+          stopped: results.stopped ?? false,
           ...(environment === undefined ? {} : { environment }),
           passed,
           failed: tests.length - passed,
@@ -154,7 +155,7 @@ export async function readSettings(
   const config = await readConfig(configOf(path));
   const { environments = {}, defaultEnv } = config;
   const names = Object.keys(environments);
-  const { browser, timeout, retries } = {
+  const { browser, timeout, retries, network, resultsDir } = {
     ...defaultSettings,
     ...config.settings,
   };
@@ -173,6 +174,9 @@ export async function readSettings(
     browser,
     timeout,
     retries,
+    capture: { ...defaultSettings.capture, ...config.settings?.capture },
+    network,
+    resultsDir,
     secrets: await readSecretStatus(
       path,
       names.length > 0 ? names : [""],

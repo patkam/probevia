@@ -1,7 +1,8 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import type { ProjectConfig } from "@probevia/schema";
 import { parseConfig } from "./config.js";
 import { ProbeviaError } from "./diagnostics.js";
+import { replaceFile } from "./replace-file.js";
 import { looksSecret } from "./secrets.js";
 import { deleteYamlValue, setYamlValue } from "./yaml-edit.js";
 
@@ -56,6 +57,6 @@ export async function updateConfig(
     text,
   );
   const { config } = parseConfig(file, updated);
-  if (updated !== text) await writeFile(file, updated);
+  if (updated !== text) await replaceFile(file, updated);
   return config;
 }

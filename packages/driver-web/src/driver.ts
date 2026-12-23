@@ -95,9 +95,9 @@ async function openPage(
         }
         guard?.check();
       },
-      screenshot: async ({ timeoutMs, settleMs }) => {
+      screenshot: async ({ timeoutMs, settleMs, fullPage = false }) => {
         await activity.settle(settleMs);
-        return page.screenshot({ timeout: timeoutMs });
+        return page.screenshot({ timeout: timeoutMs, fullPage });
       },
       snapshot: async (snapshotOptions) => {
         await activity.settle(snapshotSettleMs);

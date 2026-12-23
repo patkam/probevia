@@ -1,4 +1,10 @@
-import type { Browser, Settings, Step, TestFile } from "@probevia/schema";
+import {
+  type Browser,
+  isEnabled,
+  type Settings,
+  type Step,
+  type TestFile,
+} from "@probevia/schema";
 import { CallSource } from "./call-site.js";
 import { loadProject, type ProjectContext } from "./config.js";
 import type { ProbeBody } from "./define-test.js";
@@ -168,6 +174,10 @@ function prepareTest(
     return { ...expanded, ...(keptSession ? { keptSession } : {}) };
   };
   const diagnostics: Diagnostic[] = [];
+  const isOff = test.steps.length > 0 && !test.steps.some(isEnabled);
+  if (!body && isOff) {
+    diagnostics.push(source.at(["steps"], "ทุก step ใน test นี้ถูกปิดไว้"));
+  }
   const partOf = (field: StepField): PreparedPart => {
     const expanded = expand(source, test[field] ?? [], { field });
     const { steps, keptSession } = expanded;

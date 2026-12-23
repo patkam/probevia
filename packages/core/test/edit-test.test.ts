@@ -1,7 +1,12 @@
 import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { displayPath, moveTest, setTestTags } from "../src/index.js";
+import {
+  displayPath,
+  markReviewed,
+  moveTest,
+  setTestTags,
+} from "../src/index.js";
 import { failure, project } from "./helpers.js";
 
 const steps = "steps:\n  - goto: https://example.com\n";
@@ -69,4 +74,16 @@ it("does not replace a test, or leave the tests folder", async () => {
   expect(taken?.message).toContain('"cart"');
   const moved = await moveTest(dir, "tests/a.probe.yaml", "../..");
   expect(displayPath(moved, dir)).toMatch(/^tests\//);
+});
+
+it("takes away only the review label", async () => {
+  const path = "tests/a.probe.yaml";
+  const header = "name: a\ncreatedBy: mcp # Claude\n";
+  const dir = await project({
+    [path]: `${header}needsReview: true # yet\n${steps}`,
+  });
+  await markReviewed(dir, path);
+  expect(await readFile(join(dir, path), "utf8")).toBe(header + steps);
+  await markReviewed(dir, path);
+  expect(await readFile(join(dir, path), "utf8")).toBe(header + steps);
 });

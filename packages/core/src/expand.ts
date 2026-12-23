@@ -1,4 +1,4 @@
-import type { Step, StepOf } from "@probevia/schema";
+import { isEnabled, type Step, type StepOf } from "@probevia/schema";
 import type { Diagnostic, FilePosition } from "./diagnostics.js";
 import { type FlowLibrary, flowsFolder } from "./flows.js";
 import type { SecretRegistry } from "./secrets.js";
@@ -243,6 +243,7 @@ export function expandSteps(
 
   const visit = (frame: Frame) => {
     for (const [index, step] of frame.steps.entries()) {
+      if (!isEnabled(step)) continue;
       const path = [frame.field, index];
       if ("use" in step) {
         visitUse(frame, step, path);

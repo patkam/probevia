@@ -17,8 +17,11 @@
   "file": "Check file {{path}}",
   "shell": "Run command {{command}}",
   "storage": {
-    "set": "Set {{type}} {{key}}",
-    "check": "Check {{type}} {{key}}",
+    "set": "Set {{type}} {{key}} = {{value}}",
+    "equals": "Check that {{type}} {{key}} is {{value}}",
+    "contains": "Check that {{type}} {{key}} contains {{value}}",
+    "exists": "Check that {{type}} {{key}} exists",
+    "missing": "Check that {{type}} {{key}} does not exist",
     "remove": "Remove {{type}} {{key}}",
     "clear": "Clear all {{type}}"
   },

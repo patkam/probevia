@@ -1,4 +1,9 @@
 export const english: Readonly<Record<string, string>> = {
+  "ทุก step ใน test นี้ถูกปิดไว้": "Every step in this test is turned off",
+  "บันทึกไฟล์นี้จากแอปไม่ได้ ให้แก้ในไฟล์แทน":
+    "The app cannot save this file. Edit the file instead",
+  "test ที่เขียนเป็น TypeScript แก้ได้ในไฟล์เท่านั้น":
+    "Tests written in TypeScript can only be edited in the file",
   'มีเว็บเป้าหมาย "{0}" อยู่แล้ว': 'The target "{0}" already exists',
   ยังไม่มี: "none yet",
   "เปิดได้เฉพาะ URL ที่ขึ้นต้นด้วย http:// หรือ https://":
@@ -139,6 +144,7 @@ export const english: Readonly<Record<string, string>> = {
     "env.{0} has no value. Set it in .env or in the environment variables of this computer",
   'variable "{0}" เขียนไม่ถูกรูปแบบ': 'The variable "{0}" is not written correctly',
   'variable "{0}" ไม่มีค่า{1}': 'The variable "{0}" has no value.{1}',
+  "หยุด run ก่อนจบ": "The run was stopped before the end",
   "เกินเวลา {0} ms": "Took longer than {0} ms",
   ' ใส่เครื่องหมายคำพูดครอบ variable ที่อยู่ใน { } เช่น "${name}"':
     ' Put quotes around a variable inside { }, such as "${name}"',

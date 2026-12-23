@@ -22,13 +22,17 @@ import type { RunOptions, StepResult } from "./run-results.js";
 import { looksSecret } from "./secrets.js";
 import { type FinishedStep, StepRecorder } from "./step-recorder.js";
 import { StorageDiff } from "./storage-diff.js";
-import { withinTime } from "./within-time.js";
+import { untilStopped, withinTime } from "./within-time.js";
 
 const screenshotTimeoutMs = 5000;
 const settleMs = 500;
 const saveStateTimeoutMs = 5000;
 const stopCommandMs = 5000;
 const readStorageTimeoutMs = 1000;
+const previewEveryMs = 500;
+const previewTimeoutMs = 1000;
+
+export const stoppedMessage = "หยุด run ก่อนจบ";
 
 export interface AttemptOptions {
   test: PreparedTest;
@@ -52,6 +56,7 @@ export interface AttemptOutcome {
   failure?: Failure;
   session?: SessionReport;
   expiredFlow?: string;
+  stopped?: true;
   recording: SessionRecording;
 }
 
@@ -93,6 +98,9 @@ export class TestAttempt {
   #uncheckedKey: string | undefined;
   #recording: SessionRecording = {};
   #opened = 0;
+  #previewing: Promise<void> | undefined;
+  #nextPreview: NodeJS.Timeout | undefined;
+  #previewedAt = Number.NEGATIVE_INFINITY;
   readonly #storage: StorageDiff;
 
   constructor(options: AttemptOptions) {
@@ -117,13 +125,21 @@ export class TestAttempt {
     }
     await this.#runPart(test, undefined);
     for (const part of test.afterEach) {
-      this.#stopped = undefined;
+      if (!this.#isStopping()) this.#stopped = undefined;
       await this.#runPart(part, "afterEach");
     }
     await this.#recorder.flush();
+    clearTimeout(this.#nextPreview);
+    await this.#previewing;
+    const wasStopped = this.#failure?.message === stoppedMessage;
     const closeFailure = await this.#close();
     this.#failure ??= closeFailure;
-    if (this.#failure && this.#session && this.#uncheckedKey !== undefined) {
+    if (
+      this.#failure &&
+      !wasStopped &&
+      this.#session &&
+      this.#uncheckedKey !== undefined
+    ) {
       sessions.delete(this.#uncheckedKey);
       return {
         steps: [],
@@ -135,6 +151,7 @@ export class TestAttempt {
       steps: this.#steps,
       recording: this.#recording,
       ...(this.#failure ? { failure: this.#failure } : {}),
+      ...(wasStopped ? { stopped: true } : {}),
       ...(this.#session ? { session: this.#session } : {}),
     };
   }
@@ -160,8 +177,16 @@ export class TestAttempt {
         await this.#runScript(script);
       }
     } catch (error) {
-      this.#fail(this.#toFailure(error));
+      this.#fail(
+        this.#isStopping()
+          ? { message: stoppedMessage }
+          : this.#toFailure(error),
+      );
     }
+  }
+
+  #isStopping(): boolean {
+    return this.#options.options.signal?.aborted ?? false;
   }
 
   #fail(failure: Failure): void {
@@ -189,7 +214,10 @@ export class TestAttempt {
       },
     });
     try {
-      await body(probe);
+      await untilStopped(
+        Promise.resolve(body(probe)),
+        this.#options.options.signal,
+      );
     } catch (error) {
       await finish();
       throw error;
@@ -201,12 +229,15 @@ export class TestAttempt {
     steps: readonly ExpandedStep[],
     keptSession: KeptSession | undefined,
   ): Promise<void> {
-    const kept = this.#driverSession ? undefined : keptSession;
+    if (this.#isStopping()) this.#fail({ message: stoppedMessage });
+    const kept =
+      this.#driverSession || this.#isStopping() ? undefined : keptSession;
     const resumed = kept ? await this.#resume(steps, kept) : 0;
-    await this.#openFresh();
+    if (!this.#isStopping()) await this.#openFresh();
     for (const [index, step] of steps.entries()) {
       if (index < resumed) continue;
       this.#stepCount += 1;
+      if (this.#isStopping()) this.#fail({ message: stoppedMessage });
       if (this.#stopped) {
         await this.#recorder.flush();
         this.#record(this.#skipped(step));
@@ -215,6 +246,8 @@ export class TestAttempt {
       const result = await this.#perform(step, this.#stepCount);
       if (result.error !== undefined) {
         this.#fail({ message: result.error });
+      } else if (result.status === "skipped") {
+        this.#fail({ message: stoppedMessage });
       }
       if (kept && !this.#stopped && index + 1 === kept.stepCount) {
         await this.#saveState(kept);
@@ -279,6 +312,7 @@ export class TestAttempt {
       }
       const result = await this.#perform(step, index + 1);
       if (result.status === "failed") return undefined;
+      if (result.status === "skipped") break;
     }
     await this.#recorder.flush();
     return results;
@@ -338,10 +372,20 @@ export class TestAttempt {
             saveDownload: (name, save) =>
               this.#saveDownload(number, result, name, save),
           }),
-        "shell" in step ? stopCommandMs : undefined,
+        {
+          stop: this.#options.options.signal,
+          ...("shell" in step
+            ? { graceMs: stopCommandMs, stopGraceMs: stopCommandMs }
+            : {}),
+        },
       );
       result.status = "passed";
     } catch (error) {
+      if (this.#isStopping()) {
+        this.#recorder.add({ number, result });
+        await this.#recorder.flush();
+        return result;
+      }
       result.status = "failed";
       result.error = this.#mask(error);
     }
@@ -351,7 +395,39 @@ export class TestAttempt {
     const finished: FinishedStep = { number, result };
     this.#recorder.add(photoName ? { ...finished, photoName } : finished);
     if (result.status === "failed" || !photoName) await this.#recorder.flush();
+    if (!photoName) this.#preview();
     return result;
+  }
+
+  #preview(): void {
+    if (!this.#options.options.events?.listenerCount("preview")) return;
+    clearTimeout(this.#nextPreview);
+    const now = performance.now();
+    const waitMs = this.#previewedAt + previewEveryMs - now;
+    if (this.#previewing || waitMs > 0) {
+      this.#nextPreview = setTimeout(
+        () => this.#preview(),
+        this.#previewing ? previewEveryMs : waitMs,
+      );
+      return;
+    }
+    this.#previewedAt = now;
+    const session = this.#driverSession as DriverSession;
+    this.#previewing = withinTime(previewTimeoutMs, () =>
+      session.screenshot({ timeoutMs: previewTimeoutMs, settleMs: 0 }),
+    )
+      .then(
+        (png) => this.#showPreview(png),
+        () => {},
+      )
+      .finally(() => {
+        this.#previewing = undefined;
+      });
+  }
+
+  #showPreview(png: Uint8Array): void {
+    const { options, test } = this.#options;
+    options.events?.emit("preview", png, test);
   }
 
   async #readStorage(): Promise<Pick<StepResult, "storage">> {
@@ -377,13 +453,16 @@ export class TestAttempt {
     return failed ? "failed" : "after";
   }
 
-  #photograph(settle: boolean): Promise<Uint8Array> {
-    return withinTime(screenshotTimeoutMs, () =>
+  async #photograph(settle: boolean): Promise<Uint8Array> {
+    const png = await withinTime(screenshotTimeoutMs, () =>
       (this.#driverSession as DriverSession).screenshot({
         timeoutMs: screenshotTimeoutMs,
         settleMs: settle ? settleMs : 0,
+        fullPage: this.#options.project.config.settings.capture.fullPage,
       }),
     );
+    this.#showPreview(png);
+    return png;
   }
 
   async #attach(

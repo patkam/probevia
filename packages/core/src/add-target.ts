@@ -1,9 +1,10 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { isSeq, parseDocument } from "yaml";
 import { defaultAllowlist } from "./allowlist.js";
 import { loadProject, parseConfig } from "./config.js";
 import { checkUrl } from "./create-project.js";
 import { ProbeviaError } from "./diagnostics.js";
+import { replaceFile } from "./replace-file.js";
 import type { EnvironmentVariables } from "./variables.js";
 
 export interface AddTargetOptions {
@@ -69,6 +70,6 @@ export async function addTarget({
   }
   const updated = document.toString({ lineWidth: 0 });
   parseConfig(file, updated);
-  await writeFile(file, updated);
+  await replaceFile(file, updated);
   return { allowed: allowed || (listed?.includes(host) ?? false), host };
 }

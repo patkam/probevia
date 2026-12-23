@@ -176,3 +176,36 @@ it("marks the run as broken when the engine is lost", async () => {
   await screen.findByText("รันไม่จบ");
   expect(servers).toHaveLength(2);
 });
+
+it("runs one suite, shows the page, and stops at once", async () => {
+  const slow = "steps:\n  - goto: /\n  - wait: 5m\n  - goto: /next\n";
+  const path = await shop({
+    "tests/cart/a.probe.yaml": `name: ช้าหนึ่ง\n${slow}`,
+    "tests/cart/b.probe.yaml": `name: ช้าสอง\n${slow}`,
+  });
+  const { user } = await openApp({
+    projects: [path],
+    driver: {
+      open: async () => ({
+        execute: (step) =>
+          "wait" in step ? new Promise(() => {}) : Promise.resolve(),
+        screenshot: async () => Buffer.from("picture"),
+        close: async () => {},
+      }),
+    },
+  });
+  await user.click(await button("รันชุด cart"));
+  const picture = await screen.findByRole("img", { name: "หน้าจอของ ช้าหนึ่ง" });
+  expect(picture.getAttribute("src")).toBe(
+    `data:image/png;base64,${Buffer.from("picture").toString("base64")}`,
+  );
+  await screen.findByText("1 / 6 step ผ่าน · 0 / 2 เทสต์");
+  await user.click(await button("หยุดรัน"));
+  await screen.findByText("หยุดก่อนจบ", { selector: "strong" });
+  expect(screen.getByText(/^1 \/ 6 step ผ่าน/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "หยุดรัน" })).toBeNull();
+  await screen.findByText("หยุด run ก่อนจบ");
+  await user.click(nav("ผลการรัน"));
+  await screen.findByRole("cell", { name: "หยุดก่อนจบ" });
+  await button("ช้าหนึ่ง");
+});

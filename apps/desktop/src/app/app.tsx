@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { AppStateProvider } from "./app-state.js";
 import { CurrentRunProvider } from "./current-run.js";
+import { DraftsProvider } from "./drafts.js";
 import { EngineProvider } from "./engine.js";
 import { Layout } from "./layout.js";
 import { NavigationProvider } from "./navigation.js";
@@ -36,12 +37,14 @@ export function App({
         <AppStateProvider initial={saved}>
           <EngineProvider>
             <CurrentRunProvider>
-              <RecordingProvider>
-                <NavigationProvider>
-                  <ProjectWatch />
-                  <Layout />
-                </NavigationProvider>
-              </RecordingProvider>
+              <DraftsProvider>
+                <RecordingProvider>
+                  <NavigationProvider>
+                    <ProjectWatch />
+                    <Layout />
+                  </NavigationProvider>
+                </RecordingProvider>
+              </DraftsProvider>
             </CurrentRunProvider>
           </EngineProvider>
         </AppStateProvider>

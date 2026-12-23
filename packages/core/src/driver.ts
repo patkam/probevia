@@ -65,6 +65,7 @@ export interface StepContext {
 export interface ScreenshotOptions {
   timeoutMs: number;
   settleMs: number;
+  fullPage?: boolean;
 }
 
 export interface SnapshotOptions {

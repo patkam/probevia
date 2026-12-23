@@ -3,6 +3,7 @@ import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import enCommon from "./en/common.json";
 import enDashboard from "./en/dashboard.json";
+import enEditor from "./en/editor.json";
 import enErrors from "./en/errors.json";
 import enInspector from "./en/inspector.json";
 import enLater from "./en/later.json";
@@ -15,6 +16,7 @@ import enSteps from "./en/steps.json";
 import enTests from "./en/tests.json";
 import thCommon from "./th/common.json";
 import thDashboard from "./th/dashboard.json";
+import thEditor from "./th/editor.json";
 import thErrors from "./th/errors.json";
 import thInspector from "./th/inspector.json";
 import thLater from "./th/later.json";
@@ -29,6 +31,7 @@ import thTests from "./th/tests.json";
 const th = {
   common: thCommon,
   dashboard: thDashboard,
+  editor: thEditor,
   errors: thErrors,
   inspector: thInspector,
   later: thLater,
@@ -44,6 +47,7 @@ const th = {
 const en = {
   common: enCommon,
   dashboard: enDashboard,
+  editor: enEditor,
   errors: enErrors,
   inspector: enInspector,
   later: enLater,

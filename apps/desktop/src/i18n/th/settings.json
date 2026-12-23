@@ -39,5 +39,25 @@
   "secretSet": "ใส่ค่าแล้ว",
   "secretMissing": "ยังไม่ได้ใส่ค่า",
   "secretMissingIn": "ยังไม่ได้ใส่ค่าใน {{environments}}",
-  "file": "ทุกอย่างในหน้านี้บันทึกลง probevia.config.yaml ทันที และใช้กับคำสั่ง probevia run ด้วย"
+  "file": "ทุกอย่างในหน้านี้บันทึกลง probevia.config.yaml ทันที และใช้กับคำสั่ง probevia run ด้วย",
+  "capture": "การ capture",
+  "screenshots": "ภาพหน้าจออัตโนมัติ",
+  "screenshotMode": {
+    "off": "ไม่ถ่าย",
+    "every-step": "ทุก step",
+    "on-failure": "เฉพาะตอนพัง"
+  },
+  "video": "เก็บวิดีโอ",
+  "videoMode": {
+    "off": "ไม่เก็บ",
+    "always": "ทุกครั้ง",
+    "on-failure": "เฉพาะตอนพัง"
+  },
+  "resolution": "ความละเอียดวิดีโอ",
+  "windowSize": "เท่าขนาดหน้าต่างจริง",
+  "frameRate": "Frame rate",
+  "fps": "{{value}} fps",
+  "fullPage": "ถ่ายภาพทั้งหน้าเว็บ (full page) ไม่ใช่แค่ส่วนที่เห็นบนจอ",
+  "network": "เก็บ network log (HAR) ทุกครั้งที่รันเทสต์",
+  "captureHelp": "ไฟล์ภาพและวิดีโอเก็บในโฟลเดอร์ {{folder}} ของโปรเจกต์ ไม่ส่งออกนอกเครื่อง"
 }

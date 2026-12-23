@@ -1,4 +1,5 @@
 import { textOf } from "@probevia/messages";
+import { Square } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -8,6 +9,8 @@ import {
   stepsOf,
   useCurrentRun,
 } from "../../app/current-run.js";
+import { useCall } from "../../app/engine.js";
+import { useAttempt } from "../../app/failures.js";
 import { useFormat } from "../../app/format.js";
 import { useLanguage } from "../../app/language.js";
 import { useNavigation } from "../../app/navigation.js";
@@ -24,12 +27,14 @@ const testStates = {
   running: "working",
   passed: "passed",
   failed: "failed",
+  stopped: "skipped",
 } as const;
 
 const barColors = {
   running: "bg-accent",
   passed: "bg-[#3c8a5a]",
   failed: "bg-[#d9692e]",
+  stopped: "bg-[#c49a1a]",
   broken: "bg-[#d9692e]",
 } as const;
 
@@ -37,15 +42,21 @@ function useHeadline(run: LiveRun): string {
   const { t } = useTranslation("runs");
   if (run.status === "running") return t("running");
   if (run.status === "passed") return t("finishedPassed");
-  if (run.status === "broken") return t("broken");
+  if (run.status === "broken" || run.status === "stopped") {
+    return t(run.status);
+  }
   const count = run.tests.filter(({ status }) => status === "failed").length;
   return t("finishedFailed", { count });
 }
 
 function Progress({ run }: { run: LiveRun }) {
+  const { t } = useTranslation("runs");
   const headline = useHeadline(run);
   const done = run.tests.filter(({ finished }) => finished).length;
   const total = run.tests.length;
+  const steps = run.tests.flatMap(stepsOf);
+  const passed = steps.filter(({ result }) => result?.status === "passed");
+  const finishedSteps = steps.filter(({ result }) => result).length;
   return (
     <Card className="flex items-center gap-3 px-4 py-3">
       <strong role="status" className="font-semibold">
@@ -54,10 +65,15 @@ function Progress({ run }: { run: LiveRun }) {
       <div className="h-2 flex-1 overflow-hidden rounded bg-hairline">
         <div
           className={classNames("h-full", barColors[run.status])}
-          style={{ width: `${(done / total) * 100}%` }}
+          style={{
+            width: `${(finishedSteps / Math.max(steps.length, 1)) * 100}%`,
+          }}
         />
       </div>
-      <span className="font-mono text-muted">{`${done}/${total}`}</span>
+      <span className="text-muted">
+        {t("passedSteps", { passed: passed.length, total: steps.length })}
+        {total > 1 && ` · ${t("doneTests", { done, total })}`}
+      </span>
     </Card>
   );
 }
@@ -108,7 +124,7 @@ function RunningTestDetails({ test }: { test: LiveTest }) {
   const error = test.finished?.error;
   const shownInStep = steps.some(({ result }) => result?.error);
   return (
-    <Card className="min-w-0 flex-1">
+    <Card className="min-w-[280px] flex-[1_1_320px]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-line border-b px-3.5 py-2.5">
         <h2 className="font-semibold [overflow-wrap:anywhere]">{test.name}</h2>
         {test.attempt > 1 && (
@@ -144,19 +160,32 @@ function RunDetails({ run }: { run: LiveRun }) {
   const { t } = useTranslation(["runs", "common"]);
   const language = useLanguage();
   const openReport = useOpenReport();
+  const call = useCall();
+  const attempt = useAttempt();
   const [chosen, choose] = useState<number>();
   const working = run.tests.findLastIndex(({ status }) => status !== "waiting");
   const failed = run.tests.findIndex(({ status }) => status === "failed");
   const followed =
     run.status !== "running" && failed >= 0 ? failed : Math.max(working, 0);
   const shown = run.tests[chosen ?? followed];
-  const { finished, broken } = run;
+  const { finished, broken, picture } = run;
+  const [stopping, setStopping] = useState(false);
+  const stop = async () => {
+    setStopping(true);
+    await attempt(() => call("run.stop", { runId: run.id }));
+  };
   return (
     <>
       <PageHeader
         title={t("title")}
         above={run.environment ?? t("noEnvironment")}
       >
+        {run.status === "running" && (
+          <Button disabled={stopping} onClick={() => void stop()}>
+            <Square size={12} fill="currentColor" aria-hidden />
+            {t(stopping ? "stopping" : "stop")}
+          </Button>
+        )}
         {finished && (
           <Button
             look="primary"
@@ -179,8 +208,8 @@ function RunDetails({ run }: { run: LiveRun }) {
           title={textOf(warning, language)}
         />
       ))}
-      <div className="flex items-start gap-3.5">
-        <Card className="w-[280px] shrink-0 overflow-hidden">
+      <div className="flex flex-wrap items-start gap-3.5">
+        <Card className="w-[230px] shrink-0 overflow-hidden">
           <ul aria-label={t("testList")}>
             {run.tests.map((test, index) => (
               <li key={`${test.file}:${test.name}:${test.browser}`}>
@@ -203,6 +232,18 @@ function RunDetails({ run }: { run: LiveRun }) {
           </ul>
         </Card>
         {shown && <RunningTestDetails test={shown} />}
+        {run.status === "running" && picture && (
+          <figure className="flex min-w-[280px] flex-[1_1_320px] flex-col gap-1.5">
+            <figcaption className="text-muted text-xs">
+              {t("screenNow")}
+            </figcaption>
+            <img
+              src={`data:image/png;base64,${picture.png}`}
+              alt={t("screenOf", { name: run.tests[picture.test]?.name })}
+              className="w-full rounded border border-line"
+            />
+          </figure>
+        )}
       </div>
     </>
   );

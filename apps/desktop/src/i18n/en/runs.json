@@ -39,5 +39,12 @@
   "reportGone": "The report cannot be opened. The file may have been deleted.",
   "ms": "{{value}} ms",
   "seconds": "{{value}} s",
-  "minutes": "{{minutes}} min {{seconds}} s"
+  "minutes": "{{minutes}} min {{seconds}} s",
+  "stopped": "Stopped",
+  "stop": "Stop",
+  "stopping": "Stopping",
+  "passedSteps": "{{passed}} / {{total}} steps passed",
+  "doneTests": "{{done}} / {{total}} tests",
+  "screenNow": "The page now",
+  "screenOf": "The page of {{name}}"
 }

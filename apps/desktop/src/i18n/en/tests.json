@@ -48,7 +48,8 @@
     "steps": "Test steps",
     "afterEach": "After the test"
   },
-  "typescriptView": "This test is TypeScript code. Read and edit it in {{file}}.",
+  "typescriptView": "This test is TypeScript code. It cannot be edited in the app. Edit it in {{file}}.",
   "notFound": "This test is gone. It may have been moved or deleted.",
-  "editorLater": "This version of the app cannot edit steps yet. Edit the file and the app shows the change by itself."
+  "runSuite": "Run this suite",
+  "runSuiteNamed": "Run suite {{name}}"
 }

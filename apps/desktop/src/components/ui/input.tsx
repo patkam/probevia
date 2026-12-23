@@ -1,4 +1,4 @@
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 import { classNames } from "./class-names.js";
 
 const inputClass =
@@ -10,6 +10,16 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
       spellCheck={false}
       autoComplete="off"
       className={classNames(inputClass, className)}
+      {...props}
+    />
+  );
+}
+
+export function TextArea({ className, ...props }: ComponentProps<"textarea">) {
+  return (
+    <textarea
+      spellCheck={false}
+      className={classNames(inputClass, "resize-y py-1", className)}
       {...props}
     />
   );
@@ -31,9 +41,14 @@ export function SavedInput({
   const [draft, setDraft] = useState<string>();
   const text = draft ?? value;
   const problem = draft === undefined ? undefined : check?.(text.trim());
+  const saving = useRef<string>(undefined);
   const save = async () => {
+    const next = text.trim();
     if (draft === undefined || problem !== undefined) return;
-    if (text.trim() !== value) await onSave(text.trim());
+    if (saving.current === next) return;
+    saving.current = next;
+    if (next !== value) await onSave(next);
+    saving.current = undefined;
     setDraft(undefined);
   };
   return (

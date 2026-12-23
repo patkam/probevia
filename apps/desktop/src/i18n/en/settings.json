@@ -39,5 +39,25 @@
   "secretSet": "Set",
   "secretMissing": "Not set",
   "secretMissingIn": "Not set in {{environments}}",
-  "file": "Everything here is saved to probevia.config.yaml right away, and also applies to probevia run."
+  "file": "Everything here is saved to probevia.config.yaml right away, and also applies to probevia run.",
+  "capture": "Capture",
+  "screenshots": "Automatic screenshots",
+  "screenshotMode": {
+    "off": "Off",
+    "every-step": "Every step",
+    "on-failure": "On failure"
+  },
+  "video": "Keep video",
+  "videoMode": {
+    "off": "Off",
+    "always": "Always",
+    "on-failure": "On failure"
+  },
+  "resolution": "Video resolution",
+  "windowSize": "Same as the window",
+  "frameRate": "Frame rate",
+  "fps": "{{value}} fps",
+  "fullPage": "Take pictures of the full page, not only the visible part",
+  "network": "Keep a network log (HAR) of every run",
+  "captureHelp": "Pictures and videos stay in the project's {{folder}} folder and never leave this computer"
 }

@@ -31,6 +31,7 @@ export type EngineEvent =
   | { type: "testStarted"; runId: string; test: number }
   | { type: "testRestarted"; runId: string; test: number; attempt: number }
   | { type: "stepFinished"; runId: string; test: number; result: FinishedStep }
+  | { type: "runPreview"; runId: string; test: number; png: string }
   | {
       type: "testFinished";
       runId: string;
@@ -38,6 +39,7 @@ export type EngineEvent =
       status: RunStatus;
       durationMs: number;
       flaky: boolean;
+      stopped: boolean;
       error?: EngineMessage;
     }
   | { type: "runWarning"; runId: string; message: EngineMessage }
@@ -45,6 +47,7 @@ export type EngineEvent =
       type: "runFinished";
       runId: string;
       status: RunStatus;
+      stopped: boolean;
       durationMs: number;
       reportFile: string;
     }

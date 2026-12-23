@@ -21,7 +21,8 @@ export function useOpenReport(): (file: string) => void {
 
 export function RunResult({ run }: { run: RunSummary }) {
   const { t } = useTranslation(["runs", "common"]);
-  const { failed, passed, status } = run;
+  const { failed, passed, status, stopped } = run;
+  if (stopped) return <Chip tone="warning">{t("stopped")}</Chip>;
   return (
     <Chip tone={status}>
       {failed > 0

@@ -1,55 +1,33 @@
-import type { StepPhase, TestSummary } from "@probevia/protocol";
+import type { TestSummary } from "@probevia/protocol";
 import { Play, Tags } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentRun } from "../../app/current-run.js";
+import { useDraft } from "../../app/drafts.js";
 import { useProjectQuery } from "../../app/engine.js";
-import { FailureText } from "../../app/failures.js";
+import { FailureText, useAttempt } from "../../app/failures.js";
 import { useNavigation } from "../../app/navigation.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
 import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
 import { PageHeader } from "../../components/ui/page-header.js";
+import { canSave, ReviewNotice, StepEditor } from "../editor/step-editor.js";
 import { EnvironmentSelect } from "../runs/environment.js";
 import { useStartRun } from "../runs/start-run.js";
 import { EditTestDialog } from "./edit-test-dialog.js";
 import { sortedUnique } from "./filter-tests.js";
-import { StepText } from "./step-text.js";
 import { TestDescription } from "./tests-page.js";
 
-const phases: readonly StepPhase[] = ["beforeEach", "steps", "afterEach"];
-
-function Steps({ steps }: { steps: NonNullable<TestSummary["steps"]> }) {
+function TypeScriptTest({ file, source }: { file: string; source: string }) {
   const { t } = useTranslation("tests");
-  const parts = phases
-    .map((phase) => ({
-      phase,
-      steps: steps.filter((step) => step.phase === phase),
-    }))
-    .filter((part) => part.steps.length > 0);
-  return parts.map((part) => (
-    <Card key={part.phase} className="overflow-hidden">
-      {parts.length > 1 && (
-        <h2 className="border-line border-b bg-[#f4f5f6] px-3.5 py-1.5 text-muted text-xs">
-          {t(`phase.${part.phase}`)}
-        </h2>
-      )}
-      <ol>
-        {part.steps.map(({ step }, index) => (
-          <li
-            // biome-ignore lint/suspicious/noArrayIndexKey: the list is read-only
-            key={index}
-            className="flex gap-2.5 border-hairline border-b px-3.5 py-2 last:border-b-0"
-          >
-            <span className="w-5.5 shrink-0 text-muted">{index + 1}</span>
-            <span className="min-w-0 select-text [overflow-wrap:anywhere]">
-              <StepText step={step} />
-            </span>
-          </li>
-        ))}
-      </ol>
-    </Card>
-  ));
+  return (
+    <>
+      <Notice tone="warning" title={t("typescriptView", { file })} />
+      <Card className="overflow-x-auto p-3.5">
+        <pre className="select-text font-mono text-xs">{source}</pre>
+      </Card>
+    </>
+  );
 }
 
 function TestDetails({
@@ -61,26 +39,45 @@ function TestDetails({
   test: TestSummary;
   suites: readonly string[];
 }) {
-  const { t } = useTranslation("tests");
+  const { t } = useTranslation(["tests", "editor", "layout"]);
   const start = useStartRun();
+  const attempt = useAttempt();
   const run = useCurrentRun();
   const [editing, setEditing] = useState(false);
-  const { file, name, tags, steps } = test;
+  const { file, name, tags } = test;
+  const editor = useDraft(path, file);
+  const isReady = editor.state === "ready";
+  const unsaved = isReady && editor.unsaved;
+  const savable = isReady && canSave(editor);
+  const save = () => attempt(async () => isReady && editor.save());
+  const runTest = async () => {
+    if (unsaved && !(await save())) return;
+    start({ path, tests: [test], files: [file] });
+  };
   return (
     <>
       <PageHeader title={name} above={<Above file={file} />}>
-        <Button onClick={() => setEditing(true)}>
+        <Button
+          disabled={unsaved}
+          title={unsaved ? t("editor:saveFirst") : undefined}
+          onClick={() => setEditing(true)}
+        >
           <Tags size={14} aria-hidden />
           {t("editTitle")}
         </Button>
         <EnvironmentSelect path={path} />
+        {isReady && (
+          <Button disabled={!unsaved || !savable} onClick={() => void save()}>
+            {t(unsaved ? "editor:save" : "editor:saved")}
+          </Button>
+        )}
         <Button
           look="primary"
-          disabled={run?.status === "running"}
-          onClick={() => start({ path, tests: [test], files: [file] })}
+          disabled={run?.status === "running" || (unsaved && !savable)}
+          onClick={() => void runTest()}
         >
           <Play size={14} fill="currentColor" aria-hidden />
-          {t("runThis")}
+          {t(unsaved ? "editor:saveAndRun" : "runThis")}
         </Button>
       </PageHeader>
       <div className="flex flex-wrap items-center gap-1.5 text-muted text-xs">
@@ -88,20 +85,21 @@ function TestDetails({
         {tags.map((tag) => (
           <Chip key={tag}>{`#${tag}`}</Chip>
         ))}
+        {unsaved && <Chip tone="warning">{t("editor:unsaved")}</Chip>}
       </div>
+      {test.needsReview && (
+        <ReviewNotice path={path} file={file} unsaved={unsaved} />
+      )}
       {test.runsCommands && (
         <Notice tone="warning" title={t("runsCommandsTitle")}>
           {t("runsCommandsHelp")}
         </Notice>
       )}
-      {steps ? (
-        <>
-          <Steps steps={steps} />
-          <p className="text-muted text-xs">{t("editorLater")}</p>
-        </>
-      ) : (
-        <Card className="p-3.5">{t("typescriptView", { file })}</Card>
+      {editor.state === "failed" && <FailureText error={editor.error} />}
+      {editor.state === "typescript" && (
+        <TypeScriptTest file={file} source={editor.source} />
       )}
+      {isReady && <StepEditor path={path} editor={editor} />}
       {editing && (
         <EditTestDialog
           path={path}
