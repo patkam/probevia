@@ -112,10 +112,7 @@ it("gives the newest result of each test, failed if any browser failed", async (
   ]);
   await save("20261223-000003-aaaaaa", []);
   await writeFile(join(dir, "20261223-000003-aaaaaa", "results.json"), "{");
-  const last = await lastResults(
-    dir,
-    ["one", "two", "three"].map((name) => ({ file: "a", name })),
-  );
+  const last = await lastResults(dir);
   expect(last("a", "one")).toMatchObject({
     status: "failed",
     runId: "20261223-000002-aaaaaa",

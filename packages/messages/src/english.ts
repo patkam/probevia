@@ -85,9 +85,11 @@ export const english: Readonly<Record<string, string>> = {
   'keepSession: ไม่มี reusable steps "{0}"{1}':
     'keepSession: there are no reusable steps "{0}".{1}',
   "เรียก p.{0} หลัง test จบแล้ว": "p.{0} was called after the test had ended",
-  '"{0}" ไม่ใช่ id ของการ run': '"{0}" is not a run id',
   'ไม่พบผลของการ run "{0}"': 'The results of run "{0}" were not found',
   "อ่านผลของการ run นี้ไม่ได้": "The results of this run cannot be read",
+  "บันทึกประวัติการ run ไม่ได้: {0}": "The run history could not be saved: {0}",
+  "history.db มาจาก Probevia รุ่นใหม่กว่า ให้อัปเดต Probevia":
+    "history.db comes from a newer version of Probevia. Update Probevia",
   "บันทึก video ไม่ได้: {0}": "The video could not be recorded: {0}",
   "แปลงเป็น MP4 ไม่ได้ ({0})": "it could not be converted to MP4 ({0})",
   "เก็บ video เป็น WebM เพราะ{0}": "The video was kept as WebM, because {0}",

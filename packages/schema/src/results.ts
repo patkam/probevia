@@ -174,9 +174,23 @@ export const testReportSchema = z.strictObject({
   steps: z.array(stepReportSchema),
 });
 
+export const gitStateSchema = z.strictObject({
+  commit: nonEmptyString,
+  branch: nonEmptyString.optional().describe("ไม่มีเมื่อไม่ได้อยู่บน branch"),
+});
+
+export const runSourceSchema = z.enum(["app", "cli", "mcp"]);
+
 export const resultsSchema = z.strictObject({
-  version: z.literal(1),
-  id: nonEmptyString,
+  version: z
+    .union([z.literal(1), z.literal(2)])
+    .describe("รุ่น 1 ใช้ชื่อโฟลเดอร์เป็น id และไม่มี source กับ git"),
+  id: nonEmptyString.describe("UUID ของการ run"),
+  folder: nonEmptyString
+    .optional()
+    .describe("ชื่อโฟลเดอร์ของการ run ใน resultsDir ไม่มีในรุ่น 1"),
+  source: runSourceSchema.optional().describe("สั่ง run จากที่ไหน"),
+  git: gitStateSchema.optional().describe("ไม่มีเมื่อ project ไม่อยู่ใน git"),
   project: z.string().optional(),
   environment: z.string().optional(),
   status: finalStatus,
@@ -208,4 +222,6 @@ export type SessionReport = z.infer<typeof sessionReportSchema>;
 export type StepProblem = z.infer<typeof stepProblemSchema>;
 export type StepReport = z.infer<typeof stepReportSchema>;
 export type TestReport = z.infer<typeof testReportSchema>;
+export type GitState = z.infer<typeof gitStateSchema>;
+export type RunSource = z.infer<typeof runSourceSchema>;
 export type Results = z.infer<typeof resultsSchema>;

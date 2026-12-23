@@ -1,5 +1,5 @@
 import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { engine, folder, shop, writeFiles } from "./helpers.js";
 
@@ -15,8 +15,7 @@ async function finishedRun() {
     files: [file],
     language: "th",
   });
-  await next("runFinished");
-  const run = join(path, "probevia-results", runId);
+  const run = dirname((await next("runFinished")).reportFile);
   await writeFiles(run, {
     "a.png": "0123456789",
     "empty.png": "",

@@ -1,5 +1,5 @@
 import { access, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { engine, fakeDriver, folder, shop } from "./helpers.js";
 
@@ -74,7 +74,7 @@ it("sends each step as it ends, without any secret", async () => {
   expect(tests[0]?.lastResult?.status).toBe("failed");
   const { lastRun } = await client.call("project.summary", { path });
   expect(lastRun?.id).toBe(runId);
-  await access(join(path, "probevia-results", runId, "junit.xml"));
+  await access(join(dirname(finished.reportFile), "junit.xml"));
 });
 
 it("tells about another try and warnings", async () => {

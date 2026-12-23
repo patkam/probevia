@@ -117,10 +117,15 @@ export async function runCommand(
     titleOf,
     skipped: prepared.excludedByEnvironment,
   });
-  const result = await run(prepared, driver, { events, headed: flags.headed });
+  const result = await run(prepared, driver, {
+    events,
+    headed: flags.headed,
+    source: "cli",
+  });
   const report = await writeReports(prepared, result, {
     cwd,
     junitPath: flags.junit,
+    warn: (message) => masked.err(`คำเตือน: ${message}`),
   });
   print(`report: ${displayPath(report.html, cwd)}`);
   if (onlyJson) context.out((await readFile(report.json, "utf8")).trimEnd());

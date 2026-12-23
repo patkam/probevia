@@ -13,6 +13,7 @@
   },
   "files": [
     "dist",
+    "migrations",
     "templates"
   ],
   "scripts": {

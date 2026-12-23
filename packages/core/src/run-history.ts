@@ -1,18 +1,178 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import {
   type Browser,
   type Results,
+  type RunSource,
   resultsSchema,
   type TestReport,
 } from "@probevia/schema";
 import { ProbeviaError } from "./diagnostics.js";
+import { inTransaction, openHistory } from "./history-database.js";
+import { importRuns } from "./import-runs.js";
 import { runFolderName } from "./run-folder.js";
 
-const longestHistory = 50;
+type Status = TestReport["status"];
+
+export async function withHistory<Value>(
+  resultsDir: string,
+  action: (database: DatabaseSync) => Value,
+): Promise<Value> {
+  const database = await openHistory(resultsDir);
+  try {
+    await importRuns(database, resultsDir);
+    return action(database);
+  } finally {
+    database.close();
+  }
+}
+
+export async function recordRuns(resultsDir: string): Promise<void> {
+  try {
+    await withHistory(resultsDir, () => {});
+  } catch (error) {
+    const { message } = error as Error;
+    throw new ProbeviaError({
+      message: `บันทึกประวัติการ run ไม่ได้: ${message}`,
+    });
+  }
+}
+
+export async function rebuildHistory(resultsDir: string): Promise<number> {
+  const database = await openHistory(resultsDir, { check: true });
+  try {
+    inTransaction(database, () => database.exec("DELETE FROM runs"));
+    await importRuns(database, resultsDir);
+    const row = database.prepare("SELECT count(*) AS count FROM runs").get();
+    return Number(row?.count);
+  } finally {
+    database.close();
+  }
+}
+
+export interface OpenedRun {
+  dir: string;
+  results: Results;
+}
+
+async function folderOf(resultsDir: string, runId: string): Promise<string> {
+  if (runFolderName.test(runId)) return runId;
+  const row = await withHistory(resultsDir, (database) =>
+    database.prepare("SELECT folder FROM runs WHERE id = ?").get(runId),
+  );
+  if (row) return String(row.folder);
+  throw new ProbeviaError({ message: `ไม่พบผลของการ run "${runId}"` });
+}
+
+export async function openRun(
+  resultsDir: string,
+  runId: string,
+): Promise<OpenedRun> {
+  const dir = join(resultsDir, await folderOf(resultsDir, runId));
+  const file = join(dir, "results.json");
+  const text = await readFile(file, "utf8").catch(() => {
+    throw new ProbeviaError({ message: `ไม่พบผลของการ run "${runId}"` });
+  });
+  try {
+    return { dir, results: resultsSchema.parse(JSON.parse(text)) };
+  } catch {
+    throw new ProbeviaError({ file, message: "อ่านผลของการ run นี้ไม่ได้" });
+  }
+}
+
+export interface RunFilters {
+  status?: Status | "stopped" | undefined;
+  environment?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+}
+
+export interface StoredRun {
+  id: string;
+  dir: string;
+  startedAt: string;
+  durationMs: number;
+  status: Status;
+  stopped: boolean;
+  environment?: string;
+  browsers: Browser[];
+  source?: RunSource;
+  passed: number;
+  failed: number;
+  tests: string[];
+}
+
+export interface RunPage {
+  runs: StoredRun[];
+  total: number;
+  environments: string[];
+}
+
+function whereOf({ status, environment, from, to }: RunFilters) {
+  const conditions = ["1"];
+  const values: SQLInputValue[] = [];
+  const add = (condition: string, ...given: SQLInputValue[]) => {
+    conditions.push(condition);
+    values.push(...given);
+  };
+  if (status === "stopped") add("stopped = 1");
+  else if (status !== undefined) add("stopped = 0 AND status = ?", status);
+  if (environment !== undefined) add("environment = ?", environment);
+  if (from !== undefined) add("started_at >= ?", from);
+  if (to !== undefined) add("started_at < ?", to);
+  return { where: conditions.join(" AND "), values };
+}
+
+export function listRuns(
+  resultsDir: string,
+  filters: RunFilters,
+  { limit, offset = 0 }: { limit: number; offset?: number },
+): Promise<RunPage> {
+  const { where, values } = whereOf(filters);
+  return withHistory(resultsDir, (database) => {
+    const names = database.prepare(
+      "SELECT name FROM test_results WHERE run_id = ? GROUP BY name ORDER BY min(position)",
+    );
+    const count = database
+      .prepare(`SELECT count(*) AS total FROM runs WHERE ${where}`)
+      .get(...values);
+    const rows = database
+      .prepare(
+        `SELECT * FROM runs WHERE ${where}
+         ORDER BY started_at DESC, folder DESC LIMIT ? OFFSET ?`,
+      )
+      .all(...values, limit, offset);
+    return {
+      total: Number(count?.total),
+      environments: database
+        .prepare(
+          "SELECT DISTINCT environment FROM runs WHERE environment IS NOT NULL ORDER BY environment",
+        )
+        .all()
+        .map((row) => String(row.environment)),
+      runs: rows.map((row) => ({
+        id: String(row.id),
+        dir: join(resultsDir, String(row.folder)),
+        startedAt: String(row.started_at),
+        durationMs: Number(row.duration_ms),
+        status: row.status as Status,
+        stopped: row.stopped === 1,
+        ...(row.environment === null
+          ? {}
+          : { environment: String(row.environment) }),
+        browsers: JSON.parse(String(row.browsers)),
+        ...(row.source === null ? {} : { source: row.source as RunSource }),
+        passed: Number(row.passed),
+        failed: Number(row.failed),
+        tests: names.all(String(row.id)).map(({ name }) => String(name)),
+      })),
+    };
+  });
+}
 
 export interface LastResult {
-  status: TestReport["status"];
+  status: Status;
   runId: string;
   startedAt: string;
 }
@@ -22,81 +182,65 @@ export interface TestIdentity {
   name: string;
 }
 
-export async function listRunIds(resultsDir: string): Promise<string[]> {
-  const names = await readdir(resultsDir).catch(() => []);
-  return names
-    .filter((name) => runFolderName.test(name))
-    .sort()
-    .reverse();
-}
-
-export async function readResults(
-  resultsDir: string,
-  runId: string,
-): Promise<Results> {
-  if (!runFolderName.test(runId)) {
-    throw new ProbeviaError({ message: `"${runId}" ไม่ใช่ id ของการ run` });
-  }
-  const file = join(resultsDir, runId, "results.json");
-  const text = await readFile(file, "utf8").catch(() => {
-    throw new ProbeviaError({ message: `ไม่พบผลของการ run "${runId}"` });
-  });
-  try {
-    return resultsSchema.parse(JSON.parse(text));
-  } catch {
-    throw new ProbeviaError({ file, message: "อ่านผลของการ run นี้ไม่ได้" });
-  }
-}
-
 export interface TestRun extends LastResult {
   stopped: boolean;
 }
 
-export async function testHistory(
+export function testHistory(
   resultsDir: string,
   { file, name, browser }: TestIdentity & { browser: Browser },
   limit: number,
 ): Promise<TestRun[]> {
-  const found: TestRun[] = [];
-  const ids = await listRunIds(resultsDir);
-  for (const runId of ids.slice(0, longestHistory)) {
-    if (found.length === limit) break;
-    const results = await readResults(resultsDir, runId).catch(() => undefined);
-    const test = results?.tests.find(
-      (item) =>
-        item.file === file && item.name === name && item.browser === browser,
-    );
-    if (!test) continue;
-    const { status, startedAt, stopped = false } = test;
-    found.push({ runId, status, startedAt, stopped });
-  }
-  return found;
+  return withHistory(resultsDir, (database) =>
+    database
+      .prepare(
+        `SELECT t.run_id, t.status, t.started_at, t.stopped
+         FROM test_results t JOIN runs r ON r.id = t.run_id
+         WHERE t.file = ? AND t.name = ? AND t.browser = ?
+         GROUP BY t.run_id
+         ORDER BY r.started_at DESC, r.folder DESC LIMIT ?`,
+      )
+      .all(file, name, browser, limit)
+      .map((row) => ({
+        runId: String(row.run_id),
+        status: row.status as Status,
+        startedAt: String(row.started_at),
+        stopped: row.stopped === 1,
+      })),
+  );
 }
 
-const keyOf = ({ file, name }: TestIdentity) => JSON.stringify([file, name]);
+const keyOf = (file: string, name: string) => JSON.stringify([file, name]);
 
 export async function lastResults(
   resultsDir: string,
-  tests: readonly TestIdentity[],
 ): Promise<(file: string, name: string) => LastResult | undefined> {
-  const wanted = new Set(tests.map(keyOf));
-  const found = new Map<string, LastResult>();
-  const ids = await listRunIds(resultsDir);
-  for (const runId of ids.slice(0, longestHistory)) {
-    if ([...wanted].every((key) => found.has(key))) break;
-    const results = await readResults(resultsDir, runId).catch(() => undefined);
-    const inRun = new Map<string, LastResult>();
-    for (const test of results?.tests ?? []) {
-      if (test.stopped) continue;
-      const { file, name, status, startedAt } = test;
-      const key = keyOf({ file, name });
-      if (inRun.get(key)?.status !== "failed") {
-        inRun.set(key, { status, runId, startedAt });
-      }
-    }
-    for (const [key, result] of inRun) {
-      if (!found.has(key)) found.set(key, result);
-    }
-  }
-  return (file, name) => found.get(keyOf({ file, name }));
+  const rows = await withHistory(resultsDir, (database) =>
+    database
+      .prepare(
+        `SELECT * FROM (
+           SELECT t.file, t.name, t.run_id, min(t.status) AS status,
+             t.started_at,
+             row_number() OVER (
+               PARTITION BY t.file, t.name
+               ORDER BY r.started_at DESC, r.folder DESC
+             ) AS age
+           FROM test_results t JOIN runs r ON r.id = t.run_id
+           WHERE t.stopped = 0
+           GROUP BY t.file, t.name, t.run_id
+         ) WHERE age = 1`,
+      )
+      .all(),
+  );
+  const found = new Map(
+    rows.map((row) => [
+      keyOf(String(row.file), String(row.name)),
+      {
+        status: row.status as Status,
+        runId: String(row.run_id),
+        startedAt: String(row.started_at),
+      },
+    ]),
+  );
+  return (file, name) => found.get(keyOf(file, name));
 }

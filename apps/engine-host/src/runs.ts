@@ -167,17 +167,20 @@ export class RunService {
           : { error: toEngineMessage(secrets.mask(error)) }),
       });
     });
-    events.on("warning", (message) => {
+    const warn = (message: string) => {
       const text = secrets.mask(message);
       this.#send({ type: "runWarning", runId, message: toEngineMessage(text) });
-    });
+    };
+    events.on("warning", warn);
     const work = run(prepared, this.#driver, {
       events,
+      source: "app",
       signal: controller.signal,
     }).then(async (result) => {
       const { html } = await writeReports(prepared, result, {
         cwd: config.root,
         language,
+        warn,
       });
       this.#busy = false;
       this.#send({

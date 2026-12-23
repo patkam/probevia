@@ -209,7 +209,7 @@ it("does not take a stopped test as the last result", async () => {
     [`${newer}/results.json`]: report(newer, true),
   });
   const test = { file: "tests/a.probe.yaml", name: "a" };
-  const last = await lastResults(dir, [test]);
+  const last = await lastResults(dir);
   expect(last(test.file, test.name)?.runId).toBe(older);
 });
 

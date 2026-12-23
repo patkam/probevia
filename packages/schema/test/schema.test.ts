@@ -186,7 +186,16 @@ describe("results", () => {
   it("have a version, in zod and in JSON Schema", () => {
     expect(resultsSchema.safeParse(results).error).toBeUndefined();
     expect(valid(results), JSON.stringify(valid.errors)).toBe(true);
-    const next = { ...results, version: 2 };
+    const second = {
+      ...results,
+      version: 2,
+      folder: "20261223-141023-ab12cd",
+      source: "cli",
+      git: { commit: "0f3c", branch: "main" },
+    };
+    expect(resultsSchema.safeParse(second).error).toBeUndefined();
+    expect(valid(second), JSON.stringify(valid.errors)).toBe(true);
+    const next = { ...results, version: 3 };
     expect(resultsSchema.safeParse(next).success).toBe(false);
     expect(valid(next)).toBe(false);
   });

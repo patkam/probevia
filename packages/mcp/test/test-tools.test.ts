@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Driver } from "@probevia/core";
 import { resultsSchema } from "@probevia/schema";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
@@ -68,7 +68,7 @@ it("tells which test failed and why, as in results.json", async () => {
   const ran = await call("run_tests", { paths: ["tests", "failing"] });
   expect(ran.ok, ran.text).toBe(true);
   const summary = await finished(call, ran.text);
-  const file = join(dir, "probevia-results", summary.runId, "results.json");
+  const file = join(dirname(summary.report), "results.json");
   const results = resultsSchema.parse(JSON.parse(await readFile(file, "utf8")));
   expect(summary).toMatchObject({
     status: "failed",
@@ -177,7 +177,7 @@ it("explains runs that cannot start", async () => {
     await messageFor("run_tests", { paths: ["failing"], tags: ["none"] }),
   ).toContain("ไม่มี test ที่ตรงกับเงื่อนไข");
   expect(await messageFor("get_results", { runId: "../x" })).toContain(
-    "ไม่ใช่ id",
+    "ไม่พบผล",
   );
   const listed = JSON.parse((await call("list_tests")).text);
   expect(listed.problems.join("\n")).toContain("broken.probe.yaml:4");

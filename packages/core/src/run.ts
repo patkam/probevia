@@ -7,6 +7,7 @@ import { findFfmpeg } from "./convert-video.js";
 import { testFileName } from "./discover.js";
 import { DownloadFolder } from "./download-folder.js";
 import type { Driver, SessionState } from "./driver.js";
+import { readGitState } from "./git-state.js";
 import type { PreparedRun, PreparedTest } from "./prepare.js";
 import {
   createRunFolder,
@@ -152,6 +153,7 @@ export async function run(
   const started = performance.now();
   const folder = await createRunFolder(resultsDir, startedAt);
   options.events?.emit("runStart", folder);
+  const git = await readGitState(prepared.project.config.root, process.env);
   const recordingDir = await mkdtemp(join(tmpdir(), "probevia-recording-"));
   const removeRecordings = () =>
     rmSync(recordingDir, { recursive: true, force: true });
@@ -181,13 +183,15 @@ export async function run(
     await rm(recordingDir, { recursive: true, force: true, maxRetries: 3 });
     process.off("exit", removeRecordings);
   }
-  await removeOldRuns(resultsDir, keepRuns, folder.id);
+  await removeOldRuns(resultsDir, keepRuns, folder.dir);
   const stopped =
     tests.length < prepared.tests.length ||
     tests.some((test) => test.stopped === true);
   const passed = !stopped && tests.every(({ status }) => status === "passed");
   const result: RunResult = {
     ...folder,
+    ...(options.source === undefined ? {} : { source: options.source }),
+    ...(git === undefined ? {} : { git }),
     startedAt,
     durationMs: performance.now() - started,
     status: passed ? "passed" : "failed",
