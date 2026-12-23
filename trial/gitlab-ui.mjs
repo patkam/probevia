@@ -11,8 +11,14 @@ const page = await browser.newPage({
   locale: "en-US",
 });
 let n = 0;
-const shot = async () =>
-  page.screenshot({ path: `trial-out/gitlab-${++n}.png` });
+const shot = async () => {
+  const image = (await page.screenshot({ type: "jpeg", quality: 50 })).toString(
+    "base64",
+  );
+  n += 1;
+  for (const [part] of image.matchAll(/.{1,4000}/g))
+    console.log(`IMG gitlab-${n} ${part}`);
+};
 try {
   await page.goto(`${url}/users/sign_in`);
   await page.fill("#user_login", "root");

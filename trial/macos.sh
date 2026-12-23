@@ -11,3 +11,9 @@ chmod +x /tmp/show.command
 open -a Terminal /tmp/show.command
 sleep 15
 screencapture -x trial-out/macos-terminal.png || true
+for f in macos-terminal darwin-safari; do
+  [ -f trial-out/$f.png ] || continue
+  sips -Z 1300 -s format jpeg -s formatOptions 50 trial-out/$f.png --out /tmp/$f.jpg >/dev/null
+  base64 -i /tmp/$f.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/IMG $f /"
+  echo
+done

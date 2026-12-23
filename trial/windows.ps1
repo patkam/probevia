@@ -11,7 +11,11 @@ function Shot($name) {
   $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-  $bmp.Save("$repo\trial-out\$name.png")
+  $small = New-Object System.Drawing.Bitmap $bmp, ([int]($b.Width)), ([int]($b.Height))
+  $ms = New-Object System.IO.MemoryStream
+  $small.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+  $b64 = [Convert]::ToBase64String($ms.ToArray())
+  for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Output "IMG $name $($b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)))" }
 }
 $p = Start-Process powershell -PassThru -WindowStyle Maximized -ArgumentList '-NoExit','-ExecutionPolicy','Bypass','-File',"$env:TEMP\show.ps1"
 Shot 'powershell'
