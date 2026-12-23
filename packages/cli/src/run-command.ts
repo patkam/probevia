@@ -8,7 +8,7 @@ import {
 import { writeReports } from "@probevia/reporter";
 import type { Browser } from "@probevia/schema";
 import { type CliContext, exitCodes } from "./io.js";
-import { createTerminalReporter } from "./terminal-reporter.js";
+import { createTerminalReporter, testTitles } from "./terminal-reporter.js";
 
 export interface RunFlags {
   config?: string;
@@ -23,12 +23,16 @@ export interface RunFlags {
 
 function describeSelection(prepared: PreparedRun): string {
   const { config } = prepared.project;
+  const { found, selected, tests } = prepared;
+  const browsers = [...new Set(tests.map(({ browser }) => browser))];
+  const runs =
+    tests.length > selected ? ` รวม ${tests.length} รอบตาม browser` : "";
   const parts = [
     config.name,
     config.envName && `environment ${config.envName}`,
-    config.settings.browser,
+    browsers.join(", ") || config.settings.browser,
   ];
-  return `${parts.filter(Boolean).join(" · ")}\nเลือก ${prepared.tests.length} จาก ${prepared.found} test`;
+  return `${parts.filter(Boolean).join(" · ")}\nเลือก ${selected} จาก ${found} test${runs}`;
 }
 
 export async function runCommand(
@@ -70,15 +74,16 @@ export async function runCommand(
     );
     return exitCodes.invalid;
   }
+  const titleOf = testTitles(prepared.tests);
   if (!driver) {
     for (const test of prepared.tests) {
       const file = displayPath(test.file, cwd);
-      masked.out(`  - ${test.name} (${test.steps.length} step) ${file}`);
+      masked.out(`  - ${titleOf(test)} (${test.steps.length} step) ${file}`);
     }
     masked.err("ไฟล์ถูกต้องทั้งหมด แต่ยังไม่ได้ run เพราะเวอร์ชันนี้ยังเปิด browser ไม่ได้");
     return exitCodes.notRun;
   }
-  const events = createTerminalReporter(masked);
+  const events = createTerminalReporter(masked, titleOf);
   const result = await run(prepared, driver, { events, headed: flags.headed });
   const report = await writeReports(prepared, result, {
     cwd,

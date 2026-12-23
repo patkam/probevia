@@ -1,4 +1,4 @@
-import type { Settings, Step } from "@probevia/schema";
+import type { Browser, Settings, Step } from "@probevia/schema";
 import { loadProject, type ProjectContext } from "./config.js";
 import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
 import { discoverTests } from "./discover.js";
@@ -28,6 +28,7 @@ export interface PreparedTest {
   file: string;
   name: string;
   tags: string[];
+  browser: Browser;
   baseUrl?: string;
   steps: Step[];
   positions: StepPosition[];
@@ -37,6 +38,7 @@ export interface PreparedRun {
   project: ProjectContext;
   tests: PreparedTest[];
   found: number;
+  selected: number;
   excludedByEnvironment: number;
 }
 
@@ -87,7 +89,8 @@ function chooseTarget(
 function prepareTest(
   loaded: LoadedTest,
   project: ProjectContext,
-): { test: PreparedTest; diagnostics: Diagnostic[] } {
+  browsers: readonly Browser[],
+): { tests: PreparedTest[]; diagnostics: Diagnostic[] } {
   const { file, source, test } = loaded;
   const { config, env, secrets } = project;
   const own = interpolate(
@@ -131,15 +134,19 @@ function prepareTest(
       }
     }
   }
+  const positions = steps.map((_, index) =>
+    source.positionOf(["steps", index]),
+  );
   return {
-    test: {
+    tests: browsers.map((browser) => ({
       file,
       name: test.name,
       tags: test.tags ?? [],
+      browser,
       ...(baseUrl ? { baseUrl } : {}),
       steps,
-      positions: steps.map((_, index) => source.positionOf(["steps", index])),
-    },
+      positions,
+    })),
     diagnostics,
   };
 }
@@ -174,13 +181,23 @@ export async function prepareRun(
       !test.env ||
       (config.envName !== undefined && test.env.includes(config.envName)),
   );
-  const prepared = included.map((test) => prepareTest(test, project));
+  const forced = options.overrides?.browser;
+  const prepared = included.map((loadedTest) =>
+    prepareTest(
+      loadedTest,
+      project,
+      forced
+        ? [forced]
+        : (loadedTest.test.browsers ?? [config.settings.browser]),
+    ),
+  );
   const diagnostics = prepared.flatMap((result) => result.diagnostics);
   if (diagnostics.length > 0) throw new ProbeviaError(diagnostics);
   return {
     project,
-    tests: prepared.map((result) => result.test),
+    tests: prepared.flatMap((result) => result.tests),
     found: loaded.length,
+    selected: included.length,
     excludedByEnvironment: selected.length - included.length,
   };
 }

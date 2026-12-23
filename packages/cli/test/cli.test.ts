@@ -84,6 +84,22 @@ describe("exit code of run", () => {
     expect(printed()).toContain("\na\n  no browser\n✗ a");
   });
 
+  it("tells the browsers of one test apart", async () => {
+    await addTest("a", `name: a\nbrowsers: [chromium, firefox]\n${open}`);
+    await addTest("b", `name: b\n${open}`);
+    expect(await cli(["run"], { driver: driver() })).toBe(0);
+    expect(printed()).toContain(
+      "chromium, firefox\nเลือก 2 จาก 2 test รวม 3 รอบตาม browser",
+    );
+    expect(printed()).toContain("\na (firefox)\n");
+    expect(printed()).toMatch(/✓ a \(chromium\) \(\d+ ms\)/);
+    expect(printed()).toContain("ผ่าน 3 พัง 0 จาก 3 รอบ");
+    output = [];
+    await cli(["run", "--browser", "webkit"], { driver: driver() });
+    expect(printed()).toContain("webkit\nเลือก 2 จาก 2 test\n");
+    expect(printed()).toContain("\na\n");
+  });
+
   it("says when a fallback locator was used", async () => {
     await addTest("a", `name: a\n${open}`);
     const fallback: Driver = {

@@ -42,9 +42,11 @@ settings:
 | `capture.frameRate`   | 1 ถึง 60                           | `25`               |
 | `network`             | `true`, `false`                   | `true`             |
 | `resultsDir`          | path จากราก project               | `probevia-results` |
-| `keepRuns`            | จำนวนการ run ล่าสุดที่เก็บไว้ ตั้งแต่ 1   | `50`               |
+| `keepRuns`            | จำนวนการ run ล่าสุดที่เก็บไว้ ตั้งแต่ 1    | `50`               |
 
 ลำดับความสำคัญ: flag ของ CLI, `settings` ของ environment, `settings` ของ project แล้วจึงค่าเริ่มต้น
+
+`browsers` ใน test file ใช้แทน `browser` ของ settings เฉพาะ test นั้น แต่ `--browser` ทับทั้งสองอย่าง
 
 `retries`, `network` และ `capture` นอกจาก `screenshots` อ่านและตรวจค่าแล้ว แต่ยังไม่มีผลตอน run
 

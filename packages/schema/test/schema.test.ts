@@ -56,6 +56,12 @@ describe("invalid files", () => {
     ["two actions", withStep({ goto: "/", hover: { text: "a" } })],
     ["with outside use", withStep({ goto: "/", with: { a: "b" } })],
     ["bad timeout", withStep({ goto: "/", timeout: "5" })],
+    ["no browsers", { ...withStep({ goto: "/" }), browsers: [] }],
+    ["unknown browser", { ...withStep({ goto: "/" }), browsers: ["ie"] }],
+    [
+      "repeated browser",
+      { ...withStep({ goto: "/" }), browsers: ["webkit", "webkit"] },
+    ],
     ["storage without an action", withStep({ storage: { type: "cookie" } })],
   ])("%s is rejected by zod and JSON Schema", (_name, content) => {
     expect(testFileSchema.safeParse(content).success).toBe(false);

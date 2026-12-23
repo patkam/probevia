@@ -130,7 +130,8 @@ async function executeTest(
   { events, headed = false }: RunOptions,
 ): Promise<TestResult> {
   const { config, secrets } = run.project;
-  const { browser, capture } = config.settings;
+  const { browser } = test;
+  const { capture } = config.settings;
   const startedAt = new Date();
   const started = performance.now();
   const fileName = safeFileName(basename(test.file, ".probe.yaml"));
