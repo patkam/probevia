@@ -23,6 +23,7 @@ import {
   type SaveHar,
   useSaveHar,
 } from "./report-source.js";
+import { UsedSpares } from "./used-spares.js";
 
 const isSame = (one: ShownTest, other: ShownTest) =>
   one.file === other.file &&
@@ -182,7 +183,10 @@ function Result({
           capture={capture}
           headless
           outcome={(controls) => (
-            <Outcome test={test} capture={capture} controls={controls} />
+            <>
+              <Outcome test={test} capture={capture} controls={controls} />
+              <UsedSpares path={path} test={test} />
+            </>
           )}
           footer={<History path={path} runId={id} test={identity} />}
         />

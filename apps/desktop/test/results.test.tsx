@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { parseTest } from "@probevia/core";
 import type { Results, StepReport, TestReport } from "@probevia/schema";
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -414,5 +415,107 @@ describe("several tests and runs", () => {
       within(within(main).getByRole("table")).getByRole("button"),
     );
     await screen.findByText("ไม่มีเทสต์นี้ในรอบนี้");
+  });
+});
+
+describe("a step that used a spare locator", () => {
+  const spared = (extra: Partial<StepReport>, fallback: object[]) =>
+    step({
+      step: { click: { role: "button", name: "ซื้อ", fallback } },
+      line: 4,
+      usedFallback: 'css "#buy"',
+      ...extra,
+    });
+  const content = `name: ตะกร้า
+variables: { id: buy }
+steps:
+  - click: { role: button, name: ซื้อ, fallback: [{ testId: b }, { css: "#buy" }] } # ปุ่มใหญ่
+  - click: { role: button, name: ซื้อ, fallback: [{ css: "#\${id}" }] }
+  - expect: { css: h1, text: ครบ, fallback: [{ text: ครบ }] }
+  - goto: /
+`;
+  const spares = [{ testId: "b" }, { css: "#buy" }];
+
+  async function openSpared(steps: StepReport[], written = content) {
+    const path = await savedRuns([{ tests: [test({ steps })] }]);
+    await writeFile(join(path, file), written);
+    const app = await openApp({ projects: [path] });
+    await app.user.click(nav("ผลการรัน"));
+    await app.user.click(await screen.findByRole("button", { name: /^ตะกร้า/ }));
+    const rows = async () =>
+      within(
+        await screen.findByRole("list", {
+          name: "locator หลักหาไม่เจอ ใช้ตัวสำรองแทน",
+        }),
+      ).getAllByRole("listitem");
+    return { ...app, path, rows };
+  }
+
+  it("makes the spare the main one in the file", async () => {
+    const { user, path, rows } = await openSpared([
+      spared({}, spares),
+      spared({ line: 5 }, [{ css: "#buy" }]),
+    ]);
+    const swap = async (index: number) => {
+      const row = (await rows())[index] as HTMLElement;
+      await user.click(
+        await within(row).findByRole("button", { name: "ใช้เป็นตัวหลัก" }),
+      );
+      await within(row).findByText("เป็นตัวหลักแล้ว");
+    };
+    await swap(0);
+    await swap(1);
+    const saved = await readFile(join(path, file), "utf8");
+    expect(saved).toContain("# ปุ่มใหญ่");
+    const { steps } = parseTest(file, saved).test;
+    expect(steps[0]).toEqual({
+      click: {
+        css: "#buy",
+        fallback: [{ role: "button", name: "ซื้อ" }, { testId: "b" }],
+      },
+    });
+    expect(steps[1]).toEqual({
+      click: {
+        css: `#\${id}`,
+        fallback: [{ role: "button", name: "ซื้อ" }],
+      },
+    });
+  });
+
+  it("says why it cannot swap", async () => {
+    const { rows } = await openSpared([
+      spared({ file: "flows/login.flow.yaml" }, spares),
+      spared({ line: 7 }, spares),
+      spared({ usedFallback: 'testId "other"' }, [{ testId: "other" }]),
+      spared(
+        {
+          line: 6,
+          usedFallback: 'text "ครบ"',
+          step: {
+            expect: { css: "h1", text: "ครบ", fallback: [{ text: "ครบ" }] },
+          },
+        },
+        [],
+      ),
+    ]);
+    await screen.findByText(/อยู่ใน flows\/login.flow.yaml/);
+    const texts = (await rows()).map(({ textContent }) => textContent);
+    expect(texts[1]).toContain("step นี้ถูกแก้หลังการรัน");
+    expect(texts[2]).toContain("step นี้ถูกแก้หลังการรัน");
+    expect(texts[3]).toContain("หาจากข้อความไม่ได้");
+    expect(screen.queryByRole("button", { name: "ใช้เป็นตัวหลัก" })).toBeNull();
+  });
+
+  it("waits until edited steps are saved", async () => {
+    const { user, rows } = await openSpared([spared({}, spares)]);
+    await rows();
+    await user.click(await button("แก้เทสต์"));
+    await user.click(await button("ลบ step 4"));
+    await user.click(nav("ผลการรัน"));
+    await user.click(await screen.findByRole("button", { name: /^ตะกร้า/ }));
+    const swap = await screen.findByRole<HTMLButtonElement>("button", {
+      name: "ใช้เป็นตัวหลัก",
+    });
+    expect(swap.disabled).toBe(true);
   });
 });
