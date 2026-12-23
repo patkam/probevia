@@ -36,5 +36,6 @@ it("masks the longest secret first and leaves short plain values", () => {
   secrets.add("EMPTY_TOKEN", "");
   expect(secrets.mask("abcdef abcd 80 xy")).toBe("•••• •••• 80 ••••");
   expect(looksSecret("api_key")).toBe(true);
+  expect(looksSecret("รหัสผ่าน")).toBe(true);
   expect(looksSecret("email")).toBe(false);
 });

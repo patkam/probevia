@@ -12,6 +12,15 @@ export const durationSchema = z
 
 export const nonEmptyString = z.string().min(1);
 
+export const variableNamePattern = /^[\p{L}_][\p{L}\p{M}\p{N}_]*$/u;
+
+export const variableNameRule =
+  "ใช้ได้เฉพาะตัวอักษรไทยหรืออังกฤษ ตัวเลข และ _ และห้ามขึ้นต้นด้วยตัวเลข";
+
+export const variableNameSchema = z
+  .string()
+  .regex(variableNamePattern, variableNameRule);
+
 export const browserSchema = z.enum(["chromium", "firefox", "webkit"]);
 
 export type Browser = z.infer<typeof browserSchema>;

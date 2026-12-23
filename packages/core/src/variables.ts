@@ -1,10 +1,11 @@
+import { variableNamePattern } from "@probevia/schema";
 import type { Diagnostic } from "./diagnostics.js";
 import { looksSecret, type SecretRegistry } from "./secrets.js";
 import { didYouMean } from "./suggest.js";
 import type { Path, YamlSource } from "./yaml-source.js";
 
 const placeholder = /\$?\$\{([^}]*)\}/g;
-const variableName = /^(env\.)?([A-Za-z_]\w*)$/;
+const environmentName = /^env\.([A-Za-z_]\w*)$/;
 
 export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
 
@@ -27,12 +28,8 @@ function interpolateText(
 ): string {
   return text.replace(placeholder, (matched: string, inner: string) => {
     if (matched.startsWith("$$")) return matched.slice(1);
-    const [, prefix, name] = variableName.exec(inner) ?? [];
-    if (!name) {
-      report(`variable "${matched}" เขียนไม่ถูกรูปแบบ`);
-      return matched;
-    }
-    if (prefix) {
+    const name = environmentName.exec(inner)?.[1];
+    if (name) {
       const value = scope.env[name];
       if (value === undefined) {
         report(
@@ -43,12 +40,16 @@ function interpolateText(
       if (looksSecret(name)) scope.secrets.add(name, value);
       return value;
     }
-    if (Object.hasOwn(scope.variables, name)) {
-      return scope.variables[name] as string;
+    if (!variableNamePattern.test(inner)) {
+      report(`variable "${matched}" เขียนไม่ถูกรูปแบบ`);
+      return matched;
     }
-    if (!scope.runtimeNames?.has(name)) {
+    if (Object.hasOwn(scope.variables, inner)) {
+      return scope.variables[inner] as string;
+    }
+    if (!scope.runtimeNames?.has(inner)) {
       report(
-        `variable "${name}" ไม่มีค่า${didYouMean(name, Object.keys(scope.variables))}`,
+        `variable "${inner}" ไม่มีค่า${didYouMean(inner, Object.keys(scope.variables))}`,
       );
     }
     return matched;
