@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { join } from "node:path";
 import {
+  type AttemptResult,
   describeStep,
   displayPath,
   formatPosition,
@@ -60,6 +61,7 @@ class Printer {
   readonly #colors: Colors;
   #runDir = "";
   #phase: StepPhase = "test";
+  #errorShown = false;
 
   constructor(context: CliContext, options: ReporterOptions) {
     this.#context = context;
@@ -73,6 +75,7 @@ class Printer {
 
   title(test: Titled): void {
     this.#phase = "test";
+    this.#errorShown = false;
     this.#context.out(`\n${this.#colors.bold(this.#options.titleOf(test))}`);
   }
 
@@ -95,13 +98,11 @@ class Printer {
       detail(yellow(`ถ่ายภาพไม่ได้: ${result.screenshotError}`));
     }
     if (!error) return;
+    this.#errorShown = true;
     detail(red(error));
     detail(formatPosition(position, cwd));
     for (const call of position.calls.toReversed()) {
       detail(`เรียกจาก ${formatPosition(call, cwd)} (use ${call.flow})`);
-    }
-    for (const { path } of result.screenshots) {
-      detail(`ภาพ: ${displayPath(join(this.#runDir, path), cwd)}`);
     }
   }
 
@@ -111,16 +112,41 @@ class Printer {
     this.#context.out(yellow(`  session เดิมของ ${flow} ใช้ไม่ได้แล้ว login ใหม่`));
   }
 
+  retry(
+    { error, errorAt }: AttemptResult,
+    attempt: number,
+    attempts: number,
+  ): void {
+    const { cwd, out } = this.#context;
+    const { red, yellow } = this.#colors;
+    if (error && !this.#errorShown) {
+      out(`  ${red(error)}`);
+      if (errorAt) out(`  ${formatPosition(errorAt, cwd)}`);
+    }
+    this.#phase = "test";
+    this.#errorShown = false;
+    out(yellow(`  พัง กำลัง run ซ้ำ รอบที่ ${attempt} จากไม่เกิน ${attempts}`));
+  }
+
   endTest(result: TestResult): void {
     const { cwd, out } = this.#context;
     const { steps, error, errorAt, status, durationMs } = result;
-    const { red, dim } = this.#colors;
+    const { red, yellow, dim } = this.#colors;
     const reported = steps.some((step) => step.error !== undefined);
     if (error && !reported) out(`  ${red(error)}`);
     if (errorAt) out(`  ${formatPosition(errorAt, cwd)}`);
     const mark = colorOf(this.#colors, status)(marks[status]);
     const title = this.#options.titleOf(result);
-    out(`${mark} ${title} ${dim(`(${formatTime(durationMs)})`)}`);
+    const pictures = steps
+      .filter((step) => step.status === "failed")
+      .flatMap((step) => step.screenshots);
+    for (const { path } of pictures) {
+      out(`  ภาพ: ${displayPath(join(this.#runDir, path), cwd)}`);
+    }
+    const flaky = result.flaky
+      ? yellow(` flaky ผ่านในรอบที่ ${result.attempts?.length}`)
+      : "";
+    out(`${mark} ${title}${flaky} ${dim(`(${formatTime(durationMs)})`)}`);
   }
 
   dot({ status }: TestResult): void {
@@ -129,15 +155,17 @@ class Printer {
   }
 
   summary({ tests }: RunResult): void {
-    const { green, red } = this.#colors;
+    const { green, red, yellow } = this.#colors;
     const { skipped } = this.#options;
     const passed = tests.filter(({ status }) => status === "passed").length;
     const failed = tests.length - passed;
     const different = new Set(tests.map(({ file, name }) => `${file} ${name}`));
     const unit = tests.length > different.size ? "รอบ" : "test";
     const total = tests.reduce((sum, { durationMs }) => sum + durationMs, 0);
+    const flaky = tests.filter((test) => test.flaky).length;
     const counts = [
       green(`ผ่าน ${passed}`),
+      ...(flaky > 0 ? [yellow(`(flaky ${flaky})`)] : []),
       failed > 0 ? red(`พัง ${failed}`) : `พัง ${failed}`,
       ...(skipped > 0 ? [`ข้าม ${skipped}`] : []),
     ];
@@ -151,6 +179,9 @@ function printPretty(events: RunEvents, printer: Printer): void {
   events.on("testStart", (test) => printer.title(test));
   events.on("stepEnd", (step) => printer.step(step));
   events.on("sessionExpired", (flow) => printer.expired(flow));
+  events.on("testRetry", (failed, attempt, attempts) =>
+    printer.retry(failed, attempt, attempts),
+  );
   events.on("testEnd", (test) => printer.endTest(test));
   events.on("runEnd", (run) => printer.summary(run));
 }

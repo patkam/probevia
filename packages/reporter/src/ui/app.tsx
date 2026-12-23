@@ -13,6 +13,7 @@ export function App({ results }: { results: Results }) {
   const { t, i18n } = useTranslation();
   const { tests, project, environment, startedAt, durationMs } = results;
   const failures = tests.filter(({ status }) => status === "failed").length;
+  const flaky = tests.filter((test) => test.flaky).length;
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState(() =>
     Math.max(
@@ -49,6 +50,12 @@ export function App({ results }: { results: Results }) {
           {failures > 0
             ? t("someFailed", { failed: failures, total: tests.length })
             : t("allPassed", { count: tests.length })}
+          {flaky > 0 && (
+            <span className="text-muted">
+              {" "}
+              · {t("flakyCount", { count: flaky })}
+            </span>
+          )}
         </p>
         <Segmented
           label={t("language")}
@@ -97,6 +104,7 @@ export function App({ results }: { results: Results }) {
                       <span className="block wrap-anywhere">{item.name}</span>
                       <span className="block text-xs text-muted">
                         {item.browser} · {formatTime(item.durationMs)}
+                        {item.flaky && " · flaky"}
                       </span>
                     </span>
                   </button>

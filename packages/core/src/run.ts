@@ -7,9 +7,14 @@ import {
   removeOldRuns,
   safeFileName,
 } from "./run-folder.js";
-import type { RunOptions, RunResult, TestResult } from "./run-results.js";
+import type {
+  AttemptResult,
+  RunOptions,
+  RunResult,
+  TestResult,
+} from "./run-results.js";
 import { ScreenshotFolder } from "./screenshot-folder.js";
-import { TestAttempt } from "./test-attempt.js";
+import { type AttemptOutcome, TestAttempt } from "./test-attempt.js";
 
 interface RunContext {
   run: PreparedRun;
@@ -17,6 +22,34 @@ interface RunContext {
   driver: Driver;
   options: RunOptions;
   sessions: Map<string, SessionState>;
+}
+
+const statusOf = ({ failure }: AttemptOutcome) =>
+  failure === undefined ? "passed" : "failed";
+
+function toAttemptResult(
+  outcome: AttemptOutcome,
+  startedAt: Date,
+  started: number,
+): AttemptResult {
+  const { failure, steps } = outcome;
+  const failed = steps.find(({ status }) => status === "failed");
+  const place = failed?.position ?? failure?.at;
+  return {
+    status: statusOf(outcome),
+    startedAt,
+    durationMs: performance.now() - started,
+    ...(failure === undefined ? {} : { error: failure.message }),
+    ...(failure && place
+      ? {
+          errorAt: {
+            file: place.file,
+            line: place.line,
+            column: place.column,
+          },
+        }
+      : {}),
+  };
 }
 
 async function executeTest(
@@ -33,7 +66,7 @@ async function executeTest(
     folder,
     `${order}-${fileName}-${test.browser}`,
   );
-  const attempt = (renewing: boolean) =>
+  const attemptWith = (renewing: boolean) =>
     new TestAttempt({
       test,
       project: run.project,
@@ -43,12 +76,25 @@ async function executeTest(
       sessions,
       renewing,
     }).execute();
-  events?.emit("testStart", test);
-  let outcome = await attempt(false);
-  if (outcome.expiredFlow !== undefined) {
+  const attempt = async () => {
+    const outcome = await attemptWith(false);
+    if (outcome.expiredFlow === undefined) return outcome;
     await images.clear();
     events?.emit("sessionExpired", outcome.expiredFlow, test);
-    outcome = await attempt(true);
+    return attemptWith(true);
+  };
+  const { retries } = run.project.config.settings;
+  events?.emit("testStart", test);
+  let outcome = await attempt();
+  const attempts = [toAttemptResult(outcome, startedAt, started)];
+  while (outcome.failure && attempts.length <= retries) {
+    await images.clear();
+    const failed = attempts.at(-1) as AttemptResult;
+    events?.emit("testRetry", failed, attempts.length + 1, retries + 1);
+    const retriedAt = new Date();
+    const retried = performance.now();
+    outcome = await attempt();
+    attempts.push(toAttemptResult(outcome, retriedAt, retried));
   }
   const { failure, steps, session } = outcome;
   const result: TestResult = {
@@ -57,12 +103,14 @@ async function executeTest(
     tags: test.tags,
     browser: test.browser,
     startedAt,
-    status: failure === undefined ? "passed" : "failed",
+    status: statusOf(outcome),
     durationMs: performance.now() - started,
     steps,
     ...(session === undefined ? {} : { session }),
     ...(failure === undefined ? {} : { error: failure.message }),
     ...(failure?.at === undefined ? {} : { errorAt: failure.at }),
+    ...(attempts.length > 1 ? { attempts } : {}),
+    ...(attempts.length > 1 && !failure ? { flaky: true } : {}),
   };
   events?.emit("testEnd", result);
   return result;

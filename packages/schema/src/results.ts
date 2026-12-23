@@ -55,6 +55,20 @@ export const sessionReportSchema = z.strictObject({
     ),
 });
 
+const errorPositionSchema = z.strictObject({
+  file: nonEmptyString,
+  line: z.int().min(1),
+  column: z.int().min(1),
+});
+
+export const attemptReportSchema = z.strictObject({
+  status: finalStatus,
+  startedAt: z.iso.datetime(),
+  durationMs,
+  error: z.string().optional(),
+  errorAt: errorPositionSchema.optional(),
+});
+
 export const testReportSchema = z.strictObject({
   file: nonEmptyString.describe("path จากราก project"),
   name: z.string(),
@@ -64,12 +78,13 @@ export const testReportSchema = z.strictObject({
   startedAt: z.iso.datetime(),
   durationMs,
   error: z.string().optional(),
-  errorAt: z
-    .strictObject({
-      file: nonEmptyString,
-      line: z.int().min(1),
-      column: z.int().min(1),
-    })
+  flaky: z.literal(true).optional().describe("พังก่อนแล้วผ่านเมื่อ run ซ้ำ"),
+  attempts: z
+    .array(attemptReportSchema)
+    .min(2)
+    .optional()
+    .describe("ผลของทุกรอบ มีเฉพาะ test ที่ถูก run ซ้ำ steps เป็นของรอบสุดท้าย"),
+  errorAt: errorPositionSchema
     .optional()
     .describe("บรรทัดที่พังนอก step ใน test ที่เขียนเป็น TypeScript"),
   session: sessionReportSchema.optional(),
@@ -92,6 +107,7 @@ export const resultsSchema = z.strictObject({
 
 export type ScreenshotReport = z.infer<typeof screenshotReportSchema>;
 export type StepCall = z.infer<typeof stepCallSchema>;
+export type AttemptReport = z.infer<typeof attemptReportSchema>;
 export type SessionReport = z.infer<typeof sessionReportSchema>;
 export type StepReport = z.infer<typeof stepReportSchema>;
 export type TestReport = z.infer<typeof testReportSchema>;
