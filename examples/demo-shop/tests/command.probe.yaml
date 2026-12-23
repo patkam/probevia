@@ -1,0 +1,8 @@
+name: ค้นหาด้วยคำที่ได้จากคำสั่ง
+tags: [shell]
+steps:
+  - shell: { run: "node scripts/pick-keyword.mjs", saveAs: picked }
+  - goto: /
+  - type: { into: { placeholder: "ค้นหาสินค้า" }, text: "${picked}" }
+  - click: { role: button, name: "ค้นหา" }
+  - expect: { testId: product-card, count: 1 }

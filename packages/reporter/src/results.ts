@@ -17,6 +17,12 @@ import type {
 
 type Mask = (text: string) => string;
 
+const longestOutput = 20_000;
+
+function lastPart(text: string): string {
+  return text.length > longestOutput ? `…${text.slice(-longestOutput)}` : text;
+}
+
 const wholeMs = (value: number) => Math.round(value);
 
 function toCalls(
@@ -63,6 +69,15 @@ function toStep(result: StepResult, root: string, mask: Mask): StepReport {
             ...file,
             name: mask(file.name),
           })),
+        }),
+    ...(result.output === undefined
+      ? {}
+      : {
+          output: {
+            ...result.output,
+            stdout: lastPart(mask(result.output.stdout)),
+            stderr: lastPart(mask(result.output.stderr)),
+          },
         }),
   };
 }

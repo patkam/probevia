@@ -100,6 +100,20 @@ it("lists the files that a step downloaded", async () => {
   ]);
 });
 
+it("shows what a command printed", async () => {
+  const steps = [
+    step('shell "a"', { output: { exitCode: 0, stdout: "ok", stderr: "" } }),
+    step('shell "b"', { output: { stdout: "", stderr: "" } }),
+  ];
+  render(<App results={results([test({ steps })])} />);
+  expect(screen.getByText("exit code 0")).toBeTruthy();
+  expect(screen.getByText("ok").tagName).toBe("PRE");
+  expect(screen.queryByText("stderr")).toBeNull();
+  await userEvent.click(button(/2\. shell/));
+  expect(screen.getByText("ถูกปิดก่อนจบ")).toBeTruthy();
+  expect(screen.getByText("คำสั่งไม่ได้พิมพ์อะไร")).toBeTruthy();
+});
+
 describe("reusable steps", () => {
   it("open on the step that failed inside them", () => {
     render(<App results={results([testWithFlows(true)])} />);

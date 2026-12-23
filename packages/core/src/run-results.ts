@@ -1,5 +1,10 @@
 import type { EventEmitter } from "node:events";
-import type { Browser, SessionReport, Step } from "@probevia/schema";
+import type {
+  Browser,
+  CommandOutput,
+  SessionReport,
+  Step,
+} from "@probevia/schema";
 import type { HookName } from "./define-test.js";
 import type { FilePosition } from "./diagnostics.js";
 import type { StepOrigin } from "./expand.js";
@@ -32,6 +37,7 @@ export interface StepResult {
   screenshots: Screenshot[];
   screenshotError?: string;
   downloads?: SavedDownload[];
+  output?: CommandOutput;
 }
 
 export interface AttemptResult {

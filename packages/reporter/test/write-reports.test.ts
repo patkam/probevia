@@ -14,7 +14,7 @@ import { type Driver, prepareRun, run } from "@probevia/core";
 import { resultsSchema } from "@probevia/schema";
 import { type Browser, chromium } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type ReportFiles, writeReports } from "../src/index.js";
+import { type ReportFiles, toResults, writeReports } from "../src/index.js";
 
 const secret = "pa55<word>&";
 let cwd: string;
@@ -110,6 +110,30 @@ it("never writes a secret", async () => {
     expect(text).toContain("••••");
     expect(text).not.toContain("pa55");
   }
+});
+
+it("keeps the end of a long command output, without secrets", async () => {
+  const prepared = await prepareRun({ cwd });
+  const [tested] = (await run(prepared, driver)).tests;
+  const [first] = tested?.steps ?? [];
+  if (!tested || !first) throw new Error("expected a step");
+  const output = {
+    exitCode: 1,
+    stdout: `${"x".repeat(30_000)} ${secret} end`,
+    stderr: "short",
+  };
+  const report = toResults(prepared, {
+    id: "a",
+    dir: cwd,
+    startedAt: new Date(),
+    durationMs: 1,
+    status: "failed",
+    tests: [{ ...tested, steps: [{ ...first, output }] }],
+  });
+  const shown = resultsSchema.parse(report).tests[0]?.steps[0]?.output;
+  expect(shown?.stdout).toMatch(/^…x+ •••• end$/);
+  expect(shown?.stdout).toHaveLength(20_001);
+  expect(shown).toMatchObject({ exitCode: 1, stderr: "short" });
 });
 
 describe("report.html in a browser", () => {

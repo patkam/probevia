@@ -1,8 +1,9 @@
-const graceMs = 500;
+const defaultGraceMs = 500;
 
 export async function withinTime<Value>(
   timeoutMs: number,
   action: (signal: AbortSignal) => Promise<Value>,
+  graceMs = defaultGraceMs,
 ): Promise<Value> {
   const controller = new AbortController();
   const error = new Error(`เกินเวลา ${timeoutMs} ms`);

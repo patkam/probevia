@@ -16,6 +16,12 @@ export const downloadReportSchema = z.strictObject({
   size: z.int().min(0).describe("ขนาดเป็น byte"),
 });
 
+export const commandOutputSchema = z.strictObject({
+  exitCode: z.int().optional().describe("ไม่มีเมื่อคำสั่งถูกปิดก่อนจบ"),
+  stdout: z.string().describe("เฉพาะช่วงท้ายถ้ายาวมาก"),
+  stderr: z.string().describe("เฉพาะช่วงท้ายถ้ายาวมาก"),
+});
+
 export const stepCallSchema = z.strictObject({
   flow: nonEmptyString.describe("ชื่อที่ใช้ใน step use"),
   name: z.string(),
@@ -51,6 +57,7 @@ export const stepReportSchema = z.strictObject({
   screenshots: z.array(screenshotReportSchema),
   screenshotError: z.string().optional(),
   downloads: z.array(downloadReportSchema).min(1).optional(),
+  output: commandOutputSchema.optional().describe("ผลของ step shell"),
 });
 
 export const sessionReportSchema = z.strictObject({
@@ -114,6 +121,7 @@ export const resultsSchema = z.strictObject({
 
 export type ScreenshotReport = z.infer<typeof screenshotReportSchema>;
 export type DownloadReport = z.infer<typeof downloadReportSchema>;
+export type CommandOutput = z.infer<typeof commandOutputSchema>;
 export type StepCall = z.infer<typeof stepCallSchema>;
 export type AttemptReport = z.infer<typeof attemptReportSchema>;
 export type SessionReport = z.infer<typeof sessionReportSchema>;
