@@ -53,12 +53,21 @@ function slowDriver() {
   return { driver, release: gate.resolve };
 }
 
+async function finished(call: Connection["call"], text: string) {
+  let summary = JSON.parse(text);
+  while (summary.status === "running") {
+    const { runId } = summary;
+    summary = JSON.parse((await call("get_results", { runId })).text);
+  }
+  return summary;
+}
+
 it("tells which test failed and why, as in results.json", async () => {
   await addTest("home", "tags: [smoke]\nsteps:\n  - goto: /\n");
   const { call } = await open();
   const ran = await call("run_tests", { paths: ["tests", "failing"] });
   expect(ran.ok, ran.text).toBe(true);
-  const summary = JSON.parse(ran.text);
+  const summary = await finished(call, ran.text);
   const file = join(dir, "probevia-results", summary.runId, "results.json");
   const results = resultsSchema.parse(JSON.parse(await readFile(file, "utf8")));
   expect(summary).toMatchObject({
@@ -136,9 +145,8 @@ it("refuses shell steps and sites outside the allowlist", async () => {
   await addTest("command", "steps:\n  - shell: { run: echo hi }\n");
   await addTest("elsewhere", "steps:\n  - goto: https://example.com/\n");
   const { call } = await open();
-  const { tests } = JSON.parse(
-    (await call("run_tests", { paths: ["tests"] })).text,
-  );
+  const { text } = await call("run_tests", { paths: ["tests"] });
+  const { tests } = await finished(call, text);
   expect(tests.map((test: { status: string }) => test.status)).toEqual([
     "failed",
     "failed",
@@ -244,7 +252,9 @@ it("runs in the chosen environment and lists tests that wait for review", async 
   );
   const { call } = await open();
   const ran = await call("run_tests", { env: "local" });
-  expect(JSON.parse(ran.text)).toMatchObject({ environment: "local" });
+  expect(await finished(call, ran.text)).toMatchObject({
+    environment: "local",
+  });
   const listed = JSON.parse((await call("list_tests")).text);
   expect(listed.tests).toMatchObject([
     { env: ["local"], needsReview: true, lastResult: { status: "passed" } },

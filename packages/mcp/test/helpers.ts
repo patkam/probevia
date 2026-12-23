@@ -20,6 +20,8 @@ export const example = resolve(
   "../../../examples/demo-shop",
 );
 
+export const browser = process.env.PROBEVIA_TEST_BROWSER ?? "chromium";
+
 export interface Shop {
   url: string;
   close(): Promise<void>;
@@ -41,7 +43,7 @@ targets:
     baseUrl: ${url}
 settings:
   timeout: 5s
-  browser: ${process.env.PROBEVIA_TEST_BROWSER ?? "chromium"}
+  browser: ${browser}
 environments:
   local: { variables: { keyword: หูฟัง } }
 `,

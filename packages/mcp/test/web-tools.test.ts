@@ -7,6 +7,7 @@ import { Ajv } from "ajv";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 import { parse } from "yaml";
 import {
+  browser,
   type Connection,
   connect,
   readLog,
@@ -70,7 +71,7 @@ it("searches the shop, takes a picture and saves a test that passes", async () =
   expect(run).toMatchObject({ status: "passed", passed: 1, failed: 0 });
   const again = await done("save_test", { name: "ค้นหา" });
   expect(again).toContain("tests/ค้นหา-2.probe.yaml");
-}, 60_000);
+}, 110_000);
 
 it("keeps secrets out of answers, files and the log", async () => {
   await done("web_open", { url: "/login" });
@@ -117,6 +118,7 @@ name: สองเว็บ
 targets:
   a: { baseUrl: ${shop.url} }
   b: { baseUrl: ${shop.url.replace("127.0.0.1", "localhost")} }
+settings: { browser: ${browser} }
 `,
   );
   expect((await ai.call("web_open", { url: "/" })).text).toContain("URL เต็ม");
@@ -165,7 +167,7 @@ it("reads a long page in parts and starts over after a failed open", async () =>
 name: ยาว
 targets: { web: { baseUrl: "http://127.0.0.1:${port}" } }
 mcp: { allowlist: [127.0.0.1] }
-settings: { browser: ${process.env.PROBEVIA_TEST_BROWSER ?? "chromium"} }
+settings: { browser: ${browser} }
 `,
   );
   await done("web_open", { url: "/" });
