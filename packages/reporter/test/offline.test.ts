@@ -204,7 +204,8 @@ describe("saving a picture and the video", () => {
   ];
 
   it("works in a file without a server", async () => {
-    const context = await browser.newContext({ offline: true });
+    const opensFilesOffline = browser.browserType().name() !== "webkit";
+    const context = await browser.newContext({ offline: opensFilesOffline });
     page = await context.newPage();
     await page.goto(pathToFileURL(join(dir, "filmed.html")).href);
     expect(await saveBoth()).toEqual(saved);

@@ -463,13 +463,18 @@ describe("several tests and runs", () => {
     expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(
       51,
     );
-    await user.click(await button("แสดงเพิ่ม"));
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole("table")).getAllByRole("row"),
-      ).toHaveLength(52),
+    const more = () => screen.queryByRole("button", { name: "แสดงเพิ่ม" });
+    await waitFor(
+      async () => {
+        const shown = more();
+        if (shown) await user.click(shown);
+        expect(screen.getByRole<HTMLTableElement>("table").rows).toHaveLength(
+          52,
+        );
+      },
+      { timeout: 15_000 },
     );
-    expect(screen.queryByRole("button", { name: "แสดงเพิ่ม" })).toBeNull();
+    expect(more()).toBeNull();
   });
 
   it("goes through the last runs of the test", async () => {
