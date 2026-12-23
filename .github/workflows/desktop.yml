@@ -54,6 +54,13 @@ jobs:
         run: pnpm turbo run build --filter=probevia
       - name: install Chromium
         run: pnpm probevia install-browsers chromium
+      - name: let the test reach the page of the app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name probevia-desktop.exe -Value "--remote-debugging-port=9333" -Force
       - name: open the app, run tests in it and close it
         shell: bash
         run: node apps/desktop/test/app/try-app.mjs "$PWD/${{ matrix.app }}"
@@ -79,6 +86,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run build --filter=probevia
       - run: pnpm probevia install-browsers chromium
+      - name: let the test reach the page of the app
+        shell: pwsh
+        run: |
+          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name probevia-desktop.exe -Value "--remote-debugging-port=9333" -Force
       - name: pnpm tauri dev
         shell: bash
         run: node apps/desktop/test/app/try-app.mjs pnpm tauri dev
