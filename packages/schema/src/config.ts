@@ -2,7 +2,7 @@ import { z } from "zod";
 import { browserSchema, durationSchema, nonEmptyString } from "./common.js";
 import { variablesSchema } from "./test-file.js";
 
-const captureMode = z.enum(["off", "always", "on-failure"]);
+export const captureModeSchema = z.enum(["off", "always", "on-failure"]);
 
 export const settingsSchema = z.strictObject({
   browser: browserSchema.optional(),
@@ -11,16 +11,28 @@ export const settingsSchema = z.strictObject({
   capture: z
     .strictObject({
       screenshots: z.enum(["off", "every-step", "on-failure"]).optional(),
-      video: captureMode.optional(),
+      video: captureModeSchema.optional(),
       resolution: z
         .string()
-        .regex(/^\d+x\d+$/, "ต้องเป็นแบบ 1280x720")
+        .regex(
+          /^(window|\d{1,3}[02468]x\d{1,3}[02468])$/,
+          "ต้องเป็น window หรือเลขคู่แบบ 1280x720",
+        )
         .optional()
-        .describe("ความละเอียด video เช่น 1280x720"),
-      frameRate: z.int().min(1).max(60).optional(),
+        .describe("ความละเอียด video เช่น 1280x720 หรือ window เพื่อใช้ขนาดหน้าต่าง"),
+      frameRate: z
+        .int()
+        .min(1)
+        .max(60)
+        .optional()
+        .describe("จำนวนภาพต่อวินาทีของ video"),
     })
     .optional(),
   network: z.boolean().optional().describe("บันทึก network ของการ run"),
+  storage: z
+    .boolean()
+    .optional()
+    .describe("บันทึกค่า storage และ cookie หลังแต่ละ step"),
   keepSession: z
     .union([z.literal(false), z.array(nonEmptyString)], {
       error: "ต้องเป็น false หรือรายการชื่อ reusable steps เช่น [login]",
@@ -64,6 +76,7 @@ export const configSchema = z.strictObject({
     .optional(),
 });
 
+export type CaptureMode = z.infer<typeof captureModeSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type Environment = z.infer<typeof environmentSchema>;
 export type ProjectConfig = z.infer<typeof configSchema>;

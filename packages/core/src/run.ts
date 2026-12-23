@@ -1,3 +1,9 @@
+import { rmSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AssetFolder } from "./asset-folder.js";
+import { findFfmpeg } from "./convert-video.js";
 import { testFileName } from "./discover.js";
 import type { Driver, SessionState } from "./driver.js";
 import type { PreparedRun, PreparedTest } from "./prepare.js";
@@ -13,7 +19,7 @@ import type {
   RunResult,
   TestResult,
 } from "./run-results.js";
-import { ScreenshotFolder } from "./screenshot-folder.js";
+import { saveRecording } from "./save-recording.js";
 import { type AttemptOutcome, TestAttempt } from "./test-attempt.js";
 
 interface RunContext {
@@ -22,6 +28,9 @@ interface RunContext {
   driver: Driver;
   options: RunOptions;
   sessions: Map<string, SessionState>;
+  recordingDir: string;
+  ffmpeg: readonly string[];
+  warn(message: string): void;
 }
 
 const statusOf = ({ failure }: AttemptOutcome) =>
@@ -55,19 +64,22 @@ function toAttemptResult(
 async function executeTest(
   test: PreparedTest,
   testNumber: number,
-  { run, folder, driver, options, sessions }: RunContext,
+  context: RunContext,
 ): Promise<TestResult> {
+  const { run, folder, driver, options, sessions } = context;
   const { events } = options;
   const startedAt = new Date();
   const started = performance.now();
   const fileName = safeFileName(testFileName(test.file));
   const order = String(testNumber).padStart(2, "0");
-  const images = new ScreenshotFolder(
+  const images = new AssetFolder(
     folder,
     `${order}-${fileName}-${test.browser}`,
   );
-  const attemptWith = (renewing: boolean) =>
-    new TestAttempt({
+  let opened = 0;
+  const attemptWith = (renewing: boolean) => {
+    opened += 1;
+    return new TestAttempt({
       test,
       project: run.project,
       driver,
@@ -75,7 +87,9 @@ async function executeTest(
       options,
       sessions,
       renewing,
+      recordingDir: join(context.recordingDir, `${order}-${opened}`),
     }).execute();
+  };
   const attempt = async () => {
     const outcome = await attemptWith(false);
     if (outcome.expiredFlow === undefined) return outcome;
@@ -96,7 +110,14 @@ async function executeTest(
     outcome = await attempt();
     attempts.push(toAttemptResult(outcome, retriedAt, retried));
   }
-  const { failure, steps, session } = outcome;
+  const { failure, session } = outcome;
+  const durationMs = performance.now() - started;
+  const { steps, ...recording } = await saveRecording(outcome, {
+    project: run.project,
+    images,
+    ffmpeg: context.ffmpeg,
+    warn: context.warn,
+  });
   const result: TestResult = {
     file: test.file,
     name: test.name,
@@ -104,8 +125,9 @@ async function executeTest(
     browser: test.browser,
     startedAt,
     status: statusOf(outcome),
-    durationMs: performance.now() - started,
+    durationMs,
     steps,
+    ...recording,
     ...(session === undefined ? {} : { session }),
     ...(failure === undefined ? {} : { error: failure.message }),
     ...(failure?.at === undefined ? {} : { errorAt: failure.at }),
@@ -121,21 +143,38 @@ export async function run(
   driver: Driver,
   options: RunOptions = {},
 ): Promise<RunResult> {
-  const { resultsDir, keepRuns } = prepared.project.config.settings;
+  const { resultsDir, keepRuns, capture } = prepared.project.config.settings;
   const startedAt = new Date();
   const started = performance.now();
   const folder = await createRunFolder(resultsDir, startedAt);
   options.events?.emit("runStart", folder);
+  const recordingDir = await mkdtemp(join(tmpdir(), "probevia-recording-"));
+  const removeRecordings = () =>
+    rmSync(recordingDir, { recursive: true, force: true });
+  process.once("exit", removeRecordings);
+  const warned = new Set<string>();
   const context: RunContext = {
     run: prepared,
     folder,
     driver,
     options,
     sessions: new Map(),
+    recordingDir,
+    ffmpeg: capture.video === "off" ? [] : await findFfmpeg(),
+    warn: (message) => {
+      if (warned.has(message)) return;
+      warned.add(message);
+      options.events?.emit("warning", message);
+    },
   };
   const tests: TestResult[] = [];
-  for (const [index, test] of prepared.tests.entries()) {
-    tests.push(await executeTest(test, index + 1, context));
+  try {
+    for (const [index, test] of prepared.tests.entries()) {
+      tests.push(await executeTest(test, index + 1, context));
+    }
+  } finally {
+    await rm(recordingDir, { recursive: true, force: true, maxRetries: 3 });
+    process.off("exit", removeRecordings);
   }
   await removeOldRuns(resultsDir, keepRuns, folder.id);
   const passed = tests.every((test) => test.status === "passed");

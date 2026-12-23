@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { browserSchema, nonEmptyString } from "./common.js";
+import { captureModeSchema } from "./config.js";
 
 const durationMs = z.number().min(0);
 const finalStatus = z.enum(["passed", "failed"]);
@@ -16,6 +17,25 @@ export const stepCallSchema = z.strictObject({
   file: nonEmptyString.describe("ไฟล์ที่มี step use จากราก project"),
   line: z.int().min(1),
   column: z.int().min(1),
+});
+
+export const storageChangeSchema = z.strictObject({
+  type: z.enum(["localStorage", "sessionStorage", "cookie"]),
+  key: z.string(),
+  change: z.enum(["added", "changed", "removed"]),
+  value: z.string().optional().describe("ไม่มีเมื่อค่าถูกลบ"),
+  scope: z
+    .string()
+    .optional()
+    .describe("domain และ path ของ cookie เช่น example.com/"),
+  httpOnly: z.literal(true).optional(),
+});
+
+export const stepStorageSchema = z.strictObject({
+  origin: nonEmptyString.describe("เว็บที่เปิดอยู่หลังจบ step"),
+  changes: z
+    .array(storageChangeSchema)
+    .describe("ค่าที่ต่างจากครั้งก่อนที่อ่าน origin นี้"),
 });
 
 export const stepReportSchema = z.strictObject({
@@ -44,6 +64,24 @@ export const stepReportSchema = z.strictObject({
   usedFallback: z.string().optional(),
   screenshots: z.array(screenshotReportSchema),
   screenshotError: z.string().optional(),
+  videoTimeMs: z
+    .number()
+    .min(0)
+    .optional()
+    .describe("เวลาเริ่มของ step ใน video ของ test"),
+  storage: stepStorageSchema.optional(),
+});
+
+export const videoReportSchema = z.strictObject({
+  path: nonEmptyString.describe("path จากโฟลเดอร์ของการ run"),
+});
+
+export const networkReportSchema = z.strictObject({
+  har: nonEmptyString.describe("path ของไฟล์ HAR จากโฟลเดอร์ของการ run"),
+  script: nonEmptyString.describe("HAR เดียวกันในไฟล์ที่ report.html อ่านได้"),
+  requests: z.int().min(0),
+  failed: z.int().min(0).describe("status 4xx, 5xx และที่ต่อไม่สำเร็จ"),
+  bytes: z.number().min(0).describe("ขนาด response body รวม"),
 });
 
 export const sessionReportSchema = z.strictObject({
@@ -88,6 +126,10 @@ export const testReportSchema = z.strictObject({
     .optional()
     .describe("บรรทัดที่พังนอก step ใน test ที่เขียนเป็น TypeScript"),
   session: sessionReportSchema.optional(),
+  video: videoReportSchema.optional(),
+  videoError: z.string().optional().describe("เหตุผลที่บันทึกหรือแปลง video ไม่ได้"),
+  network: networkReportSchema.optional(),
+  networkError: z.string().optional(),
   steps: z.array(stepReportSchema),
 });
 
@@ -101,12 +143,19 @@ export const resultsSchema = z.strictObject({
   durationMs,
   capture: z.strictObject({
     screenshots: z.enum(["off", "every-step", "on-failure"]),
+    video: captureModeSchema,
+    network: z.boolean(),
+    storage: z.boolean(),
   }),
   tests: z.array(testReportSchema),
 });
 
 export type ScreenshotReport = z.infer<typeof screenshotReportSchema>;
 export type StepCall = z.infer<typeof stepCallSchema>;
+export type StorageChange = z.infer<typeof storageChangeSchema>;
+export type StepStorage = z.infer<typeof stepStorageSchema>;
+export type VideoReport = z.infer<typeof videoReportSchema>;
+export type NetworkReport = z.infer<typeof networkReportSchema>;
 export type AttemptReport = z.infer<typeof attemptReportSchema>;
 export type SessionReport = z.infer<typeof sessionReportSchema>;
 export type StepReport = z.infer<typeof stepReportSchema>;

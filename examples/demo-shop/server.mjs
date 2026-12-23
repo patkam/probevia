@@ -5,7 +5,7 @@ const products = [
   { name: "หูฟังไร้สาย รุ่น A1", price: 1290 },
   { name: "หูฟังครอบหู รุ่น B2", price: 2490 },
   { name: "สายชาร์จ USB-C", price: 199 },
-  { name: "ลำโพงพกพา", price: 890 },
+  { name: "ลำโพงพกพา", price: 890, soldOut: true },
 ];
 const resultsDelayMs = 300;
 
@@ -34,7 +34,7 @@ function resultsPage(query) {
     .filter(({ name }) => name.includes(query))
     .map(
       ({ name, price }) =>
-        `<li class="card" data-testid="product-card"><span class="name">${escapeHtml(name)}</span> <span class="price">${price} บาท</span></li>`,
+        `<li class="card" data-testid="product-card"><span class="name">${escapeHtml(name)}</span> <span class="price">${price} บาท</span> <button data-product="${escapeHtml(name)}">ใส่ตะกร้า</button></li>`,
     );
   const results =
     cards.length > 0
@@ -44,12 +44,26 @@ function resultsPage(query) {
     "ผลการค้นหา",
     query,
     `<h2>ผลการค้นหา</h2>
+<p role="status"></p>
 <div id="results">กำลังโหลด</div>
 <template id="loaded">${results}</template>
 <script>
 setTimeout(() => {
   document.querySelector("#results").replaceChildren(document.querySelector("#loaded").content);
 }, ${resultsDelayMs});
+document.addEventListener("click", async ({ target }) => {
+  const { product } = target.dataset;
+  if (!product) return;
+  const cart = localStorage.getItem("cart_id") ?? "cart-" + Date.now();
+  localStorage.setItem("cart_id", cart);
+  const response = await fetch("/api/cart", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ cart, product }),
+  });
+  const { message } = await response.json();
+  document.querySelector("[role=status]").textContent = message;
+});
 </script>`,
   );
 }
@@ -84,10 +98,24 @@ function memberOf(request) {
   return session ? decodeURIComponent(session[1]) : "";
 }
 
-async function handlePost(path, request) {
+async function bodyOf(request) {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
-  const form = new URLSearchParams(Buffer.concat(chunks).toString());
+  return Buffer.concat(chunks).toString();
+}
+
+function addToCart({ cart, product }) {
+  const found = products.find(({ name }) => name === product);
+  return found?.soldOut
+    ? { status: 409, body: { error: "sold_out", message: "สินค้าหมด" } }
+    : {
+        status: 200,
+        body: { cart, items: [found], message: "ใส่ตะกร้าแล้ว" },
+      };
+}
+
+async function handlePost(path, request) {
+  const form = new URLSearchParams(await bodyOf(request));
   const email = form.get("email") ?? "";
   if (path === "/logout") {
     return { location: "/login", cookie: "member=; Path=/; Max-Age=0" };
@@ -127,6 +155,14 @@ export async function startShop(port = 0) {
         "set-cookie": result.cookie,
       });
       response.end();
+      return;
+    }
+    if (request.method === "POST" && url.pathname === "/api/cart") {
+      const { status, body } = addToCart(JSON.parse(await bodyOf(request)));
+      response.writeHead(status, {
+        "content-type": "application/json; charset=utf-8",
+      });
+      response.end(JSON.stringify(body));
       return;
     }
     const render = routes.get(url.pathname);
