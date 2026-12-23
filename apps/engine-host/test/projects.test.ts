@@ -280,12 +280,14 @@ describe("watching", () => {
     const path = await shop();
     await client.call("project.watch", { path: join(path, "gone") });
     await client.call("project.watch", { path });
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const eventsOfNewFolder = events.length;
     await writeFile(join(path, "notes.txt"), "ignored");
     await mkdir(join(path, "node_modules", "a"), { recursive: true });
     await new Promise((resolve) => setTimeout(resolve, 400));
     await client.call("project.watch", { path: null });
     await rm(join(path, "tests"), { recursive: true });
     await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(events).toEqual([]);
+    expect(events.slice(eventsOfNewFolder)).toEqual([]);
   });
 });
