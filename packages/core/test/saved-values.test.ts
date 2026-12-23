@@ -153,3 +153,22 @@ it("logs in every time when the login uses a value of the run", async () => {
   });
   expect(prepared.tests[0]).not.toHaveProperty("keptSession");
 });
+
+it("fills in what a command printed, and hides it when it looks secret", async () => {
+  const { seen, result, prepared } = await runWith(
+    {
+      "print.mjs": 'console.log("s3cret-value");\n',
+      "tests/a.probe.yaml": yaml(
+        '  - shell: { run: "node print.mjs", saveAs: api_token }\n    timeout: 15s\n  - goto: "/${api_token}"\n  - goto: /bad\n',
+      ),
+    },
+    { failOn: "/bad" },
+  );
+  expect(gotos(seen)).toEqual(["/s3cret-value", "/bad"]);
+  expect(result.tests[0]?.steps[0]?.output).toEqual({
+    exitCode: 0,
+    stdout: "s3cret-value\n",
+    stderr: "",
+  });
+  expect(prepared.project.secrets.mask("s3cret-value")).toBe("••••");
+}, 20_000);

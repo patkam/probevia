@@ -1,8 +1,13 @@
 #!/usr/bin/env node
+import { constants } from "node:os";
 import { installBrowsers, webDriver } from "@probevia/driver-web";
 import { supportsColor } from "./color.js";
 import { execute } from "./program.js";
 import { askInitQuestions } from "./prompts.js";
+
+for (const signal of ["SIGTERM", "SIGHUP"] as const) {
+  process.once(signal, () => process.exit(128 + constants.signals[signal]));
+}
 
 process.exitCode = await execute(process.argv.slice(2), {
   cwd: process.cwd(),
