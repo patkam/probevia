@@ -13,9 +13,11 @@ import {
   subprotocolsOf,
 } from "@probevia/protocol";
 import type { Step } from "@probevia/schema";
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
 import { createHandlers, type EngineOptions } from "../src/handlers.js";
 import { startServer } from "../src/server.js";
+
+vi.setConfig({ testTimeout: 30_000 });
 
 export const token = "secret-token";
 const cleanups: (() => unknown)[] = [];

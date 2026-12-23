@@ -28,7 +28,7 @@ it("creates a project with one site and two environments, like probevia init", a
   expect(screen.getByRole("alert").textContent).toBe("ยังไม่ได้เลือกโฟลเดอร์");
   calls.folder = location;
   await user.click(await button("เลือกโฟลเดอร์…"));
-  await screen.findByText(`โปรเจกต์จะอยู่ที่ ${location}/ร้านค้า`);
+  await screen.findByText(`โปรเจกต์จะอยู่ที่ ${join(location, "ร้านค้า")}`);
   await next();
   const url = screen.getByLabelText("URL ของเว็บ");
   await typeInto(user, url, "shop.example.com");
