@@ -15,7 +15,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean",
+    "build": "tsup src/index.ts --format esm --dts --clean --external ffmpeg-static",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage --config ../../vitest.config.ts"
   },

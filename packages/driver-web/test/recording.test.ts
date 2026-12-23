@@ -98,6 +98,12 @@ async function pixelAt(file: string, seconds: number): Promise<number[]> {
   return [...stdout];
 }
 
+it("finds the ffmpeg that comes with the built package", async () => {
+  const [bundled, ...others] = await findFfmpeg();
+  expect(bundled).toMatch(/node_modules.ffmpeg-static.ffmpeg(\.exe)?$/);
+  expect(others).toEqual(["ffmpeg"]);
+});
+
 it("films the test, with times that match the clock within half a second", async () => {
   const { session, step } = await open({ video: true });
   await step({ goto: "/" });
