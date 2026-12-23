@@ -278,6 +278,7 @@ describe("watching", () => {
   it("stops when told, and accepts a folder that is gone", async () => {
     const { client, events } = await engine();
     const path = await shop();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     await client.call("project.watch", { path: join(path, "gone") });
     await client.call("project.watch", { path });
     await writeFile(join(path, "notes.txt"), "ignored");
