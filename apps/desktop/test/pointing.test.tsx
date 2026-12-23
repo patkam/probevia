@@ -170,3 +170,18 @@ steps:
   }
   await button("ลบวิธีที่ 2");
 });
+
+it("points at the element a screenshot step takes", async () => {
+  const { user, events, save } = await openTest(`name: ซื้อของ
+steps:
+  - screenshot: { name: ตะกร้า, area: element, element: { css: main } }
+`);
+  await user.click(await button("ชี้ใหม่"));
+  await pointing();
+  act(() => events().picked(picked()));
+  await user.click(await button("ใช้กับ step 1 แทนของเดิม"));
+  const { steps } = await save();
+  expect(steps[0]).toMatchObject({
+    screenshot: { name: "ตะกร้า", element: { role: "button", name: "ค้นหา" } },
+  });
+});

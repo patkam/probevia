@@ -54,3 +54,13 @@ export const fallbackSchema = fallback;
 
 export type SimpleLocator = z.infer<typeof simpleLocatorSchema>;
 export type Locator = z.infer<typeof locatorSchema>;
+
+export function describeLocator(locator: SimpleLocator): string {
+  if ("role" in locator) {
+    return locator.name ? `${locator.role} "${locator.name}"` : locator.role;
+  }
+  const [kind, value] = Object.entries(locator).find(
+    ([key]) => !["exact", "fallback", "frame"].includes(key),
+  ) as [string, string];
+  return `${kind} "${value}"`;
+}

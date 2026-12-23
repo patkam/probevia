@@ -1,9 +1,9 @@
-import { readFile } from "node:fs/promises";
 import {
   insideTests,
   isTypeScriptTest,
   loadFlows,
   parseTest,
+  readText,
   stepFields,
   versionOf,
 } from "@probevia/core";
@@ -15,7 +15,7 @@ export async function readYamlTest(
   file: string,
 ): Promise<TestFile> {
   const full = insideTests(path, file);
-  return parseTest(full, await readFile(full, "utf8")).test;
+  return parseTest(full, await readText(full)).test;
 }
 
 export async function openTest(
@@ -23,7 +23,7 @@ export async function openTest(
   file: string,
 ): Promise<OpenedTest> {
   const full = insideTests(path, file);
-  const text = await readFile(full, "utf8");
+  const text = await readText(full);
   if (isTypeScriptTest(full)) {
     return { written: "typescript", file, source: text };
   }

@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import {
   type FlowFile,
   flowFileShape,
@@ -21,6 +20,7 @@ import {
   ProbeviaError,
 } from "./diagnostics.js";
 import { isTypeScriptTest } from "./discover.js";
+import { readText } from "./replace-file.js";
 import type { Path, Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
 import { loadTypeScriptTests } from "./typescript-loader.js";
@@ -253,7 +253,7 @@ async function loadTypeScript(file: string): Promise<LoadedTest[]> {
       message: "ไม่มี test ในไฟล์ ให้เรียก test หรือ defineTest จาก @probevia/test",
     });
   }
-  const parsed = parseOrUndefined(file, await readFile(file, "utf8"));
+  const parsed = parseOrUndefined(file, await readText(file));
   const tests: LoadedTest[] = [];
   const diagnostics: Diagnostic[] = [];
   for (const item of defined) {
@@ -277,5 +277,5 @@ async function loadTypeScript(file: string): Promise<LoadedTest[]> {
 export async function loadTests(file: string): Promise<LoadedTest[]> {
   return isTypeScriptTest(file)
     ? loadTypeScript(file)
-    : [parseTest(file, await readFile(file, "utf8"))];
+    : [parseTest(file, await readText(file))];
 }

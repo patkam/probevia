@@ -60,5 +60,15 @@
   "checkUrl": "Check the URL in Settings",
   "saveHar": "Save HAR",
   "harSaved": "HAR file saved to",
-  "showFile": "Show this file in its folder"
+  "showFile": "Show this file in its folder",
+  "usedSpare": "The main locator found nothing, so a fallback was used",
+  "usedSpareHelp": "The page may have changed. If the fallback is right, make it the main one so the next run finds it at once",
+  "makeMain": "Make it the main one",
+  "saveStepsFirst": "Save your unsaved steps first",
+  "spare": {
+    "done": "Already the main one",
+    "changed": "This step was edited after the run",
+    "inFlow": "This step is in {{file}}. Change it there",
+    "needsOther": "Cannot search by text, because this step checks a text or a value"
+  }
 }

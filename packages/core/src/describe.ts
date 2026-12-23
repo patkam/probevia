@@ -1,5 +1,6 @@
 import { basename, isAbsolute } from "node:path";
 import {
+  describeLocator,
   type SimpleLocator,
   type Step,
   type StepOf,
@@ -7,18 +8,10 @@ import {
 } from "@probevia/schema";
 import { hideIfSecret } from "./secrets.js";
 
+export { describeLocator };
+
 type ExpectAction = StepOf<"expect">["expect"];
 type StorageAction = StepOf<"storage">["storage"];
-
-export function describeLocator(locator: SimpleLocator): string {
-  if ("role" in locator) {
-    return locator.name ? `${locator.role} "${locator.name}"` : locator.role;
-  }
-  const [kind, value] = Object.entries(locator).find(
-    ([key]) => !["exact", "fallback", "frame"].includes(key),
-  ) as [string, string];
-  return `${kind} "${value}"`;
-}
 
 function describeValue(value: unknown): string {
   if (Array.isArray(value)) return value.map(describeValue).join(", ");
