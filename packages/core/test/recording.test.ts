@@ -68,6 +68,7 @@ describe("MP4", () => {
 interface Recorded {
   har?: string;
   video?: Buffer | false;
+  earlierVideo?: Buffer;
   recording?: Awaited<ReturnType<NonNullable<DriverSession["stopRecording"]>>>;
   failures?: number;
 }
@@ -127,7 +128,9 @@ async function record(settings: Settings, recorded: Recorded = {}) {
           await mkdir(dir, { recursive: true });
           const video = join(dir, "x.webm");
           if (recorded.video !== false) {
-            await writeFile(video, recorded.video ?? film);
+            const last = recorded.video ?? film;
+            const earlier = failures > 0 ? recorded.earlierVideo : undefined;
+            await writeFile(video, earlier ?? last);
           }
           const file = join(dir, "network.har");
           await writeFile(file, recorded.har ?? har(new Date().toISOString()));
@@ -221,8 +224,17 @@ describe("video modes", () => {
       "network.har",
       "network.js",
     ]);
-    const failed = await record({}, { failures: 2 });
-    expect(failed.test.video).toBe("assets/01-a-chromium/video.mp4");
+    const failed = await record(
+      {},
+      { failures: 2, earlierVideo: Buffer.from("video of the first attempt") },
+    );
+    expect(failed.test).toMatchObject({
+      status: "failed",
+      attempts: [{ status: "failed" }, { status: "failed" }],
+      video: "assets/01-a-chromium/video.mp4",
+    });
+    expect(failed.test.videoError).toBeUndefined();
+    expect(failed.opened).toHaveLength(2);
   }, 30_000);
 
   it("keeps WebM and warns when it cannot convert", async () => {
