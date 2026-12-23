@@ -46,23 +46,26 @@ export function createHandlers(
   };
   return {
     "engine.info": async () => ({ version }),
-    "project.summary": ({ path }) => summarize(path),
-    "project.settings": ({ path }) => readSettings(path, processEnv),
-    "project.update": async ({ path, changes }) => {
-      await inTurn(() => changeSettings(path, changes));
-      return readSettings(path, processEnv);
-    },
-    "project.changeUrl": async ({ path, url }) => {
-      await inTurn(() => changeUrl(path, url));
-      return readSettings(path, processEnv);
-    },
+    "project.summary": ({ path }) => inTurn(() => summarize(path)),
+    "project.settings": ({ path }) =>
+      inTurn(() => readSettings(path, processEnv)),
+    "project.update": ({ path, changes }) =>
+      inTurn(async () => {
+        await changeSettings(path, changes);
+        return readSettings(path, processEnv);
+      }),
+    "project.changeUrl": ({ path, url }) =>
+      inTurn(async () => {
+        await changeUrl(path, url);
+        return readSettings(path, processEnv);
+      }),
     "project.create": create,
     "project.watch": async ({ path }) => {
       watcher.watch(path);
       return null;
     },
     "project.runs": ({ path, limit }) => listRuns(path, limit),
-    "tests.list": ({ path }) => listTests(path),
+    "tests.list": ({ path }) => inTurn(() => listTests(path)),
     "tests.setTags": async ({ path, file, tags }) => {
       await inTurn(() => setTestTags(path, file, tags));
       return null;
@@ -70,7 +73,7 @@ export function createHandlers(
     "tests.move": async ({ path, file, suite }) => ({
       file: displayPath(await moveTest(path, file, suite), path),
     }),
-    "run.start": (params) => runs.start(params),
+    "run.start": (params) => inTurn(() => runs.start(params)),
     "browser.status": async ({ browser }) => ({
       installed: options.isBrowserInstalled(browser),
     }),
