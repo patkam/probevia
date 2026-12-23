@@ -35,7 +35,8 @@ export function createTerminalReporter(
   events.on("stepEnd", (result) => {
     const { status, step, position, error, usedFallback, screenshotError } =
       result;
-    const time = status === "skipped" ? "ข้าม" : formatTime(result.durationMs);
+    const skipped = result.reusedSession ? "ใช้ session เดิม" : "ข้าม";
+    const time = status === "skipped" ? skipped : formatTime(result.durationMs);
     out(`  ${marks[status]} ${describeStep(step)} (${time})`);
     if (usedFallback) out(`      ใช้ locator สำรอง ${usedFallback}`);
     if (screenshotError) out(`      ถ่ายภาพไม่ได้: ${screenshotError}`);
@@ -47,6 +48,9 @@ export function createTerminalReporter(
       }
     }
   });
+  events.on("sessionExpired", ({ keptSession }) =>
+    out(`  session เดิมของ ${keptSession?.flow} ใช้ไม่ได้แล้ว login ใหม่`),
+  );
   events.on("testEnd", (result) => {
     const { steps, error, status, durationMs } = result;
     const reported = steps.some((step) => step.error !== undefined);

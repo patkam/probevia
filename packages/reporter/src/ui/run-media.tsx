@@ -54,7 +54,9 @@ export function RunMedia({ step, mode }: RunMediaProps) {
   if (screenshotError !== undefined && screenshots.length === 0) {
     return <Note>{t("screenshotFailed", { reason: screenshotError })}</Note>;
   }
-  if (status === "skipped") return <Note>{t("notRun")}</Note>;
+  if (status === "skipped") {
+    return <Note>{t(step.reusedSession ? "sessionReused" : "notRun")}</Note>;
+  }
   if (screenshots.length === 0) return <Note>{t(`noScreenshot.${mode}`)}</Note>;
   return (
     <div className="flex flex-col gap-3">

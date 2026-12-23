@@ -4,6 +4,7 @@ import { type Diagnostic, mergeCallers, ProbeviaError } from "./diagnostics.js";
 import { discoverTests } from "./discover.js";
 import { expandSteps, type StepOrigin } from "./expand.js";
 import { type FlowLibrary, loadFlows } from "./flows.js";
+import { findKeptSession, type KeptSession } from "./kept-session.js";
 import { didYouMean } from "./suggest.js";
 import { type LoadedTest, loadTest } from "./test-loader.js";
 import { type EnvironmentVariables, interpolate, toText } from "./variables.js";
@@ -29,6 +30,7 @@ export interface PreparedTest {
   baseUrl?: string;
   steps: Step[];
   positions: StepOrigin[];
+  keptSession?: KeptSession;
 }
 
 export interface PreparedRun {
@@ -107,6 +109,12 @@ function prepareTest(
           }
         : undefined,
   });
+  const keptSession = findKeptSession(
+    expanded.steps,
+    library,
+    config.settings.keepSession,
+    baseUrl,
+  );
   return {
     tests: browsers.map((browser) => ({
       file,
@@ -116,6 +124,7 @@ function prepareTest(
       ...(baseUrl ? { baseUrl } : {}),
       steps: expanded.steps.map(({ step }) => step),
       positions: expanded.steps.map(({ origin }) => origin),
+      ...(keptSession ? { keptSession } : {}),
     })),
     diagnostics: [
       ...own.diagnostics,
@@ -142,6 +151,22 @@ async function loadAll(files: readonly string[]): Promise<LoadedTest[]> {
   return loaded;
 }
 
+function checkKeepSession(
+  { config }: ProjectContext,
+  library: FlowLibrary,
+): void {
+  const names = [...library.keys()];
+  const listed = config.settings.keepSession || [];
+  const unknown = listed.filter((name) => !library.has(name));
+  if (unknown.length === 0) return;
+  throw new ProbeviaError(
+    unknown.map((name) => ({
+      ...(config.file === undefined ? {} : { file: config.file }),
+      message: `keepSession: ไม่มี reusable steps "${name}"${didYouMean(name, names)}`,
+    })),
+  );
+}
+
 export async function prepareRun(
   options: PrepareOptions,
 ): Promise<PreparedRun> {
@@ -156,6 +181,7 @@ export async function prepareRun(
       (config.envName !== undefined && test.env.includes(config.envName)),
   );
   const library = await loadFlows(config.root);
+  checkKeepSession(project, library);
   const forced = options.overrides?.browser;
   const prepared = included.map((loadedTest) =>
     prepareTest(

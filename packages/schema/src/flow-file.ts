@@ -8,6 +8,10 @@ export const flowFileShape = {
     .record(variableNameSchema, scalarSchema.nullable())
     .optional()
     .describe("ค่าที่รับจาก with ใส่ค่าเริ่มต้นได้ ถ้าเว้นว่างผู้เรียกต้องส่ง"),
+  keepSession: z
+    .boolean()
+    .optional()
+    .describe("login ครั้งเดียวต่อการ run แล้วให้ test ต่อไปใช้ session เดิม"),
 };
 
 export const flowFileSchema = z.strictObject({

@@ -64,6 +64,11 @@ export function TestDetails({ test, mode }: TestDetailsProps) {
             </span>
           ))}
         </p>
+        {test.session && (
+          <p className="text-xs text-muted wrap-anywhere">
+            {t(`session.${test.session.state}`, { flow: test.session.flow })}
+          </p>
+        )}
       </header>
       <Outcome test={test} />
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
