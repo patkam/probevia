@@ -12,9 +12,12 @@ import {
   type SessionOptions,
 } from "@probevia/core";
 import type { Har, Step } from "@probevia/schema";
-import { chromium } from "playwright-core";
+import { chromium, firefox, webkit } from "playwright-core";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { webDriver } from "../src/index.js";
+import { testedBrowser } from "./tested-browser.js";
+
+const browserType = { chromium, firefox, webkit }[testedBrowser];
 
 let server: Server;
 let baseUrl: string;
@@ -54,7 +57,7 @@ afterAll(async () => {
 async function open(recording: Partial<RecordingOptions> = {}) {
   const options: SessionOptions = {
     testFile: join(dir, "a.probe.yaml"),
-    browser: "chromium",
+    browser: testedBrowser,
     baseUrl,
     recording: {
       dir: await mkdtemp(join(dir, "session-")),
@@ -138,7 +141,7 @@ it("records requests with their bodies in a HAR", async () => {
 }, 30_000);
 
 it("goes on without a video when filming cannot start", async () => {
-  const browser = await chromium.launch();
+  const browser = await browserType.launch();
   const newContext = browser.newContext.bind(browser);
   vi.spyOn(browser, "newContext").mockImplementation(async (options) => {
     const context = await newContext({ ...options, recordVideo: undefined });
@@ -149,7 +152,7 @@ it("goes on without a video when filming cannot start", async () => {
     }
     return context;
   });
-  vi.spyOn(chromium, "launch").mockResolvedValue(browser);
+  vi.spyOn(browserType, "launch").mockResolvedValue(browser);
   const { session, step } = await open({ video: true });
   await step({ goto: "/" });
   expect(await session.stopRecording?.()).toEqual({
@@ -159,7 +162,7 @@ it("goes on without a video when filming cannot start", async () => {
 }, 30_000);
 
 it("says why nothing was recorded when the page cannot close", async () => {
-  const browser = await chromium.launch();
+  const browser = await browserType.launch();
   const newContext = browser.newContext.bind(browser);
   vi.spyOn(browser, "newContext").mockImplementation(async (options) => {
     const context = await newContext(options);
@@ -168,7 +171,7 @@ it("says why nothing was recorded when the page cannot close", async () => {
     );
     return context;
   });
-  vi.spyOn(chromium, "launch").mockResolvedValue(browser);
+  vi.spyOn(browserType, "launch").mockResolvedValue(browser);
   const both = await open({ video: true, network: true });
   expect(await both.session.stopRecording?.()).toEqual({
     videoError: "stuck",
