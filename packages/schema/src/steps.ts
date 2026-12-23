@@ -52,9 +52,17 @@ export const expectSchema = z.union([
 
 const storageType = z.enum(["localStorage", "sessionStorage", "cookie"]);
 
+const webStorageType = storageType.exclude(["cookie"]);
+
 const storageSchema = z.union([
   z.strictObject({
-    type: storageType,
+    type: webStorageType,
+    key: nonEmptyString,
+    value: z.string(),
+    set: z.literal(true),
+  }),
+  z.strictObject({
+    type: storageType.extract(["cookie"]),
     key: nonEmptyString,
     value: z.string(),
     set: z.literal(true),

@@ -62,6 +62,18 @@ describe("invalid files", () => {
       "repeated browser",
       { ...withStep({ goto: "/" }), browsers: ["webkit", "webkit"] },
     ],
+    [
+      "a domain outside cookie",
+      withStep({
+        storage: {
+          type: "localStorage",
+          key: "a",
+          value: "b",
+          set: true,
+          domain: "example.com",
+        },
+      }),
+    ],
     ["storage without an action", withStep({ storage: { type: "cookie" } })],
   ])("%s is rejected by zod and JSON Schema", (_name, content) => {
     expect(testFileSchema.safeParse(content).success).toBe(false);

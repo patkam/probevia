@@ -4,8 +4,10 @@ import {
   type StepOf,
   stepNameOf,
 } from "@probevia/schema";
+import { hideIfSecret } from "./secrets.js";
 
 type ExpectAction = StepOf<"expect">["expect"];
+type StorageAction = StepOf<"storage">["storage"];
 
 export function describeLocator(locator: SimpleLocator): string {
   if ("role" in locator) {
@@ -51,6 +53,20 @@ function describeExpect(action: ExpectAction): string {
   return [describeLocator(locator), ...checks].join(" ");
 }
 
+function describeStorage(action: StorageAction): string {
+  if ("clear" in action) return `clear ${action.type}`;
+  const { type, key } = action;
+  if ("remove" in action) return `remove ${type} "${key}"`;
+  if ("set" in action) {
+    return `set ${type} "${key}" = "${hideIfSecret(key, action.value)}"`;
+  }
+  const checks = Object.entries(action.expect).map(([name, value]) => [
+    name,
+    typeof value === "string" ? hideIfSecret(key, value) : value,
+  ]);
+  return `expect ${type} "${key}" ${describeValue(Object.fromEntries(checks))}`;
+}
+
 export function describeStep(step: Step): string {
   const name = stepNameOf(step);
   if ("goto" in step) return `goto ${step.goto}`;
@@ -82,5 +98,6 @@ export function describeStep(step: Step): string {
     const { screenshot } = step;
     return `screenshot "${typeof screenshot === "string" ? screenshot : screenshot.name}"`;
   }
+  if ("storage" in step) return `storage ${describeStorage(step.storage)}`;
   return name;
 }

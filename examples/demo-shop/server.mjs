@@ -54,8 +54,19 @@ setTimeout(() => {
   );
 }
 
+const homeContent = `<p>พิมพ์ชื่อสินค้าแล้วกดค้นหา</p>
+<aside id="welcome" hidden>ยินดีต้อนรับสู่ร้านตัวอย่าง <button>เข้าใจแล้ว</button></aside>
+<script>
+const welcome = document.querySelector("#welcome");
+welcome.hidden = localStorage.getItem("welcome_seen") === "yes";
+welcome.querySelector("button").addEventListener("click", () => {
+  localStorage.setItem("welcome_seen", "yes");
+  welcome.hidden = true;
+});
+</script>`;
+
 const routes = new Map([
-  ["/", () => page("ร้านตัวอย่าง", "", "<p>พิมพ์ชื่อสินค้าแล้วกดค้นหา</p>")],
+  ["/", () => page("ร้านตัวอย่าง", "", homeContent)],
   ["/search", (url) => resultsPage(url.searchParams.get("q") ?? "")],
 ]);
 
