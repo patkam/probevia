@@ -1,0 +1,12 @@
+name: Open a product in English
+tags: [product, english]
+target: shop-web
+steps:
+  - goto: /en
+  - type: { into: { placeholder: Search products }, text: speaker }
+  - click: { role: button, name: Search }
+  - click: { role: link, name: Portable speaker }
+  - expect: { css: h2, text: Portable speaker }
+  - expect: { testId: price, text: 890 THB }
+  - click: { role: button, name: Add to cart }
+  - expect: { role: status, text: Sold out }

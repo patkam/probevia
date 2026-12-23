@@ -1,108 +1,18 @@
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
+import { loginPage, renderPage } from "./pages.mjs";
+import {
+  findProduct,
+  inLanguage,
+  productsCsv,
+  searchProducts,
+} from "./products.mjs";
+import { texts } from "./texts.mjs";
 
-const products = [
-  { name: "หูฟังไร้สาย รุ่น A1", price: 1290 },
-  { name: "หูฟังครอบหู รุ่น B2", price: 2490 },
-  { name: "สายชาร์จ USB-C", price: 199 },
-  { name: "ลำโพงพกพา", price: 890, soldOut: true },
-];
-const resultsDelayMs = 300;
-
-const escapeHtml = (value) =>
-  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-
-function page(title, query, content) {
-  return `<!doctype html>
-<html lang="th">
-<head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head>
-<body>
-<header>
-  <h1>ร้านตัวอย่าง</h1>
-  <form action="/search">
-    <input type="search" name="q" placeholder="ค้นหาสินค้า" data-testid="search-input" value="${escapeHtml(query)}">
-    <button class="search">ค้นหา</button>
-  </form>
-</header>
-<main>${content}</main>
-</body>
-</html>`;
-}
-
-function resultsPage(query) {
-  const cards = products
-    .filter(({ name }) => name.includes(query))
-    .map(
-      ({ name, price }) =>
-        `<li class="card" data-testid="product-card"><span class="name">${escapeHtml(name)}</span> <span class="price">${price} บาท</span> <button data-product="${escapeHtml(name)}">ใส่ตะกร้า</button></li>`,
-    );
-  const results =
-    cards.length > 0
-      ? `<ul class="results">${cards.join("")}</ul>`
-      : "<p>ไม่พบสินค้า</p>";
-  return page(
-    "ผลการค้นหา",
-    query,
-    `<h2>ผลการค้นหา</h2>
-<p role="status"></p>
-<div id="results">กำลังโหลด</div>
-<template id="loaded">${results}</template>
-<script>
-setTimeout(() => {
-  document.querySelector("#results").replaceChildren(document.querySelector("#loaded").content);
-}, ${resultsDelayMs});
-document.addEventListener("click", async ({ target }) => {
-  const { product } = target.dataset;
-  if (!product) return;
-  const cart = localStorage.getItem("cart_id") ?? "cart-" + Date.now();
-  localStorage.setItem("cart_id", cart);
-  const response = await fetch("/api/cart", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ cart, product }),
-  });
-  const { message } = await response.json();
-  document.querySelector("[role=status]").textContent = message;
-});
-</script>`,
-  );
-}
-
-const productsCsv = () =>
-  ["name,price", ...products.map(({ name, price }) => `${name},${price}`)]
-    .join("\n")
-    .concat("\n");
-
-const homeContent = `<p>พิมพ์ชื่อสินค้าแล้วกดค้นหา</p>
-<p><a href="/products.csv" download>ดาวน์โหลดรายการสินค้า</a></p>
-<aside id="welcome" hidden>ยินดีต้อนรับสู่ร้านตัวอย่าง <button>เข้าใจแล้ว</button></aside>
-<script>
-const welcome = document.querySelector("#welcome");
-welcome.hidden = localStorage.getItem("welcome_seen") === "yes";
-welcome.querySelector("button").addEventListener("click", () => {
-  localStorage.setItem("welcome_seen", "yes");
-  welcome.hidden = true;
-});
-</script>`;
-
+const script = readFileSync(new URL("shop.js", import.meta.url));
 const demoPassword = "demo-shop";
-
-const loginContent = (error = "") => `<h2>เข้าสู่ระบบ</h2>
-<p role="alert">${escapeHtml(error)}</p>
-<form method="post" action="/login">
-  <label>อีเมล <input name="email" type="email"></label>
-  <label>รหัสผ่าน <input name="password" type="password"></label>
-  <button>เข้าสู่ระบบ</button>
-</form>`;
-
-const accountContent = (email) => `<h2>บัญชีของฉัน</h2>
-<p data-testid="email">${escapeHtml(email)}</p>
-<form method="post" action="/logout"><button>ออกจากระบบ</button></form>`;
-
-function memberOf(request) {
-  const session = /(?:^|; )member=([^;]*)/.exec(request.headers.cookie ?? "");
-  return session ? decodeURIComponent(session[1]) : "";
-}
+const resultsDelayMs = 300;
 
 async function bodyOf(request) {
   const chunks = [];
@@ -110,82 +20,116 @@ async function bodyOf(request) {
   return Buffer.concat(chunks).toString();
 }
 
-function addToCart({ cart, product }) {
-  const found = products.find(({ name }) => name === product);
-  return found?.soldOut
-    ? { status: 409, body: { error: "sold_out", message: "สินค้าหมด" } }
-    : {
-        status: 200,
-        body: { cart, items: [found], message: "ใส่ตะกร้าแล้ว" },
-      };
+function send(response, status, type, body, headers = {}) {
+  response.writeHead(status, {
+    "content-type": `${type}; charset=utf-8`,
+    ...headers,
+  });
+  response.end(body);
 }
 
-async function handlePost(path, request) {
-  const form = new URLSearchParams(await bodyOf(request));
-  const email = form.get("email") ?? "";
-  if (path === "/logout") {
-    return { location: "/login", cookie: "member=; Path=/; Max-Age=0" };
+const sendHtml = (response, status, html) =>
+  send(response, status, "text/html", html);
+
+const sendJson = (response, status, value) =>
+  send(response, status, "application/json", JSON.stringify(value));
+
+function memberOf(request) {
+  const session = /(?:^|; )member=([^;]*)/.exec(request.headers.cookie ?? "");
+  return session ? decodeURIComponent(session[1]) : "";
+}
+
+function viewOf(request, url) {
+  const [, language, rest] = /^\/(en)(\/.*)?$/.exec(url.pathname) ?? [];
+  return {
+    language: language ?? "th",
+    path: language ? (rest ?? "/") : url.pathname,
+    query: url.searchParams.get("q") ?? "",
+    member: memberOf(request),
+  };
+}
+
+async function handleForm(request, response, view) {
+  const prefix = view.language === "th" ? "" : `/${view.language}`;
+  const redirect = (path, cookie) => {
+    response.writeHead(303, {
+      location: `${prefix}${path}`,
+      "set-cookie": cookie,
+    });
+    response.end();
+  };
+  if (view.path === "/logout") {
+    redirect("/login", "member=; Path=/; Max-Age=0");
+    return;
   }
-  return email && form.get("password") === demoPassword
-    ? {
-        location: "/account",
-        cookie: `member=${encodeURIComponent(email)}; Path=/; HttpOnly`,
-      }
-    : { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" };
+  const form = new URLSearchParams(await bodyOf(request));
+  const email = form.get("email");
+  if (email && form.get("password") === demoPassword) {
+    const member = encodeURIComponent(email);
+    redirect("/account", `member=${member}; Path=/; HttpOnly`);
+    return;
+  }
+  sendHtml(response, 401, loginPage(view, texts[view.language].wrongLogin));
 }
 
-const routes = new Map([
-  ["/login", () => page("เข้าสู่ระบบ", "", loginContent())],
-  [
-    "/account",
-    (_url, member) =>
-      page("บัญชีของฉัน", "", member ? accountContent(member) : loginContent()),
-  ],
-  ["/", () => page("ร้านตัวอย่าง", "", homeContent)],
-  ["/search", (url) => resultsPage(url.searchParams.get("q") ?? "")],
-]);
+async function handleCart(request, url, carts, language) {
+  const { cart, product } =
+    request.method === "GET"
+      ? { cart: url.searchParams.get("cart") }
+      : JSON.parse(await bodyOf(request));
+  const text = texts[language];
+  const ids = carts.get(cart) ?? [];
+  const answer = (status, items, message) => ({
+    status,
+    body: {
+      items: items.map((id) => inLanguage(findProduct(id), language)),
+      message,
+    },
+  });
+  if (request.method === "GET") return answer(200, ids, "");
+  if (request.method === "DELETE") {
+    const left = ids.filter((id) => id !== product);
+    carts.set(cart, left);
+    return answer(200, left, "");
+  }
+  const found = findProduct(product);
+  if (!found) return answer(404, ids, text.noResults);
+  if (found.soldOut) return answer(409, ids, text.soldOut);
+  carts.set(cart, [...ids, product]);
+  return answer(200, [...ids, product], text.added);
+}
 
 export async function startShop(port = 0) {
+  const carts = new Map();
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
-    const headers = { "content-type": "text/html; charset=utf-8" };
-    if (request.method === "POST" && /^\/(login|logout)$/.test(url.pathname)) {
-      const result = await handlePost(url.pathname, request);
-      if (result.error) {
-        response.writeHead(401, headers);
-        response.end(page("เข้าสู่ระบบ", "", loginContent(result.error)));
-        return;
-      }
-      response.writeHead(303, {
-        location: result.location,
-        "set-cookie": result.cookie,
-      });
-      response.end();
-      return;
-    }
-    if (request.method === "POST" && url.pathname === "/api/cart") {
-      const { status, body } = addToCart(JSON.parse(await bodyOf(request)));
-      response.writeHead(status, {
-        "content-type": "application/json; charset=utf-8",
-      });
-      response.end(JSON.stringify(body));
-      return;
-    }
-    if (url.pathname === "/products.csv") {
-      response.writeHead(200, {
-        "content-type": "text/csv; charset=utf-8",
+    const view = viewOf(request, url);
+    const language = url.searchParams.get("language") === "en" ? "en" : "th";
+    if (url.pathname === "/shop.js") {
+      send(response, 200, "text/javascript", script);
+    } else if (url.pathname === "/products.csv") {
+      send(response, 200, "text/csv", productsCsv(), {
         "content-disposition": 'attachment; filename="products.csv"',
       });
-      response.end(productsCsv());
-      return;
+    } else if (url.pathname === "/api/products") {
+      const maxPrice = Number(url.searchParams.get("maxPrice") ?? Infinity);
+      const found = searchProducts({ query: view.query, maxPrice, language });
+      setTimeout(
+        () => sendJson(response, 200, { products: found }),
+        resultsDelayMs,
+      );
+    } else if (url.pathname === "/api/cart") {
+      const { status, body } = await handleCart(request, url, carts, language);
+      sendJson(response, status, body);
+    } else if (
+      request.method === "POST" &&
+      ["/login", "/logout"].includes(view.path)
+    ) {
+      await handleForm(request, response, view);
+    } else {
+      const { status, html } = renderPage(view);
+      sendHtml(response, status, html);
     }
-    const render = routes.get(url.pathname);
-    response.writeHead(render ? 200 : 404, headers);
-    response.end(
-      render
-        ? render(url, memberOf(request))
-        : page("ไม่พบหน้า", "", "<p>ไม่พบหน้านี้</p>"),
-    );
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);

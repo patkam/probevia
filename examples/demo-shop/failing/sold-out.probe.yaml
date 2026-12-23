@@ -1,5 +1,5 @@
 name: ใส่สินค้าที่หมดลงตะกร้า
-tags: [cart]
+tags: [demo-fail, cart]
 target: shop-web
 steps:
   - goto: /

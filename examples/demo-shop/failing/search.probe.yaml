@@ -1,5 +1,5 @@
 name: ค้นหาสินค้า (ตั้งใจให้พัง)
-tags: [smoke, search]
+tags: [demo-fail, search]
 target: shop-web
 steps:
   - goto: /
