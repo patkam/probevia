@@ -11,8 +11,8 @@ import {
 } from "@probevia/schema";
 import { type CsvError, parse } from "csv-parse/sync";
 import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
+import { safeFileName } from "./file-names.js";
 import { replaceFile } from "./replace-file.js";
-import { safeFileName } from "./run-folder.js";
 import { looksSecret } from "./secrets.js";
 import { didYouMean } from "./suggest.js";
 

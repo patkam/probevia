@@ -2,12 +2,13 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import {
   displayPath,
+  mediaFilesOf,
   type PreparedRun,
   type RunResult,
   recordRuns,
 } from "@probevia/core";
 import type { Language } from "@probevia/messages";
-import type { Results } from "@probevia/schema";
+import { mediaScriptGlobal, type Results } from "@probevia/schema";
 import { toHtml } from "./html.js";
 import { toJunitXml } from "./junit.js";
 import { toResults } from "./results.js";
@@ -33,6 +34,19 @@ async function saveResults(file: string, results: Results): Promise<void> {
   await rename(unfinished, file);
 }
 
+async function writeMediaScripts(dir: string, { tests }: Results) {
+  for (const { path } of tests.flatMap(mediaFilesOf)) {
+    const file = join(dir, path);
+    const content = await readFile(file).catch(() => undefined);
+    if (!content) continue;
+    const base64 = content.toString("base64");
+    await writeFile(
+      `${file}.js`,
+      `globalThis.${mediaScriptGlobal}("${base64}");\n`,
+    );
+  }
+}
+
 export async function writeReports(
   prepared: PreparedRun,
   run: RunResult,
@@ -51,6 +65,7 @@ export async function writeReports(
   const template = await readFile(templateFile, "utf8");
   await writeFile(files.junit, junit);
   await writeFile(files.html, toHtml(template, results, language));
+  await writeMediaScripts(run.dir, results);
   await saveResults(files.json, results);
   try {
     await recordRuns(dirname(run.dir));

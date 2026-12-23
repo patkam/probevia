@@ -48,6 +48,16 @@ if (!globalThis.ResizeObserver) {
   };
 }
 
+if (!globalThis.IntersectionObserver) {
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+}
+
 export async function folder(files: Record<string, string> = {}) {
   const dir = await mkdtemp(join(tmpdir(), "probevia-app-"));
   cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }));

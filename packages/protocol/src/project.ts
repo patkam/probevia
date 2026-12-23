@@ -32,6 +32,12 @@ export interface RunSummary {
   reportFile: string;
 }
 
+export interface RunPage {
+  runs: RunSummary[];
+  total: number;
+  environments: string[];
+}
+
 export type ProjectState = "ready" | "missing" | "noConfig" | "invalid";
 
 export interface ProjectSummary {

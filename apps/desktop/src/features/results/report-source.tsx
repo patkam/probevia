@@ -1,6 +1,6 @@
+import { harFileName } from "@probevia/core/file-names";
 import type { RunResults } from "@probevia/protocol";
 import {
-  harFileName,
   type ReportSource,
   ReportSourceContext,
   toRelativeUrl,
@@ -13,6 +13,11 @@ import { useAttempt } from "../../app/failures.js";
 import { usePlatform } from "../../app/platform.js";
 import { Dialog } from "../../components/ui/dialog.js";
 import { StepText } from "../tests/step-text.js";
+import {
+  AllMediaButton,
+  MediaButton,
+  ShownRunContext,
+} from "./media-buttons.js";
 
 function pathInFolder(folder: string, path: string): string {
   const separator = folder.includes("\\") ? "\\" : "/";
@@ -40,10 +45,12 @@ export function useSaveHar(path: string, runId: string) {
 }
 
 export function ReportSourceProvider({
+  path,
   run,
   saveHar,
   children,
 }: {
+  path: string;
   run: RunResults;
   saveHar: SaveHar;
   children: ReactNode;
@@ -68,6 +75,10 @@ export function ReportSourceProvider({
     };
     return { urlOf, loadHar };
   }, [port, files]);
+  const shownRun = useMemo(
+    () => ({ path, runId: run.results.id }),
+    [path, run.results.id],
+  );
   const source: ReportSource = {
     ...links,
     openFile: (file) => {
@@ -81,10 +92,12 @@ export function ReportSourceProvider({
       const known = stepSchema.safeParse(step);
       return known.success ? <StepText step={known.data} /> : description;
     },
+    DownloadButton: MediaButton,
+    mediaActions: (test) => <AllMediaButton test={test} />,
   };
   return (
     <ReportSourceContext value={source}>
-      {children}
+      <ShownRunContext value={shownRun}>{children}</ShownRunContext>
       {picture !== undefined && (
         <Dialog
           title={t("picture")}

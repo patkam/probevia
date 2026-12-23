@@ -7,13 +7,13 @@ import { findFfmpeg } from "./convert-video.js";
 import { testFileName } from "./discover.js";
 import { DownloadFolder } from "./download-folder.js";
 import type { Driver, SessionState } from "./driver.js";
+import { safeFileName } from "./file-names.js";
 import { readGitState } from "./git-state.js";
 import type { PreparedRun, PreparedTest } from "./prepare.js";
 import {
   createRunFolder,
   type RunFolder,
   removeOldRuns,
-  safeFileName,
 } from "./run-folder.js";
 import { RunPools, TestPools } from "./run-pools.js";
 import type {

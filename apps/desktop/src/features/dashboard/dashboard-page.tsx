@@ -36,10 +36,11 @@ export function DashboardPage({ path }: { path: string }) {
   const format = useFormat();
   const { go } = useNavigation();
   const { data: project } = useProjectQuery("project.summary", { path });
-  const { data: runs, error } = useProjectQuery("project.runs", {
+  const { data, error } = useProjectQuery("project.runs", {
     path,
     limit: recentRuns,
   });
+  const runs = data?.runs;
   const lastRun = project?.lastRun;
   return (
     <>

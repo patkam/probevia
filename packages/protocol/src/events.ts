@@ -57,6 +57,7 @@ export type EngineEvent =
       reportFile: string;
     }
   | { type: "runBroken"; runId: string; message: EngineMessage }
+  | { type: "exportProgress"; to: string; done: number; total: number }
   | { type: "recordingChanged"; recording: Recording }
   | { type: "elementPointed"; element: PointedElement | null }
   | { type: "elementPicked"; element: PickedElement | null }

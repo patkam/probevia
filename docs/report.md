@@ -10,16 +10,20 @@ probevia-results/20261223-141023-ab12cd/
 └── assets/
     ├── 01-search-chromium/
     │   ├── 05-failed.png
+    │   ├── 05-failed.png.js
     │   ├── 07-หลังค้นหา.png
+    │   ├── 07-หลังค้นหา.png.js
     │   ├── network.har
     │   ├── network.js
-    │   └── video.mp4
+    │   ├── video.mp4
+    │   └── video.mp4.js
     └── downloads/
         └── 02-orders-chromium/
             └── 03-report.csv
 ```
 
 - **`report.html`:** เปิดด้วย browser ได้โดยไม่ต้องต่อเน็ต เริ่มที่ step ที่พัง และสลับไทยกับอังกฤษได้ ภาพ video และ network อยู่ใน `assets/` ถ้าจะย้ายหรือส่งให้คนอื่นต้องส่งทั้งโฟลเดอร์
+- **ปุ่มดาวน์โหลดใน `report.html`:** เก็บภาพของ step หรือวิดีโอของ test ไปแนบที่อื่นได้ ชื่อไฟล์บอก test และ step เช่น `search-run-step-5.png` กับ `search-run.mp4` Chrome ไม่ยอมดาวน์โหลดไฟล์ข้าง report ที่เปิดจากเครื่องโดยตรง จึงมีสำเนา `.js` ของภาพและวิดีโอแต่ละไฟล์ ถ้าลบสำเนาทิ้ง ปุ่มจะเปิดไฟล์แทน
 - **`results.json`:** ข้อมูลเดียวกันสำหรับโปรแกรมอื่น มี `version` และตรวจด้วย `packages/schema/dist/results.schema.json` ได้ path ทุกตัวนับจากราก project หรือโฟลเดอร์ของการ run จึงย้ายไปเครื่องอื่นได้
 - **`id`, `source` และ `git` ใน `results.json`:** `id` เป็น UUID `source` บอกว่าสั่งจาก `app`, `cli` หรือ `mcp` ส่วน `git` มี commit และ branch ขณะ run ถ้า project อยู่ใน git ไฟล์ `version: 1` จาก Probevia รุ่นก่อนยังเปิดได้
 - **`stopped` ใน `results.json`:** มีเมื่อ run ถูกหยุดก่อนจบ step ที่ยังไม่ได้ทำเป็น `skipped`

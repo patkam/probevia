@@ -37,6 +37,12 @@ const th = {
   },
   poolRows: "ข้อมูลใช้ครั้งเดียวที่ใช้ไป",
   poolRow: "ใช้ข้อมูล {{pool}} แถวที่ {{row}}",
+  media: {
+    pictures: "{{count}} ภาพ",
+    video: "video {{length}}",
+    savePicture: "ดาวน์โหลดภาพนี้",
+    saveVideo: "ดาวน์โหลดวิดีโอ",
+  },
   noScreenshot: {
     off: "ไม่มีภาพของ step นี้ เพราะตั้ง capture.screenshots เป็น off",
     "on-failure":
@@ -179,6 +185,12 @@ const en: typeof th = {
   },
   poolRows: "Pool rows used",
   poolRow: "Used row {{row}} of {{pool}}",
+  media: {
+    pictures: "Pictures: {{count}}",
+    video: "video {{length}}",
+    savePicture: "Download this picture",
+    saveVideo: "Download video",
+  },
   noScreenshot: {
     off: "No screenshot of this step, because capture.screenshots is off",
     "on-failure":

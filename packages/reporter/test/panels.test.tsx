@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { harFileName } from "@probevia/core/file-names";
 import type { Har, HarEntry, StepReport } from "@probevia/schema";
 import {
   act,
@@ -24,7 +25,6 @@ import {
   toCurl,
   typeOf,
 } from "../src/ui/request-text.js";
-import { harFileName } from "../src/ui/save-har.js";
 import { type ReportControls, TestDetails } from "../src/ui/test-details.js";
 import { failedTest, results, step, test } from "./sample.js";
 
@@ -102,6 +102,107 @@ describe("video", () => {
     );
     const asWebm = { video: { path: "a.webm" }, videoError: "เก็บเป็น WebM" };
     expect(await reasonFor(asWebm)).toContain("เก็บเป็น WebM");
+  });
+});
+
+describe("downloads", () => {
+  const shot = (path: string) => ({ name: path, path, automatic: false });
+  const links = () =>
+    screen
+      .queryAllByRole("link", { name: /ดาวน์โหลด/ })
+      .map((link) => link.getAttribute("download"));
+
+  it("offers the picture that is shown, and the video only when there is one", async () => {
+    const filmed = test({
+      video: { path: "assets/v.mp4" },
+      steps: [
+        step("goto /", { screenshots: [shot("a.png")] }),
+        step("press Enter"),
+        step("screenshot", { screenshots: [shot("b.png"), shot("c.png")] }),
+      ],
+    });
+    render(<App results={results([filmed])} />);
+    expect(links()).toEqual([
+      "search-run.mp4",
+      "search-run-step-3.png",
+      "search-run-step-3-2.png",
+    ]);
+    expect(screen.getByText(/3 ภาพ · video –/)).toBeTruthy();
+    const [probe] = document.querySelectorAll("video");
+    Object.defineProperty(probe, "duration", { value: 75.4 });
+    fireEvent.loadedMetadata(probe as HTMLVideoElement);
+    expect(screen.getByText(/3 ภาพ · video 1:15/)).toBeTruthy();
+    await userEvent.click(button(/1\. goto/));
+    expect(links()).toEqual(["search-run-step-1.png", "search-run.mp4"]);
+    await userEvent.click(button(/2\. press/));
+    expect(links()).toEqual(["search-run.mp4"]);
+    cleanup();
+    render(<App results={results([test({ steps: [step("goto /")] })])} />);
+    expect(links()).toEqual([]);
+    expect(screen.queryByText(/ภาพ ·/)).toBeNull();
+  });
+});
+
+describe("a downloaded picture", () => {
+  const pictured = test({
+    steps: [
+      step("goto /", {
+        screenshots: [{ name: "a", path: "assets/ก.png", automatic: true }],
+      }),
+    ],
+  });
+  const saved: { name: string; url: string }[] = [];
+  const contents: Blob[] = [];
+  const revoked: string[] = [];
+
+  beforeEach(() => {
+    saved.length = 0;
+    contents.length = 0;
+    Object.assign(URL, {
+      createObjectURL: (blob: Blob) => {
+        contents.push(blob);
+        return "blob:1";
+      },
+      revokeObjectURL: (url: string) => revoked.push(url),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push({ name: this.download, url: this.getAttribute("href") ?? "" });
+    });
+  });
+
+  const answer = async (content?: string) => {
+    fireEvent.click(screen.getByRole("link", { name: "ดาวน์โหลดภาพนี้" }));
+    const script = document.head.querySelector("script");
+    if (!script) throw new Error("expected a script");
+    expect(decodeURIComponent(script.src)).toMatch(/assets\/ก\.png\.js$/);
+    if (content !== undefined) {
+      vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
+      const globals = globalThis as never as Record<
+        string,
+        (content: string) => void
+      >;
+      globals.__probeviaMedia?.(content);
+    }
+    fireEvent(script, new Event(content === undefined ? "error" : "load"));
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+  };
+
+  it("comes from the copy next to it, or straight from the file", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<App results={results([pictured])} />);
+    await answer(btoa("\x89PNG\xff"));
+    expect(saved).toEqual([{ name: "search-run-step-1.png", url: "blob:1" }]);
+    expect(contents[0]?.size).toBe(5);
+    vi.advanceTimersByTime(10_000);
+    expect(revoked).toEqual(["blob:1"]);
+    vi.useRealTimers();
+    saved.length = 0;
+    await answer();
+    expect(saved).toEqual([
+      { name: "search-run-step-1.png", url: "assets/%E0%B8%81.png" },
+    ]);
   });
 });
 
@@ -421,6 +522,10 @@ describe("storage", () => {
   });
 });
 
+function NamedButton({ name }: { name: string }) {
+  return <button type="button">{name}</button>;
+}
+
 describe("inside another app", () => {
   it("takes files and step texts from that app", async () => {
     const openFile = vi.fn();
@@ -431,6 +536,8 @@ describe("inside another app", () => {
       loadHar: async () => undefined,
       saveHar,
       stepText: ({ line }) => `step on line ${line}`,
+      DownloadButton: NamedButton,
+      mediaActions: () => "more",
     };
     const show = vi.fn((_controls: ReportControls) => <p>{"outcome"}</p>);
     render(
@@ -448,6 +555,9 @@ describe("inside another app", () => {
     expect(screen.getByText("outcome")).toBeTruthy();
     expect(screen.getByText("footer")).toBeTruthy();
     expect(button(/2\. step on line 4/)).toBeTruthy();
+    expect(button("cart-run-step-2.png").parentElement?.textContent).toContain(
+      "more",
+    );
     const [shot] = failedTest.steps[1]?.screenshots ?? [];
     expect(screen.getByRole("img").getAttribute("src")).toBe(
       `http://127.0.0.1:1/${shot?.path}`,

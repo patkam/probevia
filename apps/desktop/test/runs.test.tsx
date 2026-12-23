@@ -56,7 +56,7 @@ it("runs a test against the chosen environment and shows each step", async () =>
     expect.stringMatching(/probevia-results.*report\.html$/),
   ]);
   await user.click(nav("ผลการรัน"));
-  await screen.findByRole("cell", { name: "staging" });
+  await screen.findByRole("cell", { name: "staging · Chromium" });
   await screen.findByText("พัง 1 จาก 1");
   await user.click(await button("ดูการรันปัจจุบัน"));
   await screen.findByText("พัง 1 เทสต์");

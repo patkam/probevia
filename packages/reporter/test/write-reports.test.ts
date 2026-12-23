@@ -157,6 +157,17 @@ it("keeps the end of a long command output, without secrets", async () => {
   expect(shown).toMatchObject({ exitCode: 1, stderr: "short" });
 });
 
+it("keeps a copy of each picture that an offline report can save", async () => {
+  const { tests } = resultsSchema.parse(
+    JSON.parse(await readFile(files.json, "utf8")),
+  );
+  const [shot] = tests[0]?.steps.at(-1)?.screenshots ?? [];
+  const picture = join(files.html, "..", shot?.path ?? "");
+  const script = await readFile(`${picture}.js`, "utf8");
+  const base64 = (await readFile(picture)).toString("base64");
+  expect(script).toBe(`globalThis.__probeviaMedia("${base64}");\n`);
+});
+
 describe("report.html in a browser", () => {
   it("opens from a file, loads nothing from the network and can move", async () => {
     const moved = join(cwd, "moved here");

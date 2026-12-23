@@ -37,7 +37,14 @@ import {
 } from "./projects.js";
 import { createQueue } from "./queue.js";
 import { Recorder, readThumbnail } from "./recorder.js";
-import { openRun, readHistory, saveHar } from "./run-results.js";
+import {
+  openRun,
+  readHistory,
+  removeRuns,
+  saveHar,
+  saveMedia,
+  saveReport,
+} from "./run-results.js";
 import { RunService } from "./runs.js";
 
 export interface EngineOptions {
@@ -84,7 +91,7 @@ export function createHandlers(
       watcher.watch(path);
       return null;
     },
-    "project.runs": ({ path, limit }) => listRuns(path, limit),
+    "project.runs": listRuns,
     "tests.list": ({ path }) => inTurn(() => listTests(path, defaultBrowser())),
     "tests.setTags": async ({ path, file, tags }) => {
       await inTurn(() => setTestTags(path, file, tags));
@@ -143,6 +150,9 @@ export function createHandlers(
     "thumbnail.read": ({ path, file }) => readThumbnail(path, file),
     "run.results": (params) => openRun(params, files),
     "run.saveHar": saveHar,
+    "run.export": (params) => saveReport(params, send),
+    "runs.delete": (params) => inTurn(() => removeRuns(params)),
+    "media.export": (params) => saveMedia(params, send),
     "test.history": readHistory,
     "pool.list": (params) => inTurn(() => readPools(params)),
     "pool.rows": (params) => inTurn(() => readRows(params)),

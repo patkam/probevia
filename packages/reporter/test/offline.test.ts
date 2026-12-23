@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
@@ -6,14 +7,26 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Har, HarEntry } from "@probevia/schema";
-import { type Browser, chromium, type Page } from "playwright-core";
-import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
+import {
+  type Browser,
+  chromium,
+  firefox,
+  type Page,
+  webkit,
+} from "playwright-core";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { toHtml } from "../src/index.js";
-import { failedTest, results } from "./sample.js";
+import { failedTest, results, step, test } from "./sample.js";
+
+const browsers = { chromium, firefox, webkit };
+const testedBrowser = (process.env.PROBEVIA_TEST_BROWSER ??
+  "chromium") as keyof typeof browsers;
 
 let browser: Browser;
 let page: Page;
@@ -81,7 +94,7 @@ beforeAll(async () => {
   );
   dir = join(root, "moved here");
   await rename(written, dir);
-  browser = await chromium.launch();
+  browser = await browsers[testedBrowser].launch();
 }, 30_000);
 
 afterEach(() => page?.close());
@@ -141,6 +154,89 @@ it("saves the HAR without a server", async () => {
   const saved = await readFile(await download.path(), "utf8");
   expect(JSON.parse(saved)).toEqual(har);
 }, 30_000);
+
+describe("saving a picture and the video", () => {
+  const bytes = randomBytes(300_000);
+  const filmed = test({
+    video: { path: "assets/50% off/video.mp4" },
+    steps: [
+      step("goto /", {
+        screenshots: [
+          { name: "a", path: "assets/50% off/01-ก.png", automatic: true },
+        ],
+      }),
+    ],
+  });
+  const save = async (name: string) => {
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("link", { name }).click();
+    const download = await downloading;
+    return {
+      name: download.suggestedFilename(),
+      same: bytes.equals(await readFile(await download.path())),
+    };
+  };
+  const saved = [
+    { name: "search-run-step-1.png", same: true },
+    { name: "search-run.mp4", same: true },
+  ];
+
+  beforeAll(async () => {
+    const template = new URL("../dist/report.html", import.meta.url);
+    const media = join(dir, "assets/50% off");
+    await mkdir(media);
+    for (const name of ["01-ก.png", "video.mp4"]) {
+      await writeFile(join(media, name), bytes);
+      await writeFile(
+        join(media, `${name}.js`),
+        `globalThis.__probeviaMedia("${bytes.toString("base64")}");\n`,
+      );
+    }
+    await writeFile(
+      join(dir, "filmed.html"),
+      toHtml(await readFile(template, "utf8"), results([filmed])),
+    );
+  });
+
+  const saveBoth = async () => [
+    await save("ดาวน์โหลดภาพนี้"),
+    await save("ดาวน์โหลดวิดีโอ"),
+  ];
+
+  it("works in a file without a server", async () => {
+    const context = await browser.newContext({ offline: true });
+    page = await context.newPage();
+    await page.goto(pathToFileURL(join(dir, "filmed.html")).href);
+    expect(await saveBoth()).toEqual(saved);
+  }, 30_000);
+
+  it("works on a web page of a report without the copies", async () => {
+    const server = createServer((request, response) => {
+      const path = decodeURIComponent(request.url ?? "");
+      readFile(join(dir, path)).then(
+        (content) =>
+          path.endsWith(".js")
+            ? response.writeHead(404).end()
+            : response
+                .writeHead(200, {
+                  "content-type": path.endsWith(".html")
+                    ? "text/html"
+                    : "application/octet-stream",
+                })
+                .end(content),
+        () => response.writeHead(404).end(),
+      );
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const { port } = server.address() as AddressInfo;
+    page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${port}/filmed.html`);
+    expect(await saveBoth()).toEqual(saved);
+    await page.close();
+    server.closeAllConnections();
+    server.close();
+  }, 30_000);
+});
 
 it("copies the exact text, also when the clipboard is refused", async () => {
   await openNetwork();

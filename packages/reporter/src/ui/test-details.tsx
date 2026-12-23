@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useEngineText } from "./engine-text.js";
 import { formatTime } from "./format.js";
 import { useNetwork } from "./load-network.js";
+import { MediaBar } from "./media-bar.js";
 import { NetworkPanel } from "./network-panel.js";
 import { Note } from "./note.js";
 import { PoolRows } from "./pool-rows.js";
@@ -201,6 +202,9 @@ export function TestDetails({
               onChange={show}
             />
           </div>
+          {(view === "video" || view === "screenshots") && (
+            <MediaBar test={test} selected={selected} />
+          )}
           {view === "video" && (
             <VideoPanel test={test} selected={selected} mode={capture.video} />
           )}
@@ -221,9 +225,9 @@ export function TestDetails({
               {view === "screenshots" && (
                 <RunMedia
                   key={selected}
-                  step={step}
+                  test={test}
+                  selected={selected}
                   mode={capture.screenshots}
-                  stopped={test.stopped ?? false}
                 />
               )}
               <StepDownloads downloads={step.downloads} />
