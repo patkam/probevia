@@ -1,4 +1,5 @@
 import { languages } from "@probevia/messages";
+import type { Step } from "@probevia/schema";
 import {
   browserSchema,
   configSchema,
@@ -85,6 +86,7 @@ export const methodParams = {
   "record.start": z.strictObject({
     path,
     environment: nonEmptyString.optional(),
+    file: nonEmptyString.optional(),
     url: nonEmptyString.optional(),
     target: nonEmptyString.optional(),
     variables: variablesSchema.optional(),
@@ -144,7 +146,7 @@ export interface MethodResults {
   "record.remove": null;
   "record.tryLocator": LocatorTrial;
   "record.save": { file: string };
-  "record.close": null;
+  "record.close": { steps: Step[] };
   "thumbnail.read": { image: string | null };
   "run.results": RunResults;
   "run.saveHar": null;

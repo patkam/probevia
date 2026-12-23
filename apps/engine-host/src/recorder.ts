@@ -19,6 +19,7 @@ import {
   type ParamsOf,
 } from "@probevia/protocol";
 import type { ElementKind, Locator, Step } from "@probevia/schema";
+import { readYamlTest } from "./editor.js";
 
 interface Current {
   path: string;
@@ -80,10 +81,11 @@ export class Recorder {
     return { file: displayPath(file, path) };
   }
 
-  async close(): Promise<void> {
+  async close(): Promise<{ steps: Step[] }> {
     const current = await this.#opening;
     this.#opening = Promise.resolve(undefined);
     await current?.session.close();
+    return { steps: [...(current?.session.state.steps ?? [])] };
   }
 
   async #current(): Promise<Current> {
@@ -93,7 +95,10 @@ export class Recorder {
   }
 
   async #open(params: ParamsOf<"record.start">): Promise<Current> {
-    const { path, environment, url, variables, replay, record } = params;
+    const { path, environment, file, url, replay, record } = params;
+    const test =
+      file === undefined ? undefined : await readYamlTest(path, file);
+    const variables = params.variables ?? test?.variables;
     const project = await loadProject({
       cwd: path,
       processEnv: this.#processEnv,
@@ -102,6 +107,7 @@ export class Recorder {
     const { targets } = project.config;
     const target =
       params.target ??
+      test?.target ??
       (url !== undefined && URL.canParse(url)
         ? targetFor(url, targets)
         : undefined);

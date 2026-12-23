@@ -5,6 +5,7 @@ import { useAttempt } from "../../app/failures.js";
 import { Button } from "../../components/ui/button.js";
 import { Notice } from "../../components/ui/card.js";
 import { AddStep } from "./add-step.js";
+import { BrowserButtons, PointingSession } from "./pointing.js";
 import { StepList } from "./step-list.js";
 import { StepPanel } from "./step-panel.js";
 
@@ -107,8 +108,14 @@ export function StepEditor({
         <div className="flex min-w-0 flex-[3_1_440px] flex-col gap-2">
           <StepList path={path} editor={editor} />
           <AddStep onAdd={(step) => addSteps([step])} />
+          <BrowserButtons path={path} editor={editor} />
         </div>
-        {selected && <StepPanel path={path} item={selected} editor={editor} />}
+        <div className="flex min-w-[300px] flex-[2_1_320px] flex-col gap-3.5">
+          <PointingSession path={path} editor={editor} />
+          {selected && (
+            <StepPanel path={path} item={selected} editor={editor} />
+          )}
+        </div>
       </div>
     </>
   );

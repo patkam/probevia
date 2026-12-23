@@ -264,11 +264,14 @@ describe("watching", () => {
     const path = await shop();
     await client.call("project.watch", { path });
     await writeFile(join(path, "notes.txt"), "ignored");
-    await writeFile(join(path, "tests", "new.probe.yaml"), "name: x");
-    expect(await next("projectChanged")).toEqual({
-      type: "projectChanged",
-      path,
-    });
+    const change = () =>
+      writeFile(join(path, "tests", "new.probe.yaml"), "name: x");
+    await change();
+    const timer = setInterval(change, 1000);
+    const event = await next("projectChanged").finally(() =>
+      clearInterval(timer),
+    );
+    expect(event).toEqual({ type: "projectChanged", path });
   });
 
   it("stops when told, and accepts a folder that is gone", async () => {

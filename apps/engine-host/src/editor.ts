@@ -8,6 +8,15 @@ import {
   versionOf,
 } from "@probevia/core";
 import type { FlowSummary, OpenedTest } from "@probevia/protocol";
+import type { TestFile } from "@probevia/schema";
+
+export async function readYamlTest(
+  path: string,
+  file: string,
+): Promise<TestFile> {
+  const full = insideTests(path, file);
+  return parseTest(full, await readFile(full, "utf8")).test;
+}
 
 export async function openTest(
   path: string,

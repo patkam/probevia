@@ -537,7 +537,7 @@ describe("forms", () => {
     await openEditor(
       "name: ซื้อของ\nsteps:\n  - click: { role: tree, name: a, fallback: [{ css: '#a' }] }\n",
     );
-    await screen.findByText("ถ้าหาไม่เจอ จะลองหาจาก");
+    await screen.findByText("วิธีหา element (สำรองอัตโนมัติ)");
     expect(
       (await screen.findByRole("combobox", { name: "ชนิด" })).textContent,
     ).toBe("tree");

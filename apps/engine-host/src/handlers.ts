@@ -115,10 +115,7 @@ export function createHandlers(
     },
     "record.tryLocator": ({ locator }) => recorder.tryLocator(locator),
     "record.save": ({ name }) => inTurn(() => recorder.save(name)),
-    "record.close": async () => {
-      await recorder.close();
-      return null;
-    },
+    "record.close": () => recorder.close(),
     "thumbnail.read": ({ path, file }) => readThumbnail(path, file),
     "run.results": (params) => openRun(params, files),
     "run.saveHar": saveHar,
