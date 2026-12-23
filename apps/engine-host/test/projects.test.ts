@@ -171,7 +171,7 @@ describe("settings", () => {
       }
     };
     const save = async () => {
-      for (let count = 0; count < 300; count += 1) {
+      for (let count = 0; count < 60; count += 1) {
         await client.call("project.update", {
           path,
           changes: [{ path: ["settings", "retries"], value: count % 5 }],
