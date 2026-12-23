@@ -156,6 +156,7 @@ async function runAttempts(
     tags: test.tags,
     browser: test.browser,
     ...(browserVersion === undefined ? {} : { browserVersion }),
+    ...(test.row ? { row: test.row } : {}),
     startedAt,
     status: statusOf(outcome),
     durationMs,

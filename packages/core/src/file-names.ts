@@ -21,19 +21,21 @@ function dayOf(iso: string): string {
   ].join("-");
 }
 
-function runNameOf({ file }: Pick<TestReport, "file">): string {
+type NamedTest = Pick<TestReport, "file" | "row">;
+
+function runNameOf({ file, row }: NamedTest): string {
   const name = lastPart(file).replace(/\.probe\.(ya?ml|ts)$/, "");
-  return `${safeFileName(name)}-run`;
+  return `${safeFileName(name)}-run${row ? `-row-${row.number}` : ""}`;
 }
 
 export function harFileName(
-  test: Pick<TestReport, "file" | "startedAt">,
+  test: NamedTest & Pick<TestReport, "startedAt">,
 ): string {
   return `${runNameOf(test)}-${dayOf(test.startedAt)}.har`;
 }
 
 export function pictureFileName(
-  test: Pick<TestReport, "file">,
+  test: NamedTest,
   step: number,
   picture = 0,
 ): string {
@@ -41,14 +43,11 @@ export function pictureFileName(
   return `${runNameOf(test)}-step-${step + 1}${order}.png`;
 }
 
-export function videoFileName(
-  test: Pick<TestReport, "file">,
-  path: string,
-): string {
+export function videoFileName(test: NamedTest, path: string): string {
   return `${runNameOf(test)}${extensionOf(path)}`;
 }
 
-export function mediaZipName(test: Pick<TestReport, "file">): string {
+export function mediaZipName(test: NamedTest): string {
   return `${runNameOf(test)}-media.zip`;
 }
 
@@ -59,7 +58,7 @@ export function reportZipName(
   const [first, ...others] = tests;
   const name =
     first && others.every(({ file }) => file === first.file)
-      ? runNameOf(first)
+      ? runNameOf({ file: first.file })
       : "probevia-run";
   return `${name}-${dayOf(startedAt)}-report.zip`;
 }

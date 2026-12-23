@@ -1,4 +1,5 @@
 import { textOf } from "@probevia/messages";
+import { useRowTitle } from "@probevia/reporter/ui";
 import { Square } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +14,7 @@ import { useCall } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
 import { useFormat } from "../../app/format.js";
 import { useLanguage } from "../../app/language.js";
-import { useNavigation } from "../../app/navigation.js";
+import { shownTest, useNavigation } from "../../app/navigation.js";
 import { Button } from "../../components/ui/button.js";
 import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { classNames } from "../../components/ui/class-names.js";
@@ -119,6 +120,7 @@ function StepRow({
 function RunningTestDetails({ test }: { test: LiveTest }) {
   const { t } = useTranslation(["runs", "tests"]);
   const language = useLanguage();
+  const rowTitle = useRowTitle();
   const steps = stepsOf(test);
   const next = steps.findIndex(({ result }) => !result);
   const error = test.finished?.error;
@@ -127,6 +129,11 @@ function RunningTestDetails({ test }: { test: LiveTest }) {
     <Card className="min-w-[280px] flex-[1_1_320px]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-line border-b px-3.5 py-2.5">
         <h2 className="font-semibold [overflow-wrap:anywhere]">{test.name}</h2>
+        {test.row && (
+          <span className="text-soft text-xs [overflow-wrap:anywhere]">
+            {rowTitle(test.row)}
+          </span>
+        )}
         {test.attempt > 1 && (
           <span className="text-muted text-xs">
             {t("attempt", { attempt: test.attempt })}
@@ -160,6 +167,7 @@ function RunDetails({ run }: { run: LiveRun }) {
   const { t } = useTranslation(["runs", "common"]);
   const language = useLanguage();
   const openReport = useOpenReport();
+  const rowTitle = useRowTitle();
   const { go } = useNavigation();
   const call = useCall();
   const attempt = useAttempt();
@@ -169,11 +177,7 @@ function RunDetails({ run }: { run: LiveRun }) {
   const followed =
     run.status !== "running" && failed >= 0 ? failed : Math.max(working, 0);
   const shown = run.tests[chosen ?? followed];
-  const seen = shown?.finished && {
-    file: shown.file,
-    name: shown.name,
-    browser: shown.browser,
-  };
+  const seen = shown?.finished && shownTest(shown);
   const { finished, broken, picture } = run;
   const [stopping, setStopping] = useState(false);
   const stop = async () => {
@@ -223,7 +227,7 @@ function RunDetails({ run }: { run: LiveRun }) {
         <Card className="w-[230px] shrink-0 overflow-hidden">
           <ul aria-label={t("testList")}>
             {run.tests.map((test, index) => (
-              <li key={`${test.file}:${test.name}:${test.browser}`}>
+              <li key={JSON.stringify(shownTest(test))}>
                 <button
                   type="button"
                   aria-pressed={test === shown}
@@ -233,6 +237,11 @@ function RunDetails({ run }: { run: LiveRun }) {
                   <StepStatus state={testStates[test.status]} />
                   <span className="min-w-0 [overflow-wrap:anywhere]">
                     {test.name}
+                    {test.row && (
+                      <span className="block text-soft text-xs">
+                        {rowTitle(test.row)}
+                      </span>
+                    )}
                     <span className="block text-muted text-xs">
                       {t(`common:browser.${test.browser}`)}
                     </span>

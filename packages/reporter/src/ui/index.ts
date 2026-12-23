@@ -5,6 +5,7 @@ export {
   type ReportSource,
   ReportSourceContext,
 } from "./report-files.js";
+export { type NamedRow, useRowTitle } from "./row-title.js";
 export {
   type ReportControls,
   type ReportView,

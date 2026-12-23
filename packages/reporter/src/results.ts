@@ -166,6 +166,15 @@ function toTest(result: TestResult, root: string, mask: Mask): TestReport {
     ...(result.browserVersion === undefined
       ? {}
       : { browserVersion: result.browserVersion }),
+    ...(result.row === undefined
+      ? {}
+      : {
+          row: {
+            ...result.row,
+            label: mask(result.row.label),
+            file: displayPath(result.row.file, root),
+          },
+        }),
     status: result.status,
     startedAt: result.startedAt.toISOString(),
     durationMs: wholeMs(result.durationMs),

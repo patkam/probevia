@@ -75,5 +75,7 @@
   "savingPart": "กำลังบันทึก {{done}} / {{total}}",
   "saved": "บันทึกแล้ว: {{name}}",
   "saveMedia": "ดาวน์โหลดภาพและวิดีโอ (.zip)",
-  "savePictures": "ดาวน์โหลดภาพทั้งหมด (.zip)"
+  "savePictures": "ดาวน์โหลดภาพทั้งหมด (.zip)",
+  "usedRow": "ใช้ข้อมูลทดสอบ{{row}}",
+  "checkRow": "ตรวจข้อมูลทดสอบแถวที่ {{number}}"
 }

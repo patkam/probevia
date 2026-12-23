@@ -2,7 +2,6 @@ import { createReadStream, createWriteStream } from "node:fs";
 import { copyFile, readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
-import type { TestReport } from "@probevia/schema";
 import { ZipFile } from "yazl";
 import { ProbeviaError } from "./diagnostics.js";
 import {
@@ -10,11 +9,9 @@ import {
   type MediaFile,
   mediaFilesOf,
 } from "./file-names.js";
-import { openRun } from "./run-history.js";
+import { openRun, type TestInRun } from "./run-history.js";
 
 export type ExportProgress = (done: number, total: number) => void;
-
-export type ReportedTest = Pick<TestReport, "file" | "name" | "browser">;
 
 const missing = (path: string) =>
   new ProbeviaError({ message: `ไม่พบไฟล์ ${path}` });
@@ -82,15 +79,18 @@ export async function exportReport(
 
 export async function exportMedia(
   resultsDir: string,
-  { runId, test }: { runId: string; test: ReportedTest },
+  { runId, test }: { runId: string; test: TestInRun },
   media: ExportedMedia,
   to: string,
   progress: ExportProgress = () => {},
 ): Promise<void> {
   const { dir, results } = await openRun(resultsDir, runId);
   const found = results.tests.find(
-    ({ file, name, browser }) =>
-      file === test.file && name === test.name && browser === test.browser,
+    ({ file, name, browser, row }) =>
+      file === test.file &&
+      name === test.name &&
+      browser === test.browser &&
+      row?.number === test.row,
   );
   const files = found ? mediaFilesOf(found) : [];
   if (media.kind === "all") {

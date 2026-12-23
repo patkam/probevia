@@ -122,6 +122,10 @@ describe("file names", () => {
     expect(videoFileName(searchTest, "assets/a.b/video.webm")).toBe(
       "search-run.webm",
     );
+    const row = { number: 2, label: "หูฟัง", file: "data/a.csv", line: 3 };
+    expect(pictureFileName({ ...searchTest, row }, 4)).toBe(
+      "search-run-row-2-step-5.png",
+    );
     expect(mediaZipName(searchTest)).toBe("search-run-media.zip");
     expect(harFileName(searchTest)).toBe("search-run-2026-12-23.har");
     expect(mediaFilesOf(searchTest).map(({ name }) => name)).toEqual([
@@ -223,6 +227,8 @@ it("saves one picture or the video, and nothing else", async () => {
     expect(error?.message).toContain(path.split("/").at(-1));
   }
   const other = { ...shown, test: { ...shown.test, name: "other" } };
+  const row = { ...shown, test: { ...shown.test, row: 1 } };
+  await failure(() => exportMedia(resultsDir, row, { kind: "video" }, to));
   await failure(() => exportMedia(resultsDir, other, { kind: "video" }, to));
   await expect(
     save({ kind: "video" }, join(dir, "missing/saved")),

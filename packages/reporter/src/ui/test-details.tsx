@@ -8,6 +8,7 @@ import { MediaBar } from "./media-bar.js";
 import { NetworkPanel } from "./network-panel.js";
 import { Note } from "./note.js";
 import { PoolRows } from "./pool-rows.js";
+import { useRowTitle } from "./row-title.js";
 import { RunMedia } from "./run-media.js";
 import { Segmented } from "./segmented.js";
 import { StepDownloads } from "./step-downloads.js";
@@ -149,6 +150,7 @@ export function TestDetails({
   footer,
 }: TestDetailsProps) {
   const { t } = useTranslation("report");
+  const rowTitle = useRowTitle();
   const [selected, setSelected] = useState(() => firstStepToShow(test));
   const [view, setView] = useState<ReportView>(() => firstView(test, selected));
   const [networkOpened, setNetworkOpened] = useState(false);
@@ -179,6 +181,14 @@ export function TestDetails({
               </span>
             ))}
           </p>
+          {test.row && (
+            <p className="text-xs text-soft wrap-anywhere">
+              {rowTitle(test.row)}{" "}
+              <span className="font-mono text-muted">
+                {`${test.row.file}:${test.row.line}`}
+              </span>
+            </p>
+          )}
           {test.session && (
             <p className="text-xs text-muted wrap-anywhere">
               {t(`session.${test.session.state}`, { flow: test.session.flow })}

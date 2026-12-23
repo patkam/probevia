@@ -1,4 +1,6 @@
 const th = {
+  row: "แถวที่ {{number}}",
+  namedRow: "แถวที่ {{number}}: {{label}}",
   heading: "ผลการ run",
   language: "ภาษา",
   environment: "environment {{name}}",
@@ -145,6 +147,8 @@ const th = {
 };
 
 const en: typeof th = {
+  row: "Row {{number}}",
+  namedRow: "Row {{number}}: {{label}}",
   heading: "Run results",
   language: "Language",
   environment: "environment {{name}}",

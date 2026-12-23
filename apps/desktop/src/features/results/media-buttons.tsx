@@ -5,6 +5,7 @@ import type { TestReport } from "@probevia/schema";
 import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { useCall } from "../../app/engine.js";
+import { shownTest } from "../../app/navigation.js";
 import { ExportButton } from "./export-button.js";
 
 export const ShownRunContext = createContext({ path: "", runId: "" });
@@ -12,14 +13,11 @@ export const ShownRunContext = createContext({ path: "", runId: "" });
 function useSaveMedia() {
   const run = useContext(ShownRunContext);
   const call = useCall();
-  return (
-    { file, name, browser }: TestReport,
-    media: ParamsOf<"media.export">["media"],
-  ) =>
+  return (test: TestReport, media: ParamsOf<"media.export">["media"]) =>
     (to: string) =>
       call("media.export", {
         ...run,
-        test: { file, name, browser },
+        test: shownTest(test),
         media,
         to,
       });

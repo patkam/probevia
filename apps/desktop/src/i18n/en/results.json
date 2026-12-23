@@ -76,5 +76,7 @@
   "savingPart": "Saving {{done}} / {{total}}",
   "saved": "Saved: {{name}}",
   "saveMedia": "Download pictures and video (.zip)",
-  "savePictures": "Download all pictures (.zip)"
+  "savePictures": "Download all pictures (.zip)",
+  "usedRow": "Test data: {{row}}",
+  "checkRow": "Check row {{number}} of the test data"
 }

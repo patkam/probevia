@@ -1,12 +1,14 @@
 import { mkdir, rename, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import type { DataSource } from "@probevia/schema";
+import { stringify } from "yaml";
 import { ProbeviaError } from "./diagnostics.js";
 import { isTypeScriptTest } from "./discover.js";
 import { safeFileName } from "./file-names.js";
 import { readText, replaceFile } from "./replace-file.js";
 import { parseTest } from "./test-loader.js";
 import { testsFolder } from "./write-test.js";
-import { deleteYamlLine, setYamlList } from "./yaml-edit.js";
+import { deleteYamlLine, insertYamlAfter, setYamlList } from "./yaml-edit.js";
 
 export function insideTests(root: string, path: string): string {
   const folder = join(root, testsFolder);
@@ -60,6 +62,41 @@ export async function setTestTags(
     path,
     "แก้ tag ของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น",
     (text) => setYamlList(text, "tags", "name", unique),
+  );
+}
+
+const beforeData = [
+  "name",
+  "createdBy",
+  "needsReview",
+  "tags",
+  "target",
+  "env",
+  "browsers",
+  "variables",
+] as const;
+
+export async function setTestData(
+  root: string,
+  path: string,
+  data: DataSource | undefined,
+): Promise<void> {
+  await editYamlTest(
+    root,
+    path,
+    "test ที่เขียนเป็น TypeScript แก้ได้ในไฟล์เท่านั้น",
+    (text) => {
+      const without = deleteYamlLine(text, "data");
+      if (!data) return without;
+      const { test } = parseTest(path, without);
+      const after = beforeData.findLast((key) => test[key] !== undefined);
+      const value = data.sheet === undefined ? data.file : data;
+      const written = stringify({ data: value }, { lineWidth: 0 });
+      const added = text.includes("\r\n")
+        ? written.replaceAll("\n", "\r\n")
+        : written;
+      return insertYamlAfter(without, after ?? "name", added);
+    },
   );
 }
 

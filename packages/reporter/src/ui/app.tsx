@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatTime } from "./format.js";
 import { languages } from "./i18n.js";
+import { useRowTitle } from "./row-title.js";
 import { Segmented } from "./segmented.js";
 import { StatusIcon } from "./status-icon.js";
 import { TestDetails } from "./test-details.js";
@@ -11,6 +12,7 @@ type Filter = "all" | "failed";
 
 export function App({ results }: { results: Results }) {
   const { t, i18n } = useTranslation("report");
+  const rowTitle = useRowTitle();
   const { tests, project, environment, startedAt, durationMs } = results;
   const failures = tests.filter(({ status }) => status === "failed").length;
   const flaky = tests.filter((test) => test.flaky).length;
@@ -92,7 +94,9 @@ export function App({ results }: { results: Results }) {
           <ul className="min-h-0 overflow-y-auto rounded border border-line bg-white p-1">
             {tests.map((item, index) =>
               filter === "failed" && item.status === "passed" ? null : (
-                <li key={`${item.file} ${item.name} ${item.browser}`}>
+                <li
+                  key={`${item.file} ${item.name} ${item.browser} ${item.row?.number}`}
+                >
                   <button
                     type="button"
                     aria-current={index === selected ? "true" : undefined}
@@ -102,6 +106,11 @@ export function App({ results }: { results: Results }) {
                     <StatusIcon status={item.status} />
                     <span className="min-w-0 flex-1">
                       <span className="block wrap-anywhere">{item.name}</span>
+                      {item.row && (
+                        <span className="block text-xs text-soft wrap-anywhere">
+                          {rowTitle(item.row)}
+                        </span>
+                      )}
                       <span className="block text-xs text-muted">
                         {item.browser} · {formatTime(item.durationMs)}
                         {item.flaky && " · flaky"}

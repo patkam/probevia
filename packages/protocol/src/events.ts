@@ -12,6 +12,7 @@ export interface RunningTest {
   file: string;
   name: string;
   browser: Browser;
+  row?: { number: number; label: string };
   steps: PlannedStep[];
 }
 

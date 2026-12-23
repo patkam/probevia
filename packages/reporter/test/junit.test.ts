@@ -151,3 +151,10 @@ it.runIf(hasXmllint).each([
   );
   expect(status, stderr).toBe(0);
 });
+
+it("names the row of the test data, and says where to check it", () => {
+  const row = { number: 2, label: "หูฟัง", file: "data/a.csv", line: 3 };
+  const text = toJunitXml(results([{ ...failedTest, row }]), "run");
+  expect(text).toContain('name="ตะกร้า · แถวที่ 2: หูฟัง [firefox]"');
+  expect(text).toContain("ตรวจข้อมูลทดสอบแถวที่ 2 ที่ data/a.csv:3");
+});

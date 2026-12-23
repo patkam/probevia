@@ -1,5 +1,5 @@
 import { textOf } from "@probevia/messages";
-import type { ReportControls } from "@probevia/reporter/ui";
+import { type ReportControls, useRowTitle } from "@probevia/reporter/ui";
 import type { Results, TestReport } from "@probevia/schema";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -90,7 +90,8 @@ function Failure({
   const { t } = useTranslation("results");
   const language = useLanguage();
   const { go } = useNavigation();
-  const { file, steps, error = "", errorAt, network } = test;
+  const rowTitle = useRowTitle();
+  const { file, steps, error = "", errorAt, network, row } = test;
   const index = steps.findIndex(({ status }) => status === "failed");
   const step = steps[index];
   const problem = step?.problem;
@@ -128,6 +129,11 @@ function Failure({
           </details>
         </>
       )}
+      {row && (
+        <p className="text-soft [overflow-wrap:anywhere]">
+          {t("usedRow", { row: rowTitle(row) })}
+        </p>
+      )}
       {errorAt && (
         <p className="font-mono text-muted text-xs [overflow-wrap:anywhere]">
           {`${errorAt.file}:${errorAt.line}:${errorAt.column}`}
@@ -140,6 +146,14 @@ function Failure({
             onClick={() => go({ name: "test", file, line: lineInTest(step) })}
           >
             {t("fix")}
+          </Button>
+        )}
+        {row && (
+          <Button
+            size="small"
+            onClick={() => go({ name: "test", file, dataRow: row.number })}
+          >
+            {t("checkRow", { number: row.number })}
           </Button>
         )}
         {problem?.kind === "unreachable" && (

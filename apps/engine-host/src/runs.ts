@@ -130,6 +130,14 @@ export class RunService {
           file: displayPath(item.file, path),
           name: secrets.mask(item.name),
           browser: item.browser,
+          ...(item.row
+            ? {
+                row: {
+                  number: item.row.number,
+                  label: secrets.mask(item.row.label),
+                },
+              }
+            : {}),
           steps: masked(plannedSteps(item), secrets),
         })),
       });

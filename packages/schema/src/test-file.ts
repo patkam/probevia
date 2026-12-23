@@ -9,6 +9,15 @@ import { stepSchema } from "./steps.js";
 
 export const variablesSchema = z.record(variableNameSchema, scalarSchema);
 
+export const dataSourceSchema = z.strictObject({
+  file: nonEmptyString.describe("ไฟล์ .csv หรือ .xlsx จากรากของ project"),
+  sheet: nonEmptyString
+    .optional()
+    .describe("ชื่อ sheet ของไฟล์ .xlsx ไม่ใส่คือ sheet แรก"),
+});
+
+export type DataSource = z.infer<typeof dataSourceSchema>;
+
 export const testFileShape = {
   name: nonEmptyString.describe("ชื่อ test"),
   createdBy: z.literal("mcp").optional().describe("test ที่ AI สร้างผ่าน MCP"),
@@ -40,6 +49,10 @@ export const testFileShape = {
     .optional()
     .describe("step ที่ run หลังทุก test ในไฟล์ แม้ test พัง"),
   variables: variablesSchema.optional().describe("ค่าที่เรียกใน step ด้วย ${ชื่อ}"),
+  data: z
+    .union([nonEmptyString, dataSourceSchema])
+    .optional()
+    .describe("ตารางข้อมูลทดสอบ run หนึ่งครั้งต่อหนึ่งแถว ชื่อคอลัมน์คือชื่อ variable"),
 };
 
 export const testFileSchema = z.strictObject({

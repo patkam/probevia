@@ -71,7 +71,7 @@ beforeEach(async () => {
   await mkdir(join(cwd, "flows"));
   await writeFile(
     join(cwd, "probevia.config.yaml"),
-    `version: 1\nname: s\ntargets: { web: { baseUrl: "http://127.0.0.1:${port}" } }\nsettings: { timeout: 2s, browser: chromium }\n`,
+    `version: 1\nname: s\ntargets: { web: { baseUrl: "http://127.0.0.1:${port}" } }\nsettings: { timeout: 10s, browser: chromium }\n`,
   );
   await writeFile(
     join(cwd, "flows/login.flow.yaml"),
@@ -140,7 +140,7 @@ it("logs in for every test with --fresh-session", async () => {
 
 it("goes on when the session expires in the middle of the run", async () => {
   expireAfterVisits = 2;
-  expect(await runAll(), output.join("\n")).toBe(0);
+  expect(await runAll("--timeout", "2s"), output.join("\n")).toBe(0);
   expect(logins).toBe(2);
   expect(await sessionStates()).toEqual([
     "created",

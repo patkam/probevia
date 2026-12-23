@@ -1,4 +1,5 @@
 import type { Locator, Step, StepOf } from "@probevia/schema";
+import { latestFile } from "./used-variables.js";
 
 export const kindGroups = {
   act: ["click", "type", "press", "select", "hover", "upload"],
@@ -13,10 +14,11 @@ export const kindGroups = {
   wait: ["waitElement", "waitTime"],
   goto: ["goto"],
   screenshot: ["screenshot"],
+  file: ["file"],
   use: ["use"],
   storageSet: ["storageSet"],
   storageCheck: ["storageCheck"],
-  other: ["storageRemove", "storageClear", "download", "file", "shell"],
+  other: ["storageRemove", "storageClear", "download", "shell"],
 } as const;
 
 export type KindGroup = keyof typeof kindGroups;
@@ -194,7 +196,7 @@ export function newStep(kind: StepKind, given?: Locator): Step {
     case "checkUrl":
       return { expect: { url: { contains: "" } } };
     case "waitTime":
-      return { wait: "1s" };
+      return { wait: "2s" };
     case "waitElement":
       return { wait: { for: element, state: "visible" } };
     case "screenshot":
@@ -216,7 +218,9 @@ export function newStep(kind: StepKind, given?: Locator): Step {
     case "download":
       return { download: "" };
     case "file":
-      return { file: { path: "", expect: { exists: true } } };
+      return {
+        file: { path: latestFile, expect: { exists: true, sizeMin: 1 } },
+      };
     case "shell":
       return { shell: { run: "" } };
   }

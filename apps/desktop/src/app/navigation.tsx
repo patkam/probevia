@@ -6,12 +6,27 @@ export interface ShownTest {
   file: string;
   name: string;
   browser: Browser;
+  row?: number;
 }
+
+export const shownTest = ({
+  file,
+  name,
+  browser,
+  row,
+}: Omit<ShownTest, "row"> & {
+  row?: { number: number } | undefined;
+}): ShownTest => ({
+  file,
+  name,
+  browser,
+  ...(row ? { row: row.number } : {}),
+});
 
 export type Screen =
   | { name: "dashboard" }
   | { name: "tests" }
-  | { name: "test"; file: string; line?: number }
+  | { name: "test"; file: string; line?: number; dataRow?: number }
   | { name: "reusableSteps"; file?: string; line?: number; editing?: boolean }
   | { name: "recorder"; as?: "flow" }
   | { name: "runs" }

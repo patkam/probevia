@@ -1,6 +1,7 @@
 import type { EngineMessage } from "@probevia/messages";
 import type {
   Browser,
+  DataSource,
   Results,
   RunSource,
   Scalar,
@@ -156,9 +157,23 @@ export type OpenedTest =
       text: string;
       needsReview: boolean;
       variables: string[];
+      data?: DataSource;
       steps: OpenedStep[];
     }
   | { written: "typescript"; file: string; source: string };
+
+export interface TestData extends DataSource {
+  version: string;
+  sheets: string[];
+  columns: { name: string; isSecret: boolean }[];
+  rows: {
+    number: number;
+    line: number;
+    values: Readonly<Record<string, string>>;
+  }[];
+  readOnly: "formulas" | false;
+  growable: boolean;
+}
 
 export interface SavedSteps {
   version: string;
