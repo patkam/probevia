@@ -1,0 +1,53 @@
+{
+  "goto": "Open {{url}}",
+  "click": "Click {{target}}",
+  "hover": "Hover over {{target}}",
+  "type": "Type {{text}} in {{target}}",
+  "clear": "Clear {{target}}",
+  "press": "Press {{key}}",
+  "pressIn": "Press {{key}} in {{target}}",
+  "select": "Select {{option}} in {{target}}",
+  "upload": "Upload {{files}} to {{target}}",
+  "waitTime": "Wait {{time}}",
+  "waitVisible": "Wait until {{target}} is visible",
+  "waitHidden": "Wait until {{target}} is gone",
+  "screenshot": "Take screenshot {{name}}",
+  "use": "Use steps {{flow}}",
+  "download": "Save the download as {{name}}",
+  "file": "Check file {{path}}",
+  "shell": "Run command {{command}}",
+  "storage": {
+    "set": "Set {{type}} {{key}}",
+    "check": "Check {{type}} {{key}}",
+    "remove": "Remove {{type}} {{key}}",
+    "clear": "Clear all {{type}}"
+  },
+  "check": {
+    "urlEquals": "Check that the URL is {{url}}",
+    "urlContains": "Check that the URL contains {{url}}",
+    "urlMatches": "Check that the URL matches {{url}}",
+    "visible": "Check that {{target}} is visible",
+    "hidden": "Check that {{target}} is hidden",
+    "textEquals": "Check that {{target}} has the text {{text}}",
+    "textContains": "Check that {{target}} contains {{text}}",
+    "valueEquals": "Check that {{target}} has the value {{text}}",
+    "valueContains": "Check that the value of {{target}} contains {{text}}",
+    "count": "Check that there are {{number}} of {{target}}",
+    "countMin": "Check that there are at least {{number}} of {{target}}",
+    "countMax": "Check that there are at most {{number}} of {{target}}",
+    "countBetween": "Check that there are {{number}} to {{most}} of {{target}}"
+  },
+  "target": {
+    "button": "the button {{name}}",
+    "link": "the link {{name}}",
+    "textbox": "the field {{name}}",
+    "heading": "the heading {{name}}",
+    "checkbox": "the checkbox {{name}}",
+    "role": "the {{role}} {{name}}",
+    "roleOnly": "the {{role}}",
+    "text": "the text {{name}}",
+    "field": "the field {{name}}",
+    "testId": "test id {{name}}",
+    "css": "the element {{name}}"
+  }
+}

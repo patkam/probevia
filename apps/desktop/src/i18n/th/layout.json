@@ -1,0 +1,21 @@
+{
+  "windowTitle": "Probevia — {{project}}",
+  "mainMenu": "เมนูหลัก",
+  "general": "ทั่วไป",
+  "dashboard": "ภาพรวม",
+  "tests": "เทสต์ทั้งหมด",
+  "reusableSteps": "ขั้นตอนใช้ซ้ำ",
+  "recorder": "อัดเทสต์",
+  "runs": "ผลการรัน",
+  "settings": "ตั้งค่า",
+  "engine": {
+    "connecting": "กำลังเปิด engine",
+    "ready": "engine พร้อม",
+    "failed": "engine ไม่ทำงาน"
+  },
+  "engineVersion": "engine {{version}}",
+  "engineFailed": "เปิด engine ไม่ได้",
+  "engineFailedHelp": "engine เป็นส่วนที่อ่านโปรเจกต์และรันเทสต์ กดลองใหม่ ถ้ายังไม่ได้ให้ปิดแล้วเปิดแอปอีกครั้ง",
+  "offline": "ทำงานในเครื่องนี้",
+  "running": "กำลังรัน {{done}}/{{total}}"
+}

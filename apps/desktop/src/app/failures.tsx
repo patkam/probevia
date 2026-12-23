@@ -1,0 +1,96 @@
+import { textOf } from "@probevia/messages";
+import { EngineError, type Problem } from "@probevia/protocol";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useState,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "../components/ui/button.js";
+import { Dialog } from "../components/ui/dialog.js";
+import { useLanguage } from "./language.js";
+
+export function ProblemList({ problems }: { problems: readonly Problem[] }) {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  return (
+    <ul className="flex min-w-0 select-text flex-col gap-1.5">
+      {problems.map(({ message, file, line }) => (
+        <li
+          key={`${file}:${line}:${message.text}`}
+          className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]"
+        >
+          {textOf(message, language)}
+          {file && (
+            <span className="block font-mono text-muted text-xs">
+              {file}
+              {line !== undefined && ` · ${t("line", { line })}`}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export class ExplainedFailure extends Error {}
+
+export function FailureText({ error }: { error: unknown }) {
+  const { t } = useTranslation(["errors", "runs"]);
+  if (error instanceof ExplainedFailure) return error.message;
+  if (error instanceof EngineError) {
+    if (error.reason === "disconnected") return t("disconnected");
+    if (error.reason === "busy") return t("runs:busy");
+    if (error.reason === "noTests") return t("runs:noTests");
+    if (error.problems.length > 0) {
+      return <ProblemList problems={error.problems} />;
+    }
+  }
+  const detail = error instanceof Error ? error.message : String(error);
+  return t("internal", { detail });
+}
+
+type Attempt = (action: () => Promise<unknown>) => Promise<boolean>;
+
+const AttemptContext = createContext<Attempt | undefined>(undefined);
+
+export function FailureProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation(["errors", "common"]);
+  const [failure, setFailure] = useState<{ error: unknown }>();
+  const attempt = useCallback<Attempt>(async (action) => {
+    try {
+      await action();
+      return true;
+    } catch (error) {
+      setFailure({ error });
+      return false;
+    }
+  }, []);
+  const close = () => setFailure(undefined);
+  return (
+    <AttemptContext value={attempt}>
+      {children}
+      {failure && (
+        <Dialog
+          title={t("title")}
+          onClose={close}
+          footer={
+            <Button look="primary" onClick={close}>
+              {t("common:close")}
+            </Button>
+          }
+        >
+          <FailureText error={failure.error} />
+        </Dialog>
+      )}
+    </AttemptContext>
+  );
+}
+
+export function useAttempt(): Attempt {
+  const attempt = useContext(AttemptContext);
+  if (!attempt) throw new Error("no failure provider");
+  return attempt;
+}

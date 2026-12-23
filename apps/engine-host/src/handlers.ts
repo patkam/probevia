@@ -17,6 +17,7 @@ import {
   readSettings,
   summarize,
 } from "./projects.js";
+import { createQueue } from "./queue.js";
 import { RunService } from "./runs.js";
 
 export interface EngineOptions {
@@ -37,6 +38,7 @@ export function createHandlers(
     send({ type: "projectChanged", path }),
   );
   const installing = new Set<Browser>();
+  const inTurn = createQueue();
   const install = async (browser: Browser) => {
     const code = await options.installBrowsers([browser]).catch(() => 1);
     installing.delete(browser);
@@ -47,11 +49,11 @@ export function createHandlers(
     "project.summary": ({ path }) => summarize(path),
     "project.settings": ({ path }) => readSettings(path, processEnv),
     "project.update": async ({ path, changes }) => {
-      await changeSettings(path, changes);
+      await inTurn(() => changeSettings(path, changes));
       return readSettings(path, processEnv);
     },
     "project.changeUrl": async ({ path, url }) => {
-      await changeUrl(path, url);
+      await inTurn(() => changeUrl(path, url));
       return readSettings(path, processEnv);
     },
     "project.create": create,
@@ -62,7 +64,7 @@ export function createHandlers(
     "project.runs": ({ path, limit }) => listRuns(path, limit),
     "tests.list": ({ path }) => listTests(path),
     "tests.setTags": async ({ path, file, tags }) => {
-      await setTestTags(path, file, tags);
+      await inTurn(() => setTestTags(path, file, tags));
       return null;
     },
     "tests.move": async ({ path, file, suite }) => ({

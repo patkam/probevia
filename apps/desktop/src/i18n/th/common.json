@@ -1,0 +1,24 @@
+{
+  "cancel": "ยกเลิก",
+  "close": "ปิด",
+  "back": "ย้อนกลับ",
+  "next": "ถัดไป",
+  "remove": "เอาออก",
+  "removeItem": "เอา {{name}} ออก",
+  "save": "บันทึก",
+  "open": "เปิด",
+  "tryAgain": "ลองใหม่",
+  "loading": "กำลังโหลด",
+  "passed": "ผ่าน",
+  "failed": "พัง",
+  "neverRun": "ยังไม่เคยรัน",
+  "line": "บรรทัด {{line}}",
+  "browser": {
+    "chromium": "Chromium",
+    "firefox": "Firefox",
+    "webkit": "WebKit"
+  },
+  "name": "ชื่อ",
+  "value": "ค่า",
+  "count_other": "{{count}} เทสต์"
+}

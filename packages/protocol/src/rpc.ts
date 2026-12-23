@@ -16,6 +16,7 @@ export type FailureReason =
   | "noTests"
   | "projectExists"
   | "invalidRequest"
+  | "disconnected"
   | "internal";
 
 export interface RpcFailure {
@@ -41,6 +42,7 @@ export const failureCodes: Readonly<Record<FailureReason, number>> = {
   busy: -32001,
   noTests: -32002,
   projectExists: -32003,
+  disconnected: -32004,
 };
 
 export class EngineError extends Error {

@@ -11,10 +11,11 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "lint": "biome check . && node scripts/check-docs.mjs",
+    "lint": "biome check . && node scripts/check-docs.mjs && node scripts/check-i18n.mjs",
     "format": "biome check --write .",
     "probevia": "node packages/cli/dist/main.js",
-    "prepare": "git config core.hooksPath .githooks || exit 0"
+    "prepare": "git config core.hooksPath .githooks || exit 0",
+    "tauri": "pnpm --filter @probevia/desktop tauri"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

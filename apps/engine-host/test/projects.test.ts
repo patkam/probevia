@@ -137,6 +137,28 @@ describe("settings", () => {
     expect(config.variables).toEqual({ user: "qa" });
   });
 
+  it("keeps every change when several arrive at once", async () => {
+    const { client } = await engine();
+    const path = await shop();
+    const save = (name: string, value: string | number) =>
+      client.call("project.update", {
+        path,
+        changes: [{ path: ["settings", name], value }],
+      });
+    await Promise.all([
+      save("retries", 3),
+      expect(save("timeout", "soon")).rejects.toThrow(),
+      save("browser", "webkit"),
+      save("timeout", "4s"),
+    ]);
+    const settings = await client.call("project.settings", { path });
+    expect(settings).toMatchObject({
+      retries: 3,
+      browser: "webkit",
+      timeout: "4s",
+    });
+  });
+
   it("refuses a secret and an address that is not a URL", async () => {
     const { client } = await engine();
     const path = await shop();

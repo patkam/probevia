@@ -1,0 +1,10 @@
+{
+  "title": "Dashboard",
+  "tests": "Tests",
+  "lastRun": "Last run",
+  "website": "Website under test",
+  "recent": "Recent runs",
+  "seeAll": "See all",
+  "none": "Nothing to show yet",
+  "noneHelp": "Run a test and the latest results show up here."
+}

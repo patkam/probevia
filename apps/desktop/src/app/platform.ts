@@ -1,0 +1,20 @@
+import type { EngineConnection } from "@probevia/protocol";
+import { createContext, useContext } from "react";
+
+export interface Platform {
+  connectEngine(): Promise<EngineConnection>;
+  loadState(): Promise<unknown>;
+  saveState(state: unknown): Promise<void>;
+  pickFolder(title: string): Promise<string | undefined>;
+  showProject(path: string): Promise<void>;
+  openReport(path: string): Promise<void>;
+  setTitle(title: string): Promise<void>;
+}
+
+export const PlatformContext = createContext<Platform | undefined>(undefined);
+
+export function usePlatform(): Platform {
+  const platform = useContext(PlatformContext);
+  if (!platform) throw new Error("no platform");
+  return platform;
+}

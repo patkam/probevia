@@ -30,7 +30,7 @@ interface Waiting {
 const socketOpen = 1;
 
 const disconnected = () =>
-  new EngineError("internal", "engine is not connected");
+  new EngineError("disconnected", "engine is not connected");
 
 export class EngineClient {
   readonly #socket: EngineSocket;

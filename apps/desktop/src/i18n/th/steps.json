@@ -1,0 +1,53 @@
+{
+  "goto": "เปิดหน้า {{url}}",
+  "click": "คลิก{{target}}",
+  "hover": "เลื่อนเมาส์ไปที่{{target}}",
+  "type": "พิมพ์ {{text}} ใน{{target}}",
+  "clear": "ล้างค่าใน{{target}}",
+  "press": "กดปุ่ม {{key}}",
+  "pressIn": "กดปุ่ม {{key}} ใน{{target}}",
+  "select": "เลือก {{option}} ใน{{target}}",
+  "upload": "เลือกไฟล์ {{files}} ใน{{target}}",
+  "waitTime": "รอ {{time}}",
+  "waitVisible": "รอจนเห็น{{target}}",
+  "waitHidden": "รอจน{{target}} หายไป",
+  "screenshot": "ถ่ายภาพหน้าจอ {{name}}",
+  "use": "เรียกใช้ขั้นตอน {{flow}}",
+  "download": "เก็บไฟล์ที่ดาวน์โหลดเป็น {{name}}",
+  "file": "ตรวจไฟล์ {{path}}",
+  "shell": "รันคำสั่ง {{command}}",
+  "storage": {
+    "set": "ตั้งค่า {{type}} {{key}}",
+    "check": "ตรวจค่า {{type}} {{key}}",
+    "remove": "ลบ {{type}} {{key}}",
+    "clear": "ล้าง {{type}} ทั้งหมด"
+  },
+  "check": {
+    "urlEquals": "ตรวจว่า URL คือ {{url}}",
+    "urlContains": "ตรวจว่า URL มี {{url}}",
+    "urlMatches": "ตรวจว่า URL ตรงกับรูปแบบ {{url}}",
+    "visible": "ตรวจว่าเห็น{{target}}",
+    "hidden": "ตรวจว่าไม่เห็น{{target}}",
+    "textEquals": "ตรวจว่า{{target}} มีข้อความตรงกับ {{text}}",
+    "textContains": "ตรวจว่า{{target}} มีคำว่า {{text}}",
+    "valueEquals": "ตรวจว่า{{target}} มีค่า {{text}}",
+    "valueContains": "ตรวจว่าค่าใน{{target}} มีคำว่า {{text}}",
+    "count": "ตรวจว่ามี{{target}} {{number}} รายการ",
+    "countMin": "ตรวจว่ามี{{target}} อย่างน้อย {{number}} รายการ",
+    "countMax": "ตรวจว่ามี{{target}} ไม่เกิน {{number}} รายการ",
+    "countBetween": "ตรวจว่ามี{{target}} {{number}} ถึง {{most}} รายการ"
+  },
+  "target": {
+    "button": "ปุ่ม {{name}}",
+    "link": "ลิงก์ {{name}}",
+    "textbox": "ช่อง {{name}}",
+    "heading": "หัวข้อ {{name}}",
+    "checkbox": "ช่องติ๊ก {{name}}",
+    "role": " {{role}} {{name}}",
+    "roleOnly": " {{role}}",
+    "text": "ข้อความ {{name}}",
+    "field": "ช่อง {{name}}",
+    "testId": " test id {{name}}",
+    "css": " element {{name}}"
+  }
+}

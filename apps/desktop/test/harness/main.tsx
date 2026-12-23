@@ -1,0 +1,25 @@
+import type { Platform } from "../../src/app/platform.js";
+import { startApp } from "../../src/app/start.js";
+import "../../src/styles.css";
+
+const params = new URLSearchParams(location.search);
+const stateKey = "state";
+
+const platform: Platform = {
+  connectEngine: async () => ({
+    port: Number(params.get("port")),
+    token: params.get("token") ?? "",
+  }),
+  loadState: async () => JSON.parse(localStorage.getItem(stateKey) ?? "null"),
+  saveState: async (state) => {
+    localStorage.setItem(stateKey, JSON.stringify(state));
+  },
+  pickFolder: async () => params.get("folder") ?? undefined,
+  showProject: async () => undefined,
+  openReport: async () => undefined,
+  setTitle: async (title) => {
+    document.title = title;
+  },
+};
+
+void startApp(platform, document.getElementById("root") as HTMLElement);

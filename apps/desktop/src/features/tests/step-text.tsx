@@ -1,0 +1,205 @@
+import type { Locator, SimpleLocator, Step, StepOf } from "@probevia/schema";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import type en from "../../i18n/en/steps.json";
+
+type Keys<Tree, Prefix extends string = ""> = {
+  [Name in keyof Tree & string]: Tree[Name] extends string
+    ? `${Prefix}${Name}`
+    : Keys<Tree[Name], `${Prefix}${Name}.`>;
+}[keyof Tree & string];
+
+type SentenceKey = Keys<typeof en>;
+
+export interface Sentence {
+  key: SentenceKey;
+  values: Record<string, string | Sentence>;
+}
+
+type ExpectAction = StepOf<"expect">["expect"];
+type Matcher = string | { equals: string } | { contains: string };
+
+const knownRoles = {
+  button: "target.button",
+  link: "target.link",
+  textbox: "target.textbox",
+  heading: "target.heading",
+  checkbox: "target.checkbox",
+} as const;
+
+export function targetSentence(locator: SimpleLocator | Locator): Sentence {
+  if ("role" in locator) {
+    const { role, name } = locator;
+    if (name === undefined) return { key: "target.roleOnly", values: { role } };
+    return Object.hasOwn(knownRoles, role)
+      ? { key: knownRoles[role as keyof typeof knownRoles], values: { name } }
+      : { key: "target.role", values: { role, name } };
+  }
+  if ("label" in locator) {
+    return { key: "target.field", values: { name: locator.label } };
+  }
+  if ("placeholder" in locator) {
+    return { key: "target.field", values: { name: locator.placeholder } };
+  }
+  if ("testId" in locator) {
+    return { key: "target.testId", values: { name: locator.testId } };
+  }
+  if ("css" in locator) {
+    return { key: "target.css", values: { name: locator.css } };
+  }
+  return { key: "target.text", values: { name: locator.text } };
+}
+
+const listed = (value: string | readonly string[]) =>
+  typeof value === "string" ? value : value.join(", ");
+
+function textCheck(
+  kind: "text" | "value",
+  matcher: Matcher,
+  target: Sentence,
+): Sentence {
+  const [way, text] =
+    typeof matcher === "string"
+      ? (["Equals", matcher] as const)
+      : "equals" in matcher
+        ? (["Equals", matcher.equals] as const)
+        : (["Contains", matcher.contains] as const);
+  return { key: `check.${kind}${way}`, values: { target, text } };
+}
+
+function countCheck(
+  count: number | { min?: number | undefined; max?: number | undefined },
+  target: Sentence,
+): Sentence {
+  if (typeof count === "number") {
+    return { key: "check.count", values: { target, number: String(count) } };
+  }
+  const { min, max } = count;
+  if (min !== undefined && max !== undefined) {
+    const values = { target, number: String(min), most: String(max) };
+    return { key: "check.countBetween", values };
+  }
+  return min === undefined
+    ? { key: "check.countMax", values: { target, number: String(max) } }
+    : { key: "check.countMin", values: { target, number: String(min) } };
+}
+
+function checkSentences(action: ExpectAction): Sentence[] {
+  if ("url" in action) {
+    const { url } = action;
+    if (typeof url === "string") {
+      return [{ key: "check.urlEquals", values: { url } }];
+    }
+    if ("equals" in url) {
+      return [{ key: "check.urlEquals", values: { url: url.equals } }];
+    }
+    return "contains" in url
+      ? [{ key: "check.urlContains", values: { url: url.contains } }]
+      : [{ key: "check.urlMatches", values: { url: url.matches } }];
+  }
+  const target = targetSentence(action as Locator);
+  const checks: Sentence[] = [];
+  if ("text" in action && typeof action.text !== "undefined") {
+    const isLocator = target.key === "target.text";
+    if (!isLocator) checks.push(textCheck("text", action.text, target));
+  }
+  if ("value" in action && action.value !== undefined) {
+    checks.push(textCheck("value", action.value, target));
+  }
+  if (action.count !== undefined) checks.push(countCheck(action.count, target));
+  if (action.hidden) checks.push({ key: "check.hidden", values: { target } });
+  if (action.visible || checks.length === 0) {
+    checks.push({ key: "check.visible", values: { target } });
+  }
+  return checks;
+}
+
+function storageSentence(action: StepOf<"storage">["storage"]): Sentence {
+  const { type } = action;
+  if ("clear" in action) return { key: "storage.clear", values: { type } };
+  const values = { type, key: action.key };
+  if ("remove" in action) return { key: "storage.remove", values };
+  return { key: "set" in action ? "storage.set" : "storage.check", values };
+}
+
+export function sentencesOf(step: Step): Sentence[] {
+  const one = (key: SentenceKey, values: Sentence["values"]) => [
+    { key, values },
+  ];
+  if ("goto" in step) return one("goto", { url: step.goto });
+  if ("click" in step) {
+    return one("click", { target: targetSentence(step.click) });
+  }
+  if ("hover" in step) {
+    return one("hover", { target: targetSentence(step.hover) });
+  }
+  if ("type" in step) {
+    const { text, into } = step.type;
+    const target = targetSentence(into);
+    return text === ""
+      ? one("clear", { target })
+      : one("type", { text, target });
+  }
+  if ("press" in step) {
+    const { press } = step;
+    if (typeof press === "string") return one("press", { key: press });
+    return press.into
+      ? one("pressIn", { key: press.key, target: targetSentence(press.into) })
+      : one("press", { key: press.key });
+  }
+  if ("select" in step) {
+    const { from, option } = step.select;
+    const target = targetSentence(from);
+    return one("select", { option: listed(option), target });
+  }
+  if ("upload" in step) {
+    const { into, files } = step.upload;
+    const target = targetSentence(into);
+    return one("upload", { files: listed(files), target });
+  }
+  if ("wait" in step) {
+    const { wait } = step;
+    if (typeof wait === "string") return one("waitTime", { time: wait });
+    const target = targetSentence(wait.for);
+    return one(wait.state === "hidden" ? "waitHidden" : "waitVisible", {
+      target,
+    });
+  }
+  if ("expect" in step) return checkSentences(step.expect);
+  if ("screenshot" in step) {
+    const { screenshot } = step;
+    const name = typeof screenshot === "string" ? screenshot : screenshot.name;
+    return one("screenshot", { name });
+  }
+  if ("storage" in step) return [storageSentence(step.storage)];
+  if ("use" in step) return one("use", { flow: step.use });
+  if ("download" in step) return one("download", { name: step.download });
+  if ("file" in step) return one("file", { path: step.file.path });
+  return one("shell", { command: step.shell.run });
+}
+
+function SentenceText({ sentence }: { sentence: Sentence }) {
+  const { t } = useTranslation("steps");
+  const template = t(sentence.key, { skipInterpolation: true }) as string;
+  const parts = template.split(/\{\{(\w+)\}\}/);
+  return parts.map((part, index): ReactNode => {
+    if (index % 2 === 0) return part;
+    const value = sentence.values[part];
+    return typeof value === "string" ? (
+      <b key={part} className="font-semibold">
+        {value}
+      </b>
+    ) : (
+      value && <SentenceText key={part} sentence={value} />
+    );
+  });
+}
+
+export function StepText({ step }: { step: Step }) {
+  return sentencesOf(step).map((sentence, index) => (
+    <span key={sentence.key}>
+      {index > 0 && " · "}
+      <SentenceText sentence={sentence} />
+    </span>
+  ));
+}
