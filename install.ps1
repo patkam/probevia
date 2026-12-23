@@ -181,6 +181,6 @@ param([switch]$Uninstall)
 
   Write-Host ''
   Write-Host "ติดตั้ง Probevia $version ใน $installHome แล้ว"
-  Write-Host 'ลองได้เลย: probevia init my-shop --url https://example.com'
+  Write-Host 'ลองได้เลย: probevia init my-tests'
   Write-Host 'ถอนการติดตั้ง: ดูคำสั่งใน docs/install.md'
 } -Uninstall $Uninstall.IsPresent

@@ -34,34 +34,33 @@ Probevia ยังไม่อยู่บน npm เมื่อเผยแพ
 
 ## Quick start
 
-เปิด terminal ใหม่ แล้วสร้าง project ของเว็บที่จะทดสอบ
+เปิด terminal ใหม่ แล้วสร้าง project ตัวอย่างนี้ใช้เว็บฝึกของ Playwright ที่เปิดให้ทุกคนใช้ ลองแล้วค่อยเปลี่ยนเป็น URL ของเว็บคุณ
 
 ```sh
-probevia init my-shop --url https://example.com
-cd my-shop
-probevia run
+probevia init my-tests --url https://demo.playwright.dev
+cd my-tests
 ```
 
-`init` สร้าง `probevia.config.yaml`, test แรก และตัวอย่างการ login ส่วน `run` เปิดเว็บใน Chromium แบบไม่มีหน้าต่างและบอกผลทีละ step exit code 0 คือผ่านทุก test
-
-ต่อไปเขียน test ของคุณเอง บันทึกไฟล์นี้เป็น `tests/first.probe.yaml`
+`init` สร้าง `probevia.config.yaml`, test ที่เปิดหน้าแรก และตัวอย่างการ login ต่อไปเพิ่ม test ของคุณเอง บันทึกไฟล์นี้เป็น `tests/first.probe.yaml`
 
 ```yaml examples/quick-start/tests/first.probe.yaml
-name: The home page says what the site is
+name: Add a task to the list
 tags: [smoke]
 steps:
-  - goto: /
-  - expect: { css: h1, text: Example Domain }
-  - screenshot: home page
+  - goto: /todomvc/
+  - type: { into: { placeholder: "What needs to be done?" }, text: Buy milk }
+  - press: Enter
+  - expect: { testId: todo-title, text: Buy milk }
+  - screenshot: after adding the task
 ```
 
-run เฉพาะไฟล์นี้ และเปิดหน้าต่าง browser ให้ดูด้วย
+run แล้วดู browser ทำงานไปด้วย
 
 ```sh
 probevia run tests/first.probe.yaml --headed
 ```
 
-บรรทัดสุดท้ายคือ path ของ `report.html` เปิดด้วย browser ไหนก็ได้
+จะเห็นผลทีละ step บรรทัดสุดท้ายคือ path ของ `report.html` เปิดด้วย browser ไหนก็ได้ ถ้าไม่ใส่ `--headed` จะไม่มีหน้าต่างขึ้นมา ส่วน `probevia run` เฉยๆ run ทุก test ใน `tests/`
 
 ## เขียน test
 

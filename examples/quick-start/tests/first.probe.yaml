@@ -1,6 +1,8 @@
-name: The home page says what the site is
+name: Add a task to the list
 tags: [smoke]
 steps:
-  - goto: /
-  - expect: { css: h1, text: Example Domain }
-  - screenshot: home page
+  - goto: /todomvc/
+  - type: { into: { placeholder: "What needs to be done?" }, text: Buy milk }
+  - press: Enter
+  - expect: { testId: todo-title, text: Buy milk }
+  - screenshot: after adding the task

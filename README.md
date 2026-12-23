@@ -36,34 +36,33 @@ Probevia is not on npm yet. Once it is, `npm i -g probevia` will do the same for
 
 ## Quick start
 
-Open a new terminal, then create a project for the site you want to test:
+Open a new terminal, then create a project. This one tests a public practice site made by Playwright; use the address of your own site when you have tried it.
 
 ```sh
-probevia init my-shop --url https://example.com
-cd my-shop
-probevia run
+probevia init my-tests --url https://demo.playwright.dev
+cd my-tests
 ```
 
-`init` creates `probevia.config.yaml`, a first test and a login example. `run` opens the site in Chromium without a window and prints each step. Exit code 0 means that every test passed.
-
-Now write a test of your own. Save this as `tests/first.probe.yaml`:
+`init` creates `probevia.config.yaml`, a test that opens the home page and a login example. Now add a test of your own. Save this as `tests/first.probe.yaml`:
 
 ```yaml examples/quick-start/tests/first.probe.yaml
-name: The home page says what the site is
+name: Add a task to the list
 tags: [smoke]
 steps:
-  - goto: /
-  - expect: { css: h1, text: Example Domain }
-  - screenshot: home page
+  - goto: /todomvc/
+  - type: { into: { placeholder: "What needs to be done?" }, text: Buy milk }
+  - press: Enter
+  - expect: { testId: todo-title, text: Buy milk }
+  - screenshot: after adding the task
 ```
 
-Run only that file, and watch the browser this time:
+Run it, and watch the browser while it works:
 
 ```sh
 probevia run tests/first.probe.yaml --headed
 ```
 
-The last line of the output is the path of `report.html`. Open it in any browser.
+You see the result of each step. The last line is the path of `report.html`, which opens in any browser. Without `--headed` no window appears, and `probevia run` alone runs every test in `tests/`.
 
 ## Write tests
 

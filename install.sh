@@ -181,7 +181,7 @@ main() {
 
   say ""
   say "ติดตั้ง Probevia $("$home/bin/probevia" --version) ใน $home แล้ว"
-  say "เปิด terminal ใหม่ แล้วลอง: probevia init my-shop --url https://example.com"
+  say "เปิด terminal ใหม่ แล้วลอง: probevia init my-tests"
   say "ถอนการติดตั้ง: run script นี้อีกครั้งพร้อม --uninstall"
 }
 

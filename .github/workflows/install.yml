@@ -45,11 +45,9 @@ jobs:
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:Path"
           $first = Resolve-Path examples/quick-start/tests/first.probe.yaml
           Set-Location $env:RUNNER_TEMP
-          probevia init my-shop --url https://example.com
+          probevia init my-tests --url https://demo.playwright.dev
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          Set-Location my-shop
-          probevia run
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Set-Location my-tests
           Copy-Item $first tests
           probevia run tests/first.probe.yaml --headed
           exit $LASTEXITCODE
@@ -78,9 +76,9 @@ jobs:
           first="$PWD/examples/quick-start/tests/first.probe.yaml"
           cd "$RUNNER_TEMP"
           export PATH=/usr/bin:/bin:/usr/sbin:/sbin
-          zsh -ic 'probevia init my-shop --url https://example.com && cd my-shop && probevia run'
-          cp "$first" my-shop/tests
-          zsh -ic 'cd my-shop && probevia run tests/first.probe.yaml --headed'
+          zsh -ic 'probevia init my-tests --url https://demo.playwright.dev'
+          cp "$first" my-tests/tests
+          zsh -ic 'cd my-tests && probevia run tests/first.probe.yaml --headed'
       - name: uninstall
         run: |
           sh install.sh --uninstall
