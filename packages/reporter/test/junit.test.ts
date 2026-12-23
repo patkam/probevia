@@ -73,6 +73,11 @@ it("points into the flow that failed, and at each use step", () => {
   );
 });
 
+it("gives the path of each file from where the run started", () => {
+  const text = toJunitXml(results([test()]), "run", (file) => `shop/${file}`);
+  expect(text).toContain('file="shop/tests/search.probe.yaml"');
+});
+
 it.runIf(hasXmllint)("passes the schema that Jenkins uses", () => {
   const { status, stderr } = spawnSync(
     "xmllint",

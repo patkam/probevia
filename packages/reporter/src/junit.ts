@@ -44,7 +44,11 @@ function attachmentsOf(test: TestReport, runPath: string): string[] {
     .map(({ path }) => `[[ATTACHMENT|${runPath}/${path}]]`);
 }
 
-export function toJunitXml(results: Results, runPath: string): string {
+export function toJunitXml(
+  results: Results,
+  runPath: string,
+  pathOf = (file: string) => file,
+): string {
   const document = create({
     version: "1.0",
     encoding: "UTF-8",
@@ -57,6 +61,7 @@ export function toJunitXml(results: Results, runPath: string): string {
   for (const [file, tests] of groupByFile(results.tests)) {
     const suite = root.ele("testsuite", {
       name: file,
+      file: pathOf(file),
       ...countsOf(tests),
       skipped: 0,
       timestamp: tests[0]?.startedAt.slice(0, 19),
