@@ -107,6 +107,7 @@ export async function openApp(options: OpenOptions = {}) {
     folder: undefined as string | undefined,
     saveTo: undefined as string | undefined,
     fileNames: [] as string[],
+    folderTitle: "",
   };
   cleanups.push(() => Promise.all(servers.map((server) => server.close())));
   await startI18n(language ?? "th");
@@ -137,7 +138,10 @@ export async function openApp(options: OpenOptions = {}) {
         saveState: async (next) => {
           calls.saved = next;
         },
-        pickFolder: async () => calls.folder,
+        pickFolder: async (title) => {
+          calls.folderTitle = title;
+          return calls.folder;
+        },
         pickSaveFile: async (name) => {
           calls.fileNames.push(name);
           return calls.saveTo;

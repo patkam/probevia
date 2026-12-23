@@ -309,7 +309,7 @@ function CreateProjectDialog({
               <Button
                 size="small"
                 onClick={async () => {
-                  const chosen = await platform.pickFolder(t("folder"));
+                  const chosen = await platform.pickFolder(t("folderDialog"));
                   if (chosen !== undefined) setLocation(chosen);
                 }}
               >
