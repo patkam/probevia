@@ -32,6 +32,7 @@ function toStep(result: StepResult, root: string, mask: Mask): StepReport {
   const { step, position, error, usedFallback, screenshotError } = result;
   return {
     description: mask(describeStep(step)),
+    ...(result.phase === undefined ? {} : { phase: result.phase }),
     ...toCalls(position, root, mask),
     line: position.line,
     column: position.column,

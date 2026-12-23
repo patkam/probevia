@@ -3,6 +3,8 @@ import { create } from "xmlbuilder2";
 
 const seconds = (ms: number) => (ms / 1000).toFixed(3);
 
+const phaseNames = { beforeEach: "ก่อน test", afterEach: "หลัง test" };
+
 function groupByFile(tests: readonly TestReport[]): Map<string, TestReport[]> {
   const groups = new Map<string, TestReport[]>();
   for (const test of tests) {
@@ -30,7 +32,7 @@ function describeFailure({ file, steps, error, errorAt }: TestReport): string {
     return [error, place].filter(Boolean).join("\n");
   }
   return [
-    `step ${index + 1}: ${step.description}`,
+    `step ${index + 1}${step.phase ? ` (${phaseNames[step.phase]})` : ""}: ${step.description}`,
     step.error,
     `${step.file ?? file}:${step.line}:${step.column}`,
     ...(step.calls ?? [])

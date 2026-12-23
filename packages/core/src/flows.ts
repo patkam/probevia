@@ -9,7 +9,13 @@ import {
 } from "./diagnostics.js";
 import { discoverTests, isTypeScriptTest } from "./discover.js";
 import type { Source } from "./source.js";
-import { type LoadedFlow, parseFlow, parseTest } from "./test-loader.js";
+import {
+  type LoadedFlow,
+  parseFlow,
+  parseTest,
+  type StepField,
+  stepFields,
+} from "./test-loader.js";
 import { TypeScriptFile } from "./typescript-source.js";
 
 export const flowsFolder = "flows";
@@ -73,7 +79,11 @@ export async function loadFlows(root: string): Promise<FlowLibrary> {
   return new Map(await Promise.all(entries));
 }
 
-function useSteps(source: Source, steps: readonly Step[]): UseStep[] {
+function useSteps(
+  source: Source,
+  steps: readonly Step[],
+  field: StepField = "steps",
+): UseStep[] {
   return steps.flatMap((step, index) =>
     "use" in step
       ? [
@@ -81,7 +91,7 @@ function useSteps(source: Source, steps: readonly Step[]): UseStep[] {
             flow: step.use,
             position: {
               file: source.file,
-              ...source.positionOf(["steps", index]),
+              ...source.positionOf([field, index]),
             },
           },
         ]
@@ -95,7 +105,9 @@ async function usesInTest(file: string): Promise<UseStep[]> {
     return new TypeScriptFile(file, text).usesOfFlows();
   }
   const { source, test } = parseTest(file, text);
-  return useSteps(source, test.steps);
+  return stepFields.flatMap((field) =>
+    useSteps(source, test[field] ?? [], field),
+  );
 }
 
 function reachableFrom(

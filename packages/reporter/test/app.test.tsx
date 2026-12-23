@@ -97,6 +97,23 @@ describe("reusable steps", () => {
   });
 });
 
+it("shows the steps of hooks apart from the steps of the test", async () => {
+  const steps = [
+    step("goto /login", { phase: "beforeEach" }),
+    step("goto /pay"),
+    step("goto /clean", { phase: "afterEach" }),
+  ];
+  render(<App results={results([test({ steps })])} />);
+  const headings = () =>
+    screen
+      .getAllByRole("heading", { level: 3 })
+      .map(({ textContent }) => textContent);
+  expect(headings()).toEqual(["ก่อน test", "Step", "หลัง test"]);
+  expect(button(/2\. goto \/pay/)).toBeTruthy();
+  await userEvent.click(button(/English/));
+  expect(headings()).toEqual(["Before the test", "Steps", "After the test"]);
+});
+
 describe("a kept session", () => {
   it.each([
     ["created", /เก็บ session ไว้ให้ test ต่อไป/],

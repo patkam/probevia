@@ -20,6 +20,10 @@ export const stepCallSchema = z.strictObject({
 
 export const stepReportSchema = z.strictObject({
   description: z.string(),
+  phase: z
+    .enum(["beforeEach", "afterEach"])
+    .optional()
+    .describe("ไม่มีเมื่อเป็น step ของ test เอง"),
   file: nonEmptyString
     .optional()
     .describe("ไฟล์ของ reusable steps ไม่มีเมื่อ step อยู่ใน test file"),

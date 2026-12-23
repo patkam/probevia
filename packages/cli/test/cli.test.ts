@@ -89,6 +89,16 @@ describe("exit code of run", () => {
     expect(printed()).toContain("\na\n  boom\n  tests/a.probe.ts:3:9\n✗ a");
   });
 
+  it("prints the steps of hooks under their own heading", async () => {
+    const hooks =
+      "beforeEach:\n  - goto: https://a.example\nafterEach:\n  - press: Enter\n";
+    await addTest("a", `name: a\n${hooks}${open}`);
+    expect(await cli(["run"], { driver: driver() })).toBe(0);
+    expect(printed().replaceAll(/\d+ ms/g, "0 ms")).toContain(
+      "\na\n  ก่อน test\n  ✓ goto https://a.example (0 ms)\n  test\n  ✓ goto https://example.com (0 ms)\n  หลัง test\n  ✓ press Enter (0 ms)\n✓ a",
+    );
+  });
+
   it("is 1 when the browser cannot open", async () => {
     await addTest("a", `name: a\n${open}`);
     const broken: Driver = {

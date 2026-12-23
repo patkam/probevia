@@ -1,4 +1,6 @@
 export {
+  afterEach,
+  beforeEach,
   defineTest,
   type Probe,
   type ProbeBody,
