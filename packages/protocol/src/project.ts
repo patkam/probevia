@@ -1,5 +1,11 @@
 import type { EngineMessage } from "@probevia/messages";
-import type { Browser, Scalar, Settings, Step } from "@probevia/schema";
+import type {
+  Browser,
+  Results,
+  Scalar,
+  Settings,
+  Step,
+} from "@probevia/schema";
 
 export interface Problem {
   message: EngineMessage;
@@ -65,11 +71,29 @@ export interface ProjectSettings {
   secrets: SecretState[];
 }
 
+export interface RunResults {
+  results: Results;
+  folder: string;
+  files: string;
+  reportFile: string;
+}
+
+export interface TestRun {
+  runId: string;
+  startedAt: string;
+  status: RunStatus;
+  stopped: boolean;
+}
+
 export type StepPhase = "beforeEach" | "steps" | "afterEach";
 
 export interface PlannedStep {
   phase: StepPhase;
   step: Step;
+}
+
+export interface OpenedStep extends PlannedStep {
+  line: number;
 }
 
 export type OpenedTest =
@@ -80,7 +104,7 @@ export type OpenedTest =
       version: string;
       needsReview: boolean;
       variables: string[];
-      steps: PlannedStep[];
+      steps: OpenedStep[];
     }
   | { written: "typescript"; file: string; source: string };
 

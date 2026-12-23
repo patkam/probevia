@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { buttonClass } from "./copy-button.js";
 import { formatSize, formatTime } from "./format.js";
+import { useReportSource } from "./report-files.js";
 import { RequestDetails } from "./request-details.js";
 import {
   type StatusGroup,
@@ -11,7 +12,6 @@ import {
   statusGroupOf,
   typeOf,
 } from "./request-text.js";
-import { harFileName, saveHar } from "./save-har.js";
 import { StatusText } from "./status-text.js";
 
 const rowHeight = 28;
@@ -55,7 +55,7 @@ function RequestList({
   failedStep: number;
   onSelect(entry: HarEntry): void;
 }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const scroller = useRef<HTMLDivElement>(null);
   const rows = useVirtualizer({
     count: entries.length,
@@ -148,7 +148,8 @@ function RequestList({
 }
 
 export function NetworkPanel({ har, test }: NetworkPanelProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
+  const { saveHar } = useReportSource();
   const { entries } = har.log;
   const failedStep =
     test.steps.findIndex(({ status }) => status === "failed") + 1;
@@ -216,7 +217,7 @@ export function NetworkPanel({ har, test }: NetworkPanelProps) {
         </select>
         <button
           type="button"
-          onClick={() => saveHar(har, harFileName(test))}
+          onClick={() => saveHar(har, test)}
           className={buttonClass}
         >
           Save HAR

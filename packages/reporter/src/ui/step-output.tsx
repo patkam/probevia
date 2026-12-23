@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 const streams = ["stdout", "stderr"] as const;
 
 export function StepOutput({ output }: { output: CommandOutput }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const { exitCode } = output;
   const printed = streams.filter((name) => output[name].trim() !== "");
   return (

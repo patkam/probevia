@@ -18,7 +18,7 @@ const links = [
   { name: "tests", icon: List, screens: ["tests", "test"] },
   { name: "reusableSteps", icon: ListRestart, screens: ["reusableSteps"] },
   { name: "recorder", icon: CircleDot, screens: ["recorder"] },
-  { name: "runs", icon: ChartColumn, screens: ["runs", "run"] },
+  { name: "runs", icon: ChartColumn, screens: ["runs", "run", "result"] },
   { name: "settings", icon: Settings, screens: ["settings"] },
 ] as const satisfies readonly {
   name: Screen["name"];

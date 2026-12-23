@@ -1,4 +1,5 @@
 @import "tailwindcss" source(".");
+@source "../../../packages/reporter/src/ui";
 
 @theme {
   --font-sans:
@@ -21,6 +22,10 @@
   --color-passed-soft: #e7f5ec;
   --color-failed: #9a3412;
   --color-failed-soft: #fff1e8;
+  --color-accent-wash: var(--color-accent-soft);
+  --color-passed-wash: #f2faf5;
+  --color-failed-wash: #fff8f3;
+  --color-failed-ink: #9a3412;
   --color-warning-line: #ecd9a0;
   --color-warning-soft: #fdf8e8;
 }

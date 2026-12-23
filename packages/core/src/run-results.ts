@@ -5,6 +5,7 @@ import type {
   NetworkReport,
   SessionReport,
   Step,
+  StepProblem,
   StepStorage,
 } from "@probevia/schema";
 import type { HookName } from "./define-test.js";
@@ -39,6 +40,7 @@ export interface StepResult {
   storage?: StepStorage;
   reusedSession?: true;
   error?: string;
+  problem?: StepProblem;
   usedFallback?: string;
   screenshots: Screenshot[];
   screenshotError?: string;

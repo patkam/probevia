@@ -79,6 +79,21 @@ export function currentDraft(
     : fresh;
 }
 
+export function withLineSelected(
+  draft: Draft,
+  { steps }: OpenedYaml,
+  line: number,
+): Draft {
+  const wanted = steps.find((step) => step.line === line);
+  if (!wanted) return draft;
+  const { phase } = wanted;
+  const from = steps.filter((step) => step.phase === phase).indexOf(wanted);
+  const step = draft.steps.find(
+    (item) => item.phase === phase && item.from === from,
+  );
+  return step ? { ...draft, selected: step.id } : draft;
+}
+
 let added = 0;
 
 export function withSteps(draft: Draft, newSteps: readonly Step[]): Draft {
@@ -222,6 +237,7 @@ export interface OpenDraft {
   moveStep(id: string, to: number): void;
   changePhase(id: string, phase: StepPhase): void;
   select(id: string): void;
+  selectLine(line: number): void;
   discard(): void;
   save(overwrite?: boolean): Promise<void>;
 }
@@ -263,6 +279,8 @@ export function useDraft(path: string, file: string): OpenedDraft {
     changePhase: (id, phase) =>
       change((current) => withPhase(current, id, phase)),
     select: (selected) => change((current) => ({ ...current, selected })),
+    selectLine: (line) =>
+      change((current) => withLineSelected(current, data, line)),
     discard: () => write(key, undefined),
     save: async (overwrite = false) => {
       const sent = latest();

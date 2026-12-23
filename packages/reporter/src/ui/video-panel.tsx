@@ -2,8 +2,9 @@ import type { Results, TestReport } from "@probevia/schema";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEngineText } from "./engine-text.js";
-import { formatVideoTime, toRelativeUrl } from "./format.js";
+import { formatVideoTime } from "./format.js";
 import { Note } from "./note.js";
+import { useReportSource } from "./report-files.js";
 
 interface VideoPanelProps {
   test: TestReport;
@@ -12,7 +13,8 @@ interface VideoPanelProps {
 }
 
 function Player({ path, startMs }: { path: string; startMs?: number }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
+  const { urlOf } = useReportSource();
   const video = useRef<HTMLVideoElement>(null);
   const [broken, setBroken] = useState(false);
   const seek = useCallback(() => {
@@ -25,7 +27,7 @@ function Player({ path, startMs }: { path: string; startMs?: number }) {
   return (
     <video
       ref={video}
-      src={toRelativeUrl(path)}
+      src={urlOf(path)}
       controls
       muted
       playsInline
@@ -39,8 +41,9 @@ function Player({ path, startMs }: { path: string; startMs?: number }) {
 }
 
 export function VideoPanel({ test, selected, mode }: VideoPanelProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const say = useEngineText();
+  const { stepText } = useReportSource();
   const { video, videoError, status, steps } = test;
   const step = steps[selected];
   if (!video) {
@@ -55,7 +58,7 @@ export function VideoPanel({ test, selected, mode }: VideoPanelProps) {
       <Player path={video.path} startMs={step?.videoTimeMs} />
       {step && (
         <figcaption className="mt-1.5 text-xs text-muted wrap-anywhere">
-          {selected + 1}. {step.description}{" "}
+          {selected + 1}. {stepText(step)}{" "}
           <span className="font-mono">
             {step.videoTimeMs === undefined
               ? t("notInVideo")

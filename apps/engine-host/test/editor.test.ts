@@ -38,12 +38,13 @@ describe("editing a test", () => {
       needsReview: true,
       variables: ["keyword"],
       steps: [
-        { phase: "beforeEach", step: { goto: "/" } },
+        { phase: "beforeEach", step: { goto: "/" }, line: expect.any(Number) },
         {
           phase: "steps",
           step: { click: { role: "button", name: "ค้นหา" } },
+          line: expect.any(Number),
         },
-        { phase: "steps", step: { wait: "1s" } },
+        { phase: "steps", step: { wait: "1s" }, line: expect.any(Number) },
       ],
     });
   });

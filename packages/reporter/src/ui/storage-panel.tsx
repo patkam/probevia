@@ -1,8 +1,12 @@
 import type { StepReport } from "@probevia/schema";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CopyButton } from "./copy-button.js";
 import { Note } from "./note.js";
 import { type StoredItem, storageAt } from "./storage-state.js";
 
+const shortValue = 120;
+const hiddenValue = "••••";
 const groups = [
   { type: "localStorage", title: "localStorage" },
   { type: "sessionStorage", title: "sessionStorage" },
@@ -10,8 +14,10 @@ const groups = [
 ] as const;
 
 function Item({ item }: { item: StoredItem }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const { key, value = "", scope, httpOnly, change, fresh } = item;
+  const [open, setOpen] = useState(false);
+  const long = value.length > shortValue;
   const removed = change === "removed";
   const background = removed ? "bg-failed-wash" : "bg-passed-wash";
   return (
@@ -21,10 +27,22 @@ function Item({ item }: { item: StoredItem }) {
       <span className="w-40 shrink-0 font-mono text-soft wrap-anywhere">
         {key}
       </span>
-      <span
-        className={`max-h-32 min-w-40 flex-1 overflow-y-auto font-mono wrap-anywhere ${removed ? "text-muted line-through" : ""}`}
-      >
-        {value}
+      <span className="flex min-w-40 flex-1 flex-col items-start gap-1">
+        <span
+          className={`max-h-64 max-w-full overflow-y-auto font-mono wrap-anywhere ${removed ? "text-muted line-through" : ""}`}
+        >
+          {long && !open ? `${value.slice(0, shortValue)}…` : value}
+        </span>
+        {long && (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="text-accent underline"
+          >
+            {t(open ? "storage.less" : "storage.more")}
+          </button>
+        )}
       </span>
       {(httpOnly || scope !== undefined) && (
         <span className="text-muted">
@@ -37,6 +55,13 @@ function Item({ item }: { item: StoredItem }) {
         >
           {t(`storage.${change}`)}
         </span>
+      )}
+      {value !== "" && value !== hiddenValue && (
+        <CopyButton
+          label={t("copy")}
+          name={t("storage.copy", { key })}
+          text={value}
+        />
       )}
     </li>
   );
@@ -51,7 +76,7 @@ export function StoragePanel({
   selected: number;
   enabled: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   if (!enabled) return <Note>{t("storage.off")}</Note>;
   const state = storageAt(steps, selected);
   if (!state) return <Note>{t("storage.notYet")}</Note>;

@@ -9,13 +9,17 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
     }
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean && vite build",
+    "build": "tsup src/index.ts src/ui/index.ts --format esm --dts --clean --external react --external react-i18next --external lucide-react --external @tanstack/react-virtual && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage --config ../../vitest.config.ts"
   },

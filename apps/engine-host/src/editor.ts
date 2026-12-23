@@ -18,7 +18,7 @@ export async function openTest(
   if (isTypeScriptTest(full)) {
     return { written: "typescript", file, source: text };
   }
-  const { test } = parseTest(full, text);
+  const { test, source } = parseTest(full, text);
   return {
     written: "yaml",
     file,
@@ -27,7 +27,11 @@ export async function openTest(
     needsReview: test.needsReview ?? false,
     variables: Object.keys(test.variables ?? {}),
     steps: stepFields.flatMap((phase) =>
-      (test[phase] ?? []).map((step) => ({ phase, step })),
+      (test[phase] ?? []).map((step, index) => ({
+        phase,
+        step,
+        line: source.positionOf([phase, index]).line,
+      })),
     ),
   };
 }

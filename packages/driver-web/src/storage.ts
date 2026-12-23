@@ -1,4 +1,4 @@
-import { hideIfSecret, type StorageSnapshot } from "@probevia/core";
+import { hideIfSecret, StepError, type StorageSnapshot } from "@probevia/core";
 import type { StepOf } from "@probevia/schema";
 import type { Cookie, Page } from "playwright-core";
 import { explain } from "./errors.js";
@@ -122,28 +122,38 @@ function compare(
   key: string,
   actual: string | null,
   matcher: StorageMatcher,
-): string | undefined {
-  const show = (value: string) => {
+): StepError | undefined {
+  const hidden = (value: string) => {
     const shown = hideIfSecret(key, value);
     return shown.length > longestShownValue
-      ? `"${shown.slice(0, longestShownValue)}…"`
-      : `"${shown}"`;
+      ? `${shown.slice(0, longestShownValue)}…`
+      : shown;
   };
+  const show = (value: string) => `"${hidden(value)}"`;
+  const wrong = (message: string, expected?: string) =>
+    new StepError(message, {
+      kind: "storage",
+      ...(expected === undefined ? {} : { expected: hidden(expected) }),
+      ...(actual === null ? {} : { actual: hidden(actual) }),
+    });
   if ("exists" in matcher) {
     if (matcher.exists === (actual !== null)) return undefined;
-    return actual === null
-      ? "คาดว่ามีค่า แต่ไม่พบ"
-      : `คาดว่าไม่มีค่า แต่เจอ ${show(actual)}`;
+    return wrong(
+      actual === null ? "คาดว่ามีค่า แต่ไม่พบ" : `คาดว่าไม่มีค่า แต่เจอ ${show(actual)}`,
+    );
   }
   const found = actual === null ? "ไม่พบค่า" : `เจอ ${show(actual)}`;
   if ("contains" in matcher) {
     return actual?.includes(matcher.contains)
       ? undefined
-      : `คาดว่ามีคำว่า ${show(matcher.contains)} แต่${found}`;
+      : wrong(
+          `คาดว่ามีคำว่า ${show(matcher.contains)} แต่${found}`,
+          matcher.contains,
+        );
   }
   return actual === matcher.equals
     ? undefined
-    : `คาดว่าเป็น ${show(matcher.equals)} แต่${found}`;
+    : wrong(`คาดว่าเป็น ${show(matcher.equals)} แต่${found}`, matcher.equals);
 }
 
 async function expectStored(
@@ -154,7 +164,7 @@ async function expectStored(
 ): Promise<void> {
   await clock.poll(async () => {
     const problem = compare(key, await read(), matcher);
-    return problem && `${type} "${key}": ${problem}`;
+    return problem?.reworded((message) => `${type} "${key}": ${message}`);
   });
 }
 

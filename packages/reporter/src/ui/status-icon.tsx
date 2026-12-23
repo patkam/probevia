@@ -9,7 +9,7 @@ const looks = {
 };
 
 export function StatusIcon({ status }: { status: StepReport["status"] }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const { Icon, color } = looks[status];
   return (
     <span className={`mt-0.5 shrink-0 ${color}`}>

@@ -1,0 +1,188 @@
+import type { RunResults } from "@probevia/protocol";
+import { harFileName, TestDetails } from "@probevia/reporter/ui";
+import type { TestReport } from "@probevia/schema";
+import { Play } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useCurrentRun } from "../../app/current-run.js";
+import { useProjectQuery } from "../../app/engine.js";
+import { FailureText } from "../../app/failures.js";
+import { useFormat } from "../../app/format.js";
+import { type ShownTest, useNavigation } from "../../app/navigation.js";
+import { Button, LinkButton } from "../../components/ui/button.js";
+import { Card, EmptyCard } from "../../components/ui/card.js";
+import { PageHeader } from "../../components/ui/page-header.js";
+import { useOpenReport } from "../runs/run-table.js";
+import { useStartRun } from "../runs/start-run.js";
+import { StepStatus } from "../runs/step-status.js";
+import { History } from "./history.js";
+import { Outcome } from "./outcome.js";
+import { ReportSourceProvider, useSaveHar } from "./report-source.js";
+
+const isSame = (one: ShownTest, other: ShownTest) =>
+  one.file === other.file &&
+  one.name === other.name &&
+  one.browser === other.browser;
+
+function Header({
+  path,
+  run,
+  test,
+}: {
+  path: string;
+  run: RunResults;
+  test: TestReport;
+}) {
+  const { t } = useTranslation(["results", "runs", "common", "report"]);
+  const { go } = useNavigation();
+  const format = useFormat();
+  const openReport = useOpenReport();
+  const start = useStartRun();
+  const current = useCurrentRun();
+  const { data } = useProjectQuery("tests.list", { path });
+  const { file, name, browser, network, session } = test;
+  const { id, environment } = run.results;
+  const saveHar = useSaveHar(path, id);
+  const written = data?.tests.find((item) => item.file === file);
+  const about = [
+    format.date(test.startedAt),
+    environment ?? t("runs:noEnvironment"),
+    t(`common:browser.${browser}`),
+    t("took", { time: format.duration(test.durationMs) }),
+  ];
+  return (
+    <>
+      <PageHeader
+        title={name}
+        above={
+          <span className="flex min-w-0 items-center gap-1.5">
+            <LinkButton onClick={() => go({ name: "runs" })}>
+              {t("runs")}
+            </LinkButton>
+            <span aria-hidden>{"›"}</span>
+            <span className="truncate">{about.join(" · ")}</span>
+          </span>
+        }
+      >
+        {network && (
+          <Button onClick={() => saveHar(network.har, harFileName(test))}>
+            {t("saveHar")}
+          </Button>
+        )}
+        <Button onClick={() => openReport(run.reportFile)}>
+          {t("openReport")}
+        </Button>
+        <Button disabled={!written} onClick={() => go({ name: "test", file })}>
+          {t("edit")}
+        </Button>
+        <Button
+          look="primary"
+          disabled={!written || current?.status === "running"}
+          onClick={() =>
+            written && start({ path, tests: [written], files: [file] })
+          }
+        >
+          <Play size={14} fill="currentColor" aria-hidden />
+          {t("again")}
+        </Button>
+      </PageHeader>
+      {session && (
+        <p className="text-muted text-xs [overflow-wrap:anywhere]">
+          {t(`report:session.${session.state}`, { flow: session.flow })}
+        </p>
+      )}
+    </>
+  );
+}
+
+function TestChoice({
+  tests,
+  shown,
+  onChoose,
+}: {
+  tests: readonly TestReport[];
+  shown: TestReport;
+  onChoose(test: TestReport): void;
+}) {
+  const { t } = useTranslation(["results", "common"]);
+  return (
+    <Card className="max-h-48 overflow-y-auto">
+      <ul aria-label={t("tests")}>
+        {tests.map((test) => (
+          <li key={`${test.file}:${test.name}:${test.browser}`}>
+            <button
+              type="button"
+              aria-pressed={test === shown}
+              onClick={() => onChoose(test)}
+              className="flex w-full items-start gap-2 border-hairline border-b px-2.5 py-1.5 text-left hover:bg-[#f0f1f3] aria-pressed:bg-accent-soft"
+            >
+              <StepStatus state={test.stopped ? "skipped" : test.status} />
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {test.name}
+              </span>
+              <span className="shrink-0 text-muted text-xs">
+                {t(`common:browser.${test.browser}`)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function Result({
+  path,
+  run,
+  asked,
+}: {
+  path: string;
+  run: RunResults;
+  asked: ShownTest | undefined;
+}) {
+  const { t } = useTranslation("results");
+  const { results } = run;
+  const { id, tests, capture } = results;
+  const [chosen, choose] = useState<ShownTest | undefined>(asked);
+  const test = chosen
+    ? tests.find((item) => isSame(item, chosen))
+    : (tests.find(({ status }) => status === "failed") ?? tests[0]);
+  if (!test) {
+    return <EmptyCard title={t("missingTest")}>{chosen?.name}</EmptyCard>;
+  }
+  const identity = { file: test.file, name: test.name, browser: test.browser };
+  return (
+    <ReportSourceProvider path={path} run={run}>
+      <Header path={path} run={run} test={test} />
+      {tests.length > 1 && (
+        <TestChoice tests={tests} shown={test} onChoose={choose} />
+      )}
+      <div className="select-text">
+        <TestDetails
+          key={JSON.stringify(identity)}
+          test={test}
+          capture={capture}
+          headless
+          outcome={(controls) => (
+            <Outcome test={test} capture={capture} controls={controls} />
+          )}
+          footer={<History path={path} runId={id} test={identity} />}
+        />
+      </div>
+    </ReportSourceProvider>
+  );
+}
+
+export function ResultPage({
+  path,
+  runId,
+  shown,
+}: {
+  path: string;
+  runId: string;
+  shown: ShownTest | undefined;
+}) {
+  const { data, error } = useProjectQuery("run.results", { path, runId });
+  if (error) return <FailureText error={error} />;
+  return data ? <Result path={path} run={data} asked={shown} /> : null;
+}

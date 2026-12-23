@@ -230,6 +230,9 @@ importers:
       '@probevia/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@probevia/reporter':
+        specifier: workspace:*
+        version: link:../../packages/reporter
       '@probevia/schema':
         specifier: workspace:*
         version: link:../../packages/schema

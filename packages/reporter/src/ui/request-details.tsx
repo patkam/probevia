@@ -35,7 +35,7 @@ function Empty({ children }: { children: string }) {
 }
 
 function Pairs({ pairs }: { pairs: readonly HarPair[] }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   if (pairs.length === 0) return <Empty>{t("network.none")}</Empty>;
   const rows = pairs.map((pair, index) => ({ ...pair, id: index }));
   return (
@@ -51,7 +51,7 @@ function Pairs({ pairs }: { pairs: readonly HarPair[] }) {
 }
 
 function Body({ text }: { text: string }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const shown = readable(text);
   return (
     <>
@@ -64,7 +64,7 @@ function Body({ text }: { text: string }) {
 }
 
 function HeadersTab({ entry }: { entry: HarEntry }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   return (
     <>
       <Section title={t("network.requestHeaders")}>
@@ -78,7 +78,7 @@ function HeadersTab({ entry }: { entry: HarEntry }) {
 }
 
 function RequestTab({ entry }: { entry: HarEntry }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const { request } = entry;
   const { queryString, postData, url } = request;
   const query = rawQuery(url);
@@ -113,7 +113,7 @@ function RequestTab({ entry }: { entry: HarEntry }) {
 }
 
 function ResponseTab({ entry }: { entry: HarEntry }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const say = useEngineText();
   const { content } = entry.response;
   const { text = "", comment, mimeType, size } = content;
@@ -151,7 +151,7 @@ export function RequestDetails({
   entry: HarEntry;
   inFailedStep: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("report");
   const id = useId();
   const [tab, setTab] = useState<(typeof tabs)[number]>("headers");
   const { request, response, time, _probeviaStep: step } = entry;

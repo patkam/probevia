@@ -1,6 +1,11 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { type Results, resultsSchema, type TestReport } from "@probevia/schema";
+import {
+  type Browser,
+  type Results,
+  resultsSchema,
+  type TestReport,
+} from "@probevia/schema";
 import { ProbeviaError } from "./diagnostics.js";
 import { runFolderName } from "./run-folder.js";
 
@@ -41,6 +46,31 @@ export async function readResults(
   } catch {
     throw new ProbeviaError({ file, message: "อ่านผลของการ run นี้ไม่ได้" });
   }
+}
+
+export interface TestRun extends LastResult {
+  stopped: boolean;
+}
+
+export async function testHistory(
+  resultsDir: string,
+  { file, name, browser }: TestIdentity & { browser: Browser },
+  limit: number,
+): Promise<TestRun[]> {
+  const found: TestRun[] = [];
+  const ids = await listRunIds(resultsDir);
+  for (const runId of ids.slice(0, longestHistory)) {
+    if (found.length === limit) break;
+    const results = await readResults(resultsDir, runId).catch(() => undefined);
+    const test = results?.tests.find(
+      (item) =>
+        item.file === file && item.name === name && item.browser === browser,
+    );
+    if (!test) continue;
+    const { status, startedAt, stopped = false } = test;
+    found.push({ runId, status, startedAt, stopped });
+  }
+  return found;
 }
 
 const keyOf = ({ file, name }: TestIdentity) => JSON.stringify([file, name]);

@@ -1,4 +1,5 @@
 import { type Language, languages } from "@probevia/messages";
+import { reportTexts } from "@probevia/reporter/ui";
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import enCommon from "./en/common.json";
@@ -10,6 +11,7 @@ import enLater from "./en/later.json";
 import enLayout from "./en/layout.json";
 import enProjects from "./en/projects.json";
 import enRecorder from "./en/recorder.json";
+import enResults from "./en/results.json";
 import enRuns from "./en/runs.json";
 import enSettings from "./en/settings.json";
 import enSteps from "./en/steps.json";
@@ -23,6 +25,7 @@ import thLater from "./th/later.json";
 import thLayout from "./th/layout.json";
 import thProjects from "./th/projects.json";
 import thRecorder from "./th/recorder.json";
+import thResults from "./th/results.json";
 import thRuns from "./th/runs.json";
 import thSettings from "./th/settings.json";
 import thSteps from "./th/steps.json";
@@ -38,6 +41,8 @@ const th = {
   layout: thLayout,
   projects: thProjects,
   recorder: thRecorder,
+  report: reportTexts.th,
+  results: thResults,
   runs: thRuns,
   settings: thSettings,
   steps: thSteps,
@@ -54,6 +59,8 @@ const en = {
   layout: enLayout,
   projects: enProjects,
   recorder: enRecorder,
+  report: reportTexts.en,
+  results: enResults,
   runs: enRuns,
   settings: enSettings,
   steps: enSteps,

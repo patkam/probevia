@@ -1,6 +1,6 @@
 {
   "title": "ผลการรัน",
-  "help": "กดรายการเพื่อเปิดรายงานของครั้งนั้น",
+  "help": "กดรายการเพื่อดูผลของครั้งนั้น",
   "column": {
     "time": "เวลา",
     "tests": "เทสต์",
@@ -45,5 +45,6 @@
   "passedSteps": "{{passed}} / {{total}} step ผ่าน",
   "doneTests": "{{done}} / {{total}} เทสต์",
   "screenNow": "หน้าจอตอนนี้",
-  "screenOf": "หน้าจอของ {{name}}"
+  "screenOf": "หน้าจอของ {{name}}",
+  "seeResult": "ดูผลละเอียด"
 }

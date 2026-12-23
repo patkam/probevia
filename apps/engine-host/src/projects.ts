@@ -36,9 +36,9 @@ async function exists(path: string): Promise<boolean> {
   );
 }
 
-const configOf = (path: string) => join(path, configFileName);
+export const configOf = (path: string) => join(path, configFileName);
 
-function resultsDirOf(path: string, config: ProjectConfig): string {
+export function resultsDirOf(path: string, config: ProjectConfig): string {
   const { resultsDir } = { ...defaultSettings, ...config.settings };
   return resolve(path, resultsDir);
 }

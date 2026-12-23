@@ -10,7 +10,7 @@ import { TestDetails } from "./test-details.js";
 type Filter = "all" | "failed";
 
 export function App({ results }: { results: Results }) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useTranslation("report");
   const { tests, project, environment, startedAt, durationMs } = results;
   const failures = tests.filter(({ status }) => status === "failed").length;
   const flaky = tests.filter((test) => test.flaky).length;

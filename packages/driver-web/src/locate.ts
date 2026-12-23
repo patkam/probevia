@@ -1,4 +1,4 @@
-import { describeLocator } from "@probevia/core";
+import { describeLocator, StepError } from "@probevia/core";
 import type { SimpleLocator } from "@probevia/schema";
 import type {
   FrameLocator,
@@ -66,6 +66,13 @@ export function describeTarget({ primary, fallback }: Target): string {
     .join(" หรือ ");
 }
 
+export function notFound(target: Target): StepError {
+  return new StepError(`ไม่พบ element ${describeTarget(target)}`, {
+    kind: "notFound",
+    expected: describeTarget(target),
+  });
+}
+
 export async function firstPresent(
   target: Target,
   clock: StepClock,
@@ -94,7 +101,7 @@ export async function find(
   let found: Candidate | undefined;
   await clock.poll(async () => {
     found = await firstPresent(target, clock);
-    return found ? undefined : `ไม่พบ element ${describeTarget(target)}`;
+    return found ? undefined : notFound(target);
   });
   reportFallback(target, found as Candidate, clock);
   return found as Candidate;

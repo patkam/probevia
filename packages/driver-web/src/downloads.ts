@@ -1,4 +1,4 @@
-import type { StepContext } from "@probevia/core";
+import { type StepContext, StepError } from "@probevia/core";
 import type { BrowserContext, Download } from "playwright-core";
 import { explain } from "./errors.js";
 import { StepClock } from "./poll.js";
@@ -14,7 +14,9 @@ export class Downloads {
 
   async save(name: string, context: StepContext): Promise<void> {
     await new StepClock(context).poll(async () =>
-      this.#waiting.length > 0 ? undefined : "ไม่มีไฟล์ที่ดาวน์โหลดจาก step ก่อนหน้า",
+      this.#waiting.length > 0
+        ? undefined
+        : new StepError("ไม่มีไฟล์ที่ดาวน์โหลดจาก step ก่อนหน้า"),
     );
     const download = this.#waiting.shift() as Download;
     const { signal, timeoutMs } = context;

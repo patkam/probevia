@@ -19,7 +19,7 @@ for (const event of ["data", "end", "error"] as const) {
   process.stdin.once(event, () => process.exit(0));
 }
 
-const { port } = await startServer(token, (send) =>
+const { port } = await startServer(token, (send, files) =>
   createHandlers(
     {
       version: manifest.version,
@@ -29,6 +29,7 @@ const { port } = await startServer(token, (send) =>
       installBrowsers: (browsers) => installBrowsers(browsers),
     },
     send,
+    files,
   ),
 );
 

@@ -1,3 +1,5 @@
+import { StepError } from "./step-error.js";
+
 export interface TimeLimits {
   graceMs?: number;
   stop?: AbortSignal | undefined;
@@ -11,7 +13,9 @@ export async function withinTime<Value>(
 ): Promise<Value> {
   stop?.throwIfAborted();
   const controller = new AbortController();
-  const error = new Error(`เกินเวลา ${timeoutMs} ms`);
+  const error = new StepError(`เกินเวลา ${timeoutMs} ms`, {
+    kind: "timeout",
+  });
   const abortTimer = setTimeout(() => controller.abort(error), timeoutMs);
   let giveUpTimer: NodeJS.Timeout | undefined;
   let stopTimer: NodeJS.Timeout | undefined;

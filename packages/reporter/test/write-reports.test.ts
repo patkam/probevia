@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { type Driver, prepareRun, run } from "@probevia/core";
+import { type Driver, prepareRun, run, StepError } from "@probevia/core";
 import { resultsSchema } from "@probevia/schema";
 import { type Browser, chromium } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -24,7 +24,12 @@ let browser: Browser;
 const driver: Driver = {
   open: async () => ({
     execute: async (step) => {
-      if ("press" in step) throw new Error(`${secret} </script> rejected`);
+      if ("press" in step) {
+        throw new StepError(`${secret} </script> rejected`, {
+          kind: "text",
+          expected: `${secret}${"x".repeat(600)}`,
+        });
+      }
     },
     screenshot: async () => {
       const page = await browser.newPage();
@@ -47,7 +52,7 @@ beforeAll(async () => {
   );
   await writeFile(
     join(cwd, "tests/50% off #1.probe.yaml"),
-    'name: $& ล็อกอิน\nsteps:\n  - type: { into: { css: "#p" }, text: "${env.QA_PASSWORD}" }\n  - use: send\n',
+    'name: $& ล็อกอิน\nsteps:\n  - type: { into: { css: "#p" }, text: "${env.QA_PASSWORD}" }\n  - storage: { type: cookie, key: access_token, value: abc, set: true }\n  - storage: { type: cookie, clear: true }\n  - use: send\n',
   );
   await mkdir(join(cwd, "flows"));
   await writeFile(
@@ -83,7 +88,7 @@ it("tells where a step of a flow is, and where it was used", async () => {
   const { tests } = resultsSchema.parse(
     JSON.parse(await readFile(files.json, "utf8")),
   );
-  const [own, inFlow] = tests[0]?.steps ?? [];
+  const [own, , , inFlow] = tests[0]?.steps ?? [];
   expect(own).not.toHaveProperty("calls");
   expect(inFlow).toMatchObject({
     file: "flows/send.flow.yaml",
@@ -93,11 +98,27 @@ it("tells where a step of a flow is, and where it was used", async () => {
         flow: "send",
         name: "ส่ง ••••",
         file: "tests/50% off #1.probe.yaml",
-        line: 4,
+        line: 6,
         column: 5,
       },
     ],
   });
+});
+
+it("keeps the step and the kind of its problem, without secrets", async () => {
+  const { tests } = resultsSchema.parse(
+    JSON.parse(await readFile(files.json, "utf8")),
+  );
+  const [type, token, clear, press] = tests[0]?.steps ?? [];
+  expect(type?.step).toEqual({ type: { into: { css: "#p" }, text: "••••" } });
+  expect(token?.step).toMatchObject({
+    storage: { type: "cookie", key: "access_token", value: "••••", set: true },
+  });
+  expect(clear?.step).toEqual({ storage: { type: "cookie", clear: true } });
+  expect(press?.step).toEqual({ press: "Enter" });
+  expect(press?.problem?.kind).toBe("text");
+  expect(press?.problem?.expected).toMatch(/^••••x{496}…$/);
+  expect(type).not.toHaveProperty("problem");
 });
 
 it("never writes a secret", async () => {

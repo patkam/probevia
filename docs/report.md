@@ -22,6 +22,8 @@ probevia-results/20261223-141023-ab12cd/
 - **`report.html`:** เปิดด้วย browser ได้โดยไม่ต้องต่อเน็ต เริ่มที่ step ที่พัง และสลับไทยกับอังกฤษได้ ภาพ video และ network อยู่ใน `assets/` ถ้าจะย้ายหรือส่งให้คนอื่นต้องส่งทั้งโฟลเดอร์
 - **`results.json`:** ข้อมูลเดียวกันสำหรับโปรแกรมอื่น มี `version` และตรวจด้วย `packages/schema/dist/results.schema.json` ได้
 - **`stopped` ใน `results.json`:** มีเมื่อ run ถูกหยุดก่อนจบ step ที่ยังไม่ได้ทำเป็น `skipped`
+- **`problem` ใน step ที่พัง:** ชนิดของปัญหา เช่น `notFound`, `text`, `url` กับค่าที่คาดไว้และค่าที่เจอ ไม่มีเมื่อไม่รู้ชนิด
+- **`step` ใน `results.json`:** step ที่ run จริงหลังแทนตัวแปร ค่าลับเป็น `••••`
 - **`errorAt` ใน `results.json`:** ไฟล์และบรรทัดของ error ที่เกิดในโค้ด TypeScript นอก step
 - **`junit.xml`:** สำหรับ CI หนึ่งไฟล์เป็นหนึ่ง `testsuite` และแต่ละ browser เป็นหนึ่ง `testcase` ชื่อแบบ `ค้นหาสินค้า [chromium]`
 

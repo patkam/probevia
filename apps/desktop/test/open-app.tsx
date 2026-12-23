@@ -105,6 +105,8 @@ export async function openApp(options: OpenOptions = {}) {
     reports: [] as string[],
     shown: [] as string[],
     folder: undefined as string | undefined,
+    saveTo: undefined as string | undefined,
+    fileNames: [] as string[],
   };
   cleanups.push(() => Promise.all(servers.map((server) => server.close())));
   await startI18n(language ?? "th");
@@ -114,7 +116,7 @@ export async function openApp(options: OpenOptions = {}) {
       saved={readSavedState(state)}
       platform={{
         connectEngine: async () => {
-          const server = await startServer(token, (send) =>
+          const server = await startServer(token, (send, files) =>
             createHandlers(
               {
                 version: "9.9.9",
@@ -125,6 +127,7 @@ export async function openApp(options: OpenOptions = {}) {
                 ...engine,
               },
               send,
+              files,
             ),
           );
           servers.push(server);
@@ -135,7 +138,11 @@ export async function openApp(options: OpenOptions = {}) {
           calls.saved = next;
         },
         pickFolder: async () => calls.folder,
-        showProject: async (path) => {
+        pickSaveFile: async (name) => {
+          calls.fileNames.push(name);
+          return calls.saveTo;
+        },
+        showInFolder: async (path) => {
           calls.shown.push(path);
         },
         openReport: async (path) => {

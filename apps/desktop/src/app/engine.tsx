@@ -26,7 +26,7 @@ import { usePlatform } from "./platform.js";
 
 type EngineStatus =
   | { phase: "connecting" }
-  | { phase: "ready"; client: EngineClient; version: string }
+  | { phase: "ready"; client: EngineClient; version: string; port: number }
   | { phase: "failed" };
 
 interface Waiting {
@@ -78,7 +78,7 @@ export function EngineProvider({ children }: { children: ReactNode }) {
       });
       const { version } = await client.call("engine.info", {});
       if (disposed) return;
-      setStatus({ phase: "ready", client, version });
+      setStatus({ phase: "ready", client, version, port });
       await queries.invalidateQueries();
     };
     connect().catch(() => {

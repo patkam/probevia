@@ -20,6 +20,7 @@ import type { PreparedPart, PreparedScript, PreparedTest } from "./prepare.js";
 import { createProbe } from "./probe.js";
 import type { RunOptions, StepResult } from "./run-results.js";
 import { looksSecret } from "./secrets.js";
+import { StepError } from "./step-error.js";
 import { type FinishedStep, StepRecorder } from "./step-recorder.js";
 import { StorageDiff } from "./storage-diff.js";
 import { untilStopped, withinTime } from "./within-time.js";
@@ -388,6 +389,9 @@ export class TestAttempt {
       }
       result.status = "failed";
       result.error = this.#mask(error);
+      if (error instanceof StepError && error.problem) {
+        result.problem = error.problem;
+      }
     }
     result.durationMs = performance.now() - started;
     Object.assign(result, await this.#readStorage());

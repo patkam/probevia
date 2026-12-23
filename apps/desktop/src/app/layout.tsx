@@ -9,6 +9,7 @@ import { OpenProjectProvider } from "../features/projects/open-project.js";
 import { ProjectStatePage } from "../features/projects/project-state.js";
 import { WelcomePage } from "../features/projects/welcome-page.js";
 import { RecorderPage } from "../features/recorder/recorder-page.js";
+import { ResultPage } from "../features/results/result-page.js";
 import { ReusableStepsPage } from "../features/reusable-steps/reusable-steps-page.js";
 import { RunPage } from "../features/runs/run-page.js";
 import { RunsPage } from "../features/runs/runs-page.js";
@@ -30,7 +31,14 @@ function ProjectScreen({ screen, path }: { screen: Screen; path: string }) {
     case "tests":
       return <TestsPage path={path} />;
     case "test":
-      return <TestPage path={path} file={screen.file} />;
+      return (
+        <TestPage
+          key={screen.file}
+          path={path}
+          file={screen.file}
+          line={screen.line}
+        />
+      );
     case "reusableSteps":
       return <ReusableStepsPage />;
     case "recorder":
@@ -39,6 +47,15 @@ function ProjectScreen({ screen, path }: { screen: Screen; path: string }) {
       return <RunsPage path={path} />;
     case "run":
       return <RunPage />;
+    case "result":
+      return (
+        <ResultPage
+          key={screen.runId}
+          path={path}
+          runId={screen.runId}
+          shown={screen.test}
+        />
+      );
     case "settings":
       return <SettingsPage path={path} />;
     case "projects":

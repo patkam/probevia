@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { once } from "node:events";
+import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
   type EngineEvent,
@@ -14,6 +15,7 @@ import {
 import { WebSocketServer } from "ws";
 import { z } from "zod";
 import { toFailure } from "./failures.js";
+import { FileShare } from "./file-share.js";
 
 const host = "127.0.0.1";
 const requestSchema = z.object({
@@ -54,12 +56,18 @@ async function answer(
 
 export async function startServer(
   token: string,
-  createHandlers: (send: (event: EngineEvent) => void) => MethodHandlers,
+  createHandlers: (
+    send: (event: EngineEvent) => void,
+    files: FileShare,
+  ) => MethodHandlers,
 ): Promise<EngineServer> {
   if (token === "") throw new Error("a token is required");
+  const files = new FileShare();
+  const web = createServer((request, response) => {
+    void files.answer(request, response).catch(() => response.destroy());
+  });
   const server = new WebSocketServer({
-    host,
-    port: 0,
+    server: web,
     verifyClient: ({
       req,
     }: {
@@ -76,19 +84,22 @@ export async function startServer(
     };
     for (const client of server.clients) client.send(JSON.stringify(message));
   };
-  const handlers = createHandlers(send);
+  const handlers = createHandlers(send, files);
   server.on("connection", (socket) => {
     socket.on("message", async (data) => {
       socket.send(JSON.stringify(await answer(handlers, String(data))));
     });
   });
-  await once(server, "listening");
+  web.listen(0, host);
+  await once(web, "listening");
   return {
-    port: (server.address() as AddressInfo).port,
+    port: (web.address() as AddressInfo).port,
     close: async () => {
       for (const client of server.clients) client.terminate();
       server.close();
-      await once(server, "close");
+      web.close();
+      web.closeAllConnections();
+      await once(web, "close");
     },
   };
 }

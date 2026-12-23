@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { StepContext } from "@probevia/core";
-import { explain } from "./errors.js";
+import type { StepContext, StepError } from "@probevia/core";
+import { toStepError } from "./errors.js";
 
 const intervalMs = 50;
 const longestFallbackDelayMs = 2000;
@@ -28,12 +28,14 @@ export class StepClock {
     this.#context.usedFallback(locator);
   }
 
-  async poll(check: () => Promise<string | undefined>): Promise<void> {
+  async poll(check: () => Promise<StepError | undefined>): Promise<void> {
     for (;;) {
-      const problem = await check().catch(explain);
+      const problem = await check().catch(toStepError);
       if (problem === undefined) return;
       if (this.#context.signal.aborted || this.remainingMs <= intervalMs) {
-        throw new Error(`${problem} (รอ ${this.#context.timeoutMs} ms)`);
+        throw problem.reworded(
+          (message) => `${message} (รอ ${this.#context.timeoutMs} ms)`,
+        );
       }
       await sleep(intervalMs);
     }

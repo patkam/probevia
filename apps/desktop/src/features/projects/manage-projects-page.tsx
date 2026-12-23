@@ -118,7 +118,7 @@ function ProjectDetails({ summary }: { summary: ProjectSummary }) {
           </span>
           <Button
             size="small"
-            onClick={() => void attempt(() => platform.showProject(path))}
+            onClick={() => void attempt(() => platform.showInFolder(path))}
           >
             {t("showFolder")}
           </Button>

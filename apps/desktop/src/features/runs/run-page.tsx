@@ -160,6 +160,7 @@ function RunDetails({ run }: { run: LiveRun }) {
   const { t } = useTranslation(["runs", "common"]);
   const language = useLanguage();
   const openReport = useOpenReport();
+  const { go } = useNavigation();
   const call = useCall();
   const attempt = useAttempt();
   const [chosen, choose] = useState<number>();
@@ -168,6 +169,11 @@ function RunDetails({ run }: { run: LiveRun }) {
   const followed =
     run.status !== "running" && failed >= 0 ? failed : Math.max(working, 0);
   const shown = run.tests[chosen ?? followed];
+  const seen = shown?.finished && {
+    file: shown.file,
+    name: shown.name,
+    browser: shown.browser,
+  };
   const { finished, broken, picture } = run;
   const [stopping, setStopping] = useState(false);
   const stop = async () => {
@@ -187,12 +193,17 @@ function RunDetails({ run }: { run: LiveRun }) {
           </Button>
         )}
         {finished && (
-          <Button
-            look="primary"
-            onClick={() => openReport(finished.reportFile)}
-          >
-            {t("openReport")}
-          </Button>
+          <>
+            <Button onClick={() => openReport(finished.reportFile)}>
+              {t("openReport")}
+            </Button>
+            <Button
+              look="primary"
+              onClick={() => go({ name: "result", runId: run.id, test: seen })}
+            >
+              {t("seeResult")}
+            </Button>
+          </>
         )}
       </PageHeader>
       <Progress run={run} />

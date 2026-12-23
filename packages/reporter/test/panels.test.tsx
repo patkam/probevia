@@ -1,12 +1,22 @@
 // @vitest-environment jsdom
 import type { Har, HarEntry, StepReport } from "@probevia/schema";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/ui/app.js";
 import { copyText } from "../src/ui/copy-button.js";
 import { formatSize, formatVideoTime } from "../src/ui/format.js";
 import i18n from "../src/ui/i18n.js";
+import {
+  type ReportSource,
+  ReportSourceContext,
+} from "../src/ui/report-files.js";
 import {
   rawQuery,
   readable,
@@ -15,6 +25,7 @@ import {
   typeOf,
 } from "../src/ui/request-text.js";
 import { harFileName } from "../src/ui/save-har.js";
+import { type ReportControls, TestDetails } from "../src/ui/test-details.js";
 import { failedTest, results, step, test } from "./sample.js";
 
 const button = (name: RegExp | string) => screen.getByRole("button", { name });
@@ -364,7 +375,9 @@ describe("storage", () => {
     await open("Storage");
     expect(screen.getByText(/ยังไม่ได้เปิดเว็บ/)).toBeTruthy();
     await userEvent.click(button(/2\. goto/));
-    expect(group("localStorage")).toBe("localStorage1 ค่าcart_id1ใหม่ใน step นี้");
+    expect(group("localStorage")).toBe(
+      "localStorage1 ค่าcart_id1ใหม่ใน step นี้คัดลอก",
+    );
     expect(group("Cookies")).toBe("Cookies0 ค่ายังไม่มีค่า");
     await userEvent.click(button(/3\. click/));
     expect(group("localStorage")).toContain("2เปลี่ยนใน step นี้");
@@ -373,13 +386,85 @@ describe("storage", () => {
     expect(screen.getByText("https://other.example")).toBeTruthy();
     expect(group("localStorage")).toContain("0 ค่า");
     await userEvent.click(button(/5\. goto/));
-    expect(group("localStorage")).toBe("localStorage0 ค่าcart_id2ถูกลบใน step นี้");
+    expect(group("localStorage")).toBe(
+      "localStorage0 ค่าcart_id2ถูกลบใน step นี้คัดลอก",
+    );
     expect(group("Cookies")).toBe(
-      "Cookies1 ค่าsida8f3…e21shop.example/ · HttpOnly",
+      "Cookies1 ค่าsida8f3…e21shop.example/ · HttpOnlyคัดลอก",
     );
     await userEvent.click(button(/6\. press/));
     expect(screen.getByText(/ไม่ได้อ่านค่าหลัง step 6/)).toBeTruthy();
     expect(group("localStorage")).toBe("localStorage0 ค่ายังไม่มีค่า");
+  });
+
+  it("expands a long value, and copies all of it", async () => {
+    const value = "x".repeat(200);
+    const long = step(
+      "goto /",
+      at([
+        { ...local, change: "added", value },
+        { ...local, key: "token", change: "added", value: "••••" },
+        { ...local, key: "none", change: "added", value: "" },
+      ]),
+    );
+    const user = userEvent.setup();
+    render(<App results={results([test({ steps: [long] })])} />);
+    await user.click(button("Storage"));
+    expect(group("localStorage")).not.toContain(value);
+    await user.click(button("ดูค่าทั้งหมด"));
+    expect(group("localStorage")).toContain(value);
+    await user.click(button("คัดลอกค่าของ cart_id"));
+    expect(await navigator.clipboard.readText()).toBe(value);
+    expect(screen.getAllByRole("button", { name: /^คัดลอก/ })).toHaveLength(1);
+    await user.click(button("ย่อ"));
+    expect(group("localStorage")).not.toContain(value);
+  });
+});
+
+describe("inside another app", () => {
+  it("takes files and step texts from that app", async () => {
+    const openFile = vi.fn();
+    const saveHar = vi.fn();
+    const source: ReportSource = {
+      urlOf: (path) => `http://127.0.0.1:1/${path}`,
+      openFile,
+      loadHar: async () => undefined,
+      saveHar,
+      stepText: ({ line }) => `step on line ${line}`,
+    };
+    const show = vi.fn((_controls: ReportControls) => <p>{"outcome"}</p>);
+    render(
+      <ReportSourceContext value={source}>
+        <TestDetails
+          test={failedTest}
+          capture={results([]).capture}
+          headless
+          outcome={show}
+          footer="footer"
+        />
+      </ReportSourceContext>,
+    );
+    expect(screen.queryByRole("heading", { name: "ตะกร้า" })).toBeNull();
+    expect(screen.getByText("outcome")).toBeTruthy();
+    expect(screen.getByText("footer")).toBeTruthy();
+    expect(button(/2\. step on line 4/)).toBeTruthy();
+    const [shot] = failedTest.steps[1]?.screenshots ?? [];
+    expect(screen.getByRole("img").getAttribute("src")).toBe(
+      `http://127.0.0.1:1/${shot?.path}`,
+    );
+    await userEvent.click(screen.getByRole("link"));
+    expect(openFile).toHaveBeenCalledWith(shot?.path);
+    act(() => {
+      show.mock.calls[0]?.[0].select(0);
+      show.mock.calls[0]?.[0].show("storage");
+    });
+    expect(screen.getByText(/ยังไม่ได้เปิดเว็บ/)).toBeTruthy();
+  });
+
+  it("says when a run was stopped", () => {
+    const stopped = test({ status: "failed", stopped: true });
+    render(<App results={results([stopped])} />);
+    expect(screen.getByText("หยุด run ก่อนจบ")).toBeTruthy();
   });
 });
 
