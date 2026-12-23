@@ -32,10 +32,23 @@ export const stepReportSchema = z.strictObject({
   column: z.int().min(1),
   status: z.enum(["passed", "failed", "skipped"]),
   durationMs,
+  reusedSession: z
+    .literal(true)
+    .optional()
+    .describe("ข้ามเพราะใช้ session ที่ login ไว้แล้ว"),
   error: z.string().optional(),
   usedFallback: z.string().optional(),
   screenshots: z.array(screenshotReportSchema),
   screenshotError: z.string().optional(),
+});
+
+export const sessionReportSchema = z.strictObject({
+  flow: nonEmptyString.describe("reusable steps ที่ login"),
+  state: z
+    .enum(["created", "reused", "renewed"])
+    .describe(
+      "login ครั้งแรก, ใช้ session เดิม หรือ login ใหม่เพราะ session เดิมใช้ไม่ได้",
+    ),
 });
 
 export const testReportSchema = z.strictObject({
@@ -47,6 +60,7 @@ export const testReportSchema = z.strictObject({
   startedAt: z.iso.datetime(),
   durationMs,
   error: z.string().optional(),
+  session: sessionReportSchema.optional(),
   steps: z.array(stepReportSchema),
 });
 
@@ -66,6 +80,7 @@ export const resultsSchema = z.strictObject({
 
 export type ScreenshotReport = z.infer<typeof screenshotReportSchema>;
 export type StepCall = z.infer<typeof stepCallSchema>;
+export type SessionReport = z.infer<typeof sessionReportSchema>;
 export type StepReport = z.infer<typeof stepReportSchema>;
 export type TestReport = z.infer<typeof testReportSchema>;
 export type Results = z.infer<typeof resultsSchema>;

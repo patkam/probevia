@@ -21,6 +21,12 @@ export const settingsSchema = z.strictObject({
     })
     .optional(),
   network: z.boolean().optional().describe("บันทึก network ของการ run"),
+  keepSession: z
+    .union([z.literal(false), z.array(nonEmptyString)], {
+      error: "ต้องเป็น false หรือรายการชื่อ reusable steps เช่น [login]",
+    })
+    .optional()
+    .describe("reusable steps ที่ login ครั้งเดียวต่อการ run หรือ false เพื่อปิดทั้งหมด"),
   resultsDir: nonEmptyString.optional(),
   keepRuns: z
     .int()

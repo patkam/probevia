@@ -1,4 +1,4 @@
-import type { StepResult } from "./run.js";
+import type { StepResult } from "./run-results.js";
 
 const shareWithinMs = 50;
 

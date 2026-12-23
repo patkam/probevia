@@ -71,7 +71,8 @@ class Printer {
     const { yellow, red, dim } = this.#colors;
     const { status, step, position, error } = result;
     const mark = colorOf(this.#colors, status)(marks[status]);
-    const time = status === "skipped" ? "ข้าม" : formatTime(result.durationMs);
+    const skipped = result.reusedSession ? "ใช้ session เดิม" : "ข้าม";
+    const time = status === "skipped" ? skipped : formatTime(result.durationMs);
     const detail = (text: string) => out(`      ${text}`);
     out(`  ${mark} ${describeStep(step)} ${dim(`(${time})`)}`);
     if (result.usedFallback) {
@@ -89,6 +90,13 @@ class Printer {
     for (const { path } of result.screenshots) {
       detail(`ภาพ: ${displayPath(join(this.#runDir, path), cwd)}`);
     }
+  }
+
+  expired({ keptSession }: PreparedTest): void {
+    const { yellow } = this.#colors;
+    this.#context.out(
+      yellow(`  session เดิมของ ${keptSession?.flow} ใช้ไม่ได้แล้ว login ใหม่`),
+    );
   }
 
   endTest(result: TestResult): void {
@@ -128,6 +136,7 @@ class Printer {
 function printPretty(events: RunEvents, printer: Printer): void {
   events.on("testStart", (test) => printer.title(test));
   events.on("stepEnd", (step) => printer.step(step));
+  events.on("sessionExpired", (test) => printer.expired(test));
   events.on("testEnd", (test) => printer.endTest(test));
   events.on("runEnd", (run) => printer.summary(run));
 }

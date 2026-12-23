@@ -37,6 +37,7 @@ function toStep(result: StepResult, root: string, mask: Mask): StepReport {
     column: position.column,
     status: result.status,
     durationMs: wholeMs(result.durationMs),
+    ...(result.reusedSession ? { reusedSession: true } : {}),
     ...(error === undefined ? {} : { error: mask(error) }),
     ...(usedFallback === undefined ? {} : { usedFallback: mask(usedFallback) }),
     screenshots: result.screenshots.map(({ name, path, automatic }) => ({
@@ -60,6 +61,7 @@ function toTest(result: TestResult, root: string, mask: Mask): TestReport {
     startedAt: result.startedAt.toISOString(),
     durationMs: wholeMs(result.durationMs),
     ...(result.error === undefined ? {} : { error: mask(result.error) }),
+    ...(result.session === undefined ? {} : { session: result.session }),
     steps: result.steps.map((step) => toStep(step, root, mask)),
   };
 }

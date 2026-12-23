@@ -23,6 +23,7 @@ export interface ResolvedSettings {
   retries: number;
   capture: Required<NonNullable<Settings["capture"]>>;
   network: boolean;
+  keepSession: false | string[];
   resultsDir: string;
   keepRuns: number;
 }
@@ -64,6 +65,7 @@ export const defaultSettings: ResolvedSettings = {
     frameRate: 25,
   },
   network: true,
+  keepSession: [],
   resultsDir: "probevia-results",
   keepRuns: 50,
 };

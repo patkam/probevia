@@ -24,6 +24,12 @@ const th = {
   calledFrom: "เรียกจาก",
   stepCount: "{{count}} step",
   notRun: "ไม่ได้ run step นี้ เพราะมี step ก่อนหน้าพัง",
+  sessionReused: "ไม่ได้ run step นี้ เพราะใช้ session ที่ login ไว้แล้ว",
+  session: {
+    created: "login ด้วย {{flow}} แล้วเก็บ session ไว้ให้ test ต่อไป",
+    reused: "ใช้ session เดิมของ {{flow}}",
+    renewed: "session เดิมของ {{flow}} ใช้ไม่ได้ จึง login ใหม่",
+  },
   noScreenshot: {
     off: "ไม่มีภาพของ step นี้ เพราะตั้ง capture.screenshots เป็น off",
     "on-failure":
@@ -61,6 +67,14 @@ const en: typeof th = {
   calledFrom: "Called from",
   stepCount: "steps: {{count}}",
   notRun: "This step did not run because an earlier step failed",
+  sessionReused:
+    "This step did not run, because the test used the session already logged in",
+  session: {
+    created: "Logged in with {{flow}} and kept the session for later tests",
+    reused: "Used the kept session of {{flow}}",
+    renewed:
+      "The kept session of {{flow}} no longer worked, so logged in again",
+  },
   noScreenshot: {
     off: "No screenshot of this step, because capture.screenshots is off",
     "on-failure":

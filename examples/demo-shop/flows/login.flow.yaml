@@ -1,4 +1,5 @@
 name: เข้าสู่ระบบ
+keepSession: true
 params:
   email: qa@example.com
   password: demo-shop

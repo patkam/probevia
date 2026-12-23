@@ -22,7 +22,7 @@ interface WebStorageCall {
   args: string[];
 }
 
-const notOpened = "about:blank";
+export const notOpened = "about:blank";
 const longestShownValue = 500;
 
 function siteUrl(page: Page, baseUrl: string | undefined): string {
@@ -32,10 +32,12 @@ function siteUrl(page: Page, baseUrl: string | undefined): string {
   throw new Error("ไม่รู้ว่าเป็นเว็บไหน ใส่ target ใน test หรือย้าย step นี้ไปหลัง goto");
 }
 
-async function visitEmptyPage<Value>(
+type TimeLeft = Pick<StepClock, "remainingMs">;
+
+export async function visitEmptyPage<Value>(
   page: Page,
   url: string,
-  clock: StepClock,
+  clock: TimeLeft,
   action: () => Promise<Value>,
 ): Promise<Value> {
   const { href } = new URL("/", url);

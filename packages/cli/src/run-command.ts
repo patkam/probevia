@@ -25,6 +25,7 @@ export interface RunFlags {
   headed?: boolean;
   junit?: string;
   reporter: ReporterName;
+  freshSession?: boolean;
 }
 
 function describeSelection(prepared: PreparedRun): string {
@@ -55,7 +56,11 @@ export async function runCommand(
     envName: flags.env,
     tags: flags.tag,
     grep: flags.grep,
-    overrides: { browser: flags.browser, timeout: flags.timeout },
+    overrides: {
+      browser: flags.browser,
+      timeout: flags.timeout,
+      ...(flags.freshSession ? { keepSession: false } : {}),
+    },
   });
   const { secrets, warnings } = prepared.project;
   const onlyJson = flags.reporter === "json";

@@ -1,9 +1,27 @@
-import type { Driver, DriverSession, SessionOptions } from "@probevia/core";
+import {
+  type Driver,
+  type DriverSession,
+  parseDuration,
+  type SessionOptions,
+} from "@probevia/core";
 import type { Browser as BrowserName } from "@probevia/schema";
-import { type Browser, chromium, firefox, webkit } from "playwright-core";
+import {
+  type Browser,
+  chromium,
+  firefox,
+  type Page,
+  webkit,
+} from "playwright-core";
 import { explain } from "./errors.js";
 import { PageActivity } from "./page-activity.js";
+import {
+  isWebSessionState,
+  openSavedPage,
+  readSessionState,
+} from "./session-state.js";
 import { StepRunner } from "./steps.js";
+
+const loginSettleMs = 2000;
 
 const browserTypes = { chromium, firefox, webkit };
 
@@ -20,18 +38,33 @@ async function launch(name: BrowserName, headed: boolean): Promise<Browser> {
   }
 }
 
+async function settle(page: Page, timeout: number): Promise<void> {
+  await page.waitForLoadState("networkidle", { timeout }).catch(() => {});
+}
+
 async function open(options: SessionOptions): Promise<DriverSession> {
   const browser = await launch(options.browser, options.headed ?? false);
   try {
-    const context = await browser.newContext();
+    const state = isWebSessionState(options.state) ? options.state : undefined;
+    const context = await browser.newContext(
+      state ? { storageState: state.storage } : {},
+    );
     const page = await context.newPage();
     const activity = new PageActivity(page);
+    if (state) {
+      const timeoutMs = parseDuration(options.config.settings.timeout);
+      await openSavedPage(page, state, timeoutMs);
+    }
     const runner = new StepRunner(page, options);
     return {
       execute: (step, stepContext) => runner.execute(step, stepContext),
       screenshot: async ({ timeoutMs, settleMs }) => {
         await activity.settle(settleMs);
         return page.screenshot({ timeout: timeoutMs });
+      },
+      saveState: async () => {
+        await settle(page, loginSettleMs);
+        return readSessionState(page);
       },
       close: () => browser.close(),
     };

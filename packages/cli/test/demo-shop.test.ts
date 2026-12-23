@@ -104,7 +104,7 @@ it("changes three tests by editing the flow they share", async () => {
     ["member-search", 5],
   ]) {
     expect(text).toContain(
-      `flows/login.flow.yaml:10:5\n      เรียกจาก tests/${name}.probe.yaml:${line}:5 (use login)`,
+      `flows/login.flow.yaml:11:5\n      เรียกจาก tests/${name}.probe.yaml:${line}:5 (use login)`,
     );
   }
 }, 60_000);
