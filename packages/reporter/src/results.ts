@@ -1,12 +1,19 @@
 import {
+  type AttemptResult,
   describeStep,
   displayPath,
+  type FilePosition,
   type PreparedRun,
   type RunResult,
   type StepResult,
   type TestResult,
 } from "@probevia/core";
-import type { Results, StepReport, TestReport } from "@probevia/schema";
+import type {
+  AttemptReport,
+  Results,
+  StepReport,
+  TestReport,
+} from "@probevia/schema";
 
 type Mask = (text: string) => string;
 
@@ -52,6 +59,29 @@ function toStep(result: StepResult, root: string, mask: Mask): StepReport {
   };
 }
 
+function toErrorAt(
+  errorAt: FilePosition | undefined,
+  root: string,
+): Pick<TestReport, "errorAt"> {
+  return errorAt === undefined
+    ? {}
+    : { errorAt: { ...errorAt, file: displayPath(errorAt.file, root) } };
+}
+
+function toAttempt(
+  { status, startedAt, durationMs, error, errorAt }: AttemptResult,
+  root: string,
+  mask: Mask,
+): AttemptReport {
+  return {
+    status,
+    startedAt: startedAt.toISOString(),
+    durationMs: wholeMs(durationMs),
+    ...(error === undefined ? {} : { error: mask(error) }),
+    ...toErrorAt(errorAt, root),
+  };
+}
+
 function toTest(result: TestResult, root: string, mask: Mask): TestReport {
   return {
     file: displayPath(result.file, root),
@@ -62,13 +92,12 @@ function toTest(result: TestResult, root: string, mask: Mask): TestReport {
     startedAt: result.startedAt.toISOString(),
     durationMs: wholeMs(result.durationMs),
     ...(result.error === undefined ? {} : { error: mask(result.error) }),
-    ...(result.errorAt === undefined
+    ...toErrorAt(result.errorAt, root),
+    ...(result.flaky ? { flaky: true } : {}),
+    ...(result.attempts === undefined
       ? {}
       : {
-          errorAt: {
-            ...result.errorAt,
-            file: displayPath(result.errorAt.file, root),
-          },
+          attempts: result.attempts.map((item) => toAttempt(item, root, mask)),
         }),
     ...(result.session === undefined ? {} : { session: result.session }),
     steps: result.steps.map((step) => toStep(step, root, mask)),

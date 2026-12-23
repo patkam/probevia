@@ -23,13 +23,15 @@ function countsOf(tests: readonly TestReport[]) {
   };
 }
 
+function placeOf(errorAt: TestReport["errorAt"]): string | undefined {
+  return errorAt && `${errorAt.file}:${errorAt.line}:${errorAt.column}`;
+}
+
 function describeFailure({ file, steps, error, errorAt }: TestReport): string {
   const index = steps.findIndex(({ status }) => status === "failed");
   const step = steps[index];
   if (!step) {
-    const place =
-      errorAt && `${errorAt.file}:${errorAt.line}:${errorAt.column}`;
-    return [error, place].filter(Boolean).join("\n");
+    return [error, placeOf(errorAt)].filter(Boolean).join("\n");
   }
   return [
     `step ${index + 1}${step.phase ? ` (${phaseNames[step.phase]})` : ""}: ${step.description}`,
@@ -82,6 +84,15 @@ export function toJunitXml(
         testcase
           .ele("failure", { type: "failure", message: test.error ?? "" })
           .txt(describeFailure(test));
+      }
+      const earlier = (test.attempts ?? []).slice(0, -1);
+      for (const { error = "", errorAt } of earlier) {
+        testcase
+          .ele(test.flaky ? "flakyFailure" : "rerunFailure", {
+            type: "failure",
+            message: error,
+          })
+          .txt([error, placeOf(errorAt)].filter(Boolean).join("\n"));
       }
       const attachments = attachmentsOf(test, runPath);
       if (attachments.length > 0) {

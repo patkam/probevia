@@ -32,6 +32,11 @@ function duration(value: string): string {
   }
 }
 
+function wholeNumber(value: string): number {
+  if (/^\d+$/.test(value)) return Number(value);
+  throw new InvalidArgumentError("ต้องเป็นจำนวนเต็มตั้งแต่ 0");
+}
+
 function browserOption(): Option {
   return new Option("--browser <name>", "browser ที่ใช้").choices(
     browserSchema.options,
@@ -56,6 +61,7 @@ function buildProgram(context: CliContext, finish: (code: number) => void) {
     .option("--grep <text>", "เลือก test ที่ชื่อมีคำนี้")
     .option("--config <file>", "ที่อยู่ของ probevia.config.yaml")
     .option("--timeout <duration>", "เวลารอสูงสุดต่อ step", duration)
+    .option("--retries <count>", "run test ที่พังซ้ำได้กี่ครั้ง", wholeNumber)
     .option("--headed", "เปิดหน้าต่าง browser ให้ดูระหว่าง run")
     .option("--fresh-session", "login ใหม่ทุก test ไม่ใช้ session เดิม")
     .option("--junit <file>", "เขียน JUnit XML ไว้ที่นี่ด้วย")

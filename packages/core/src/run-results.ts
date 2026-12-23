@@ -27,6 +27,14 @@ export interface StepResult {
   screenshotError?: string;
 }
 
+export interface AttemptResult {
+  status: "passed" | "failed";
+  startedAt: Date;
+  durationMs: number;
+  error?: string;
+  errorAt?: FilePosition;
+}
+
 export interface TestResult {
   file: string;
   name: string;
@@ -39,6 +47,8 @@ export interface TestResult {
   session?: SessionReport;
   error?: string;
   errorAt?: FilePosition;
+  flaky?: true;
+  attempts?: AttemptResult[];
 }
 
 export interface RunResult {
@@ -55,6 +65,7 @@ export type RunEvents = EventEmitter<{
   testStart: [test: PreparedTest];
   stepEnd: [step: StepResult, test: PreparedTest];
   sessionExpired: [flow: string, test: PreparedTest];
+  testRetry: [failed: AttemptResult, attempt: number, attempts: number];
   testEnd: [result: TestResult];
   runEnd: [result: RunResult];
 }>;

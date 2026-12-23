@@ -4,7 +4,15 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/ui/app.js";
 import i18n from "../src/ui/i18n.js";
-import { failedTest, results, step, test, testWithFlows } from "./sample.js";
+import {
+  failedTest,
+  failedTwice,
+  flakyTest,
+  results,
+  step,
+  test,
+  testWithFlows,
+} from "./sample.js";
 
 afterEach(async () => {
   cleanup();
@@ -112,6 +120,25 @@ it("shows the steps of hooks apart from the steps of the test", async () => {
   expect(button(/2\. goto \/pay/)).toBeTruthy();
   await userEvent.click(button(/English/));
   expect(headings()).toEqual(["Before the test", "Steps", "After the test"]);
+});
+
+describe("a test that ran again", () => {
+  it("is flaky when it passed later", async () => {
+    render(<App results={results([flakyTest])} />);
+    expect(screen.getByText(/ผ่านทั้งหมด 1 test/)).toBeTruthy();
+    expect(screen.getByText(/flaky 1/)).toBeTruthy();
+    expect(button(/· flaky/)).toBeTruthy();
+    expect(screen.getByText(/แล้วผ่านในรอบที่ 2/)).toBeTruthy();
+    expect(screen.getByText("ปุ่มหาย")).toBeTruthy();
+    expect(screen.getByText("tests/search.probe.yaml:7:5")).toBeTruthy();
+  });
+
+  it("shows the earlier errors when it failed every time", () => {
+    render(<App results={results([failedTwice])} />);
+    expect(screen.getByText("พังที่ step 2 จาก 3")).toBeTruthy();
+    expect(screen.getByText("ปุ่มหาย")).toBeTruthy();
+    expect(screen.queryByText(/flaky/)).toBeNull();
+  });
 });
 
 describe("a kept session", () => {

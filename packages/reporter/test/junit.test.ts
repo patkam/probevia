@@ -3,7 +3,15 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { create } from "xmlbuilder2";
 import { toJunitXml } from "../src/index.js";
-import { failedTest, results, step, test, testWithFlows } from "./sample.js";
+import {
+  failedTest,
+  failedTwice,
+  flakyTest,
+  results,
+  step,
+  test,
+  testWithFlows,
+} from "./sample.js";
 
 const xsd = resolve(import.meta.dirname, "fixtures/jenkins-junit-10.xsd");
 const hasXmllint = spawnSync("xmllint", ["--version"]).status === 0;
@@ -79,6 +87,32 @@ it("says when the step that failed was in a hook", () => {
   );
 });
 
+const retried = toJunitXml(results([flakyTest, failedTwice]), "run");
+
+it("marks a flaky test, which still counts as passed", () => {
+  const { testsuites } = create(retried).toObject() as Record<string, never>;
+  expect(testsuites).toMatchObject({
+    "@failures": "1",
+    testsuite: [
+      {
+        "@failures": "0",
+        testcase: {
+          flakyFailure: {
+            "@message": "ปุ่มหาย",
+            "#": "ปุ่มหาย\ntests/search.probe.yaml:7:5",
+          },
+        },
+      },
+      {
+        testcase: {
+          failure: expect.anything(),
+          rerunFailure: { "@message": "ปุ่มหาย" },
+        },
+      },
+    ],
+  });
+});
+
 it("points into the flow that failed, and at each use step", () => {
   expect(toJunitXml(results([testWithFlows(true)]), "run")).toContain(
     [
@@ -96,7 +130,10 @@ it("gives the path of each file from where the run started", () => {
   expect(text).toContain('file="shop/tests/search.probe.yaml"');
 });
 
-it.runIf(hasXmllint)("passes the schema that Jenkins uses", () => {
+it.runIf(hasXmllint).each([
+  ["a plain run", xml],
+  ["a run with retries", retried],
+])("passes the schema that Jenkins uses, for %s", (_name, xml) => {
   const { status, stderr } = spawnSync(
     "xmllint",
     ["--noout", "--schema", xsd, "-"],

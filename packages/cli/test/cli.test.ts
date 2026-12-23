@@ -99,6 +99,49 @@ describe("exit code of run", () => {
     );
   });
 
+  it("is 0 when a retry passes, and says that the test is flaky", async () => {
+    await addTest("a", `name: a\n${open}`);
+    let runs = 0;
+    const flaky: Driver = {
+      open: async () => {
+        runs += 1;
+        return driver(runs === 1 ? "slow" : undefined).open({} as never);
+      },
+    };
+    expect(await cli(["run", "--retries", "2"], { driver: flaky })).toBe(0);
+    expect(printed()).toContain("  พัง กำลัง run ซ้ำ รอบที่ 2 จากไม่เกิน 3\n");
+    expect(printed()).toMatch(/✓ a flaky ผ่านในรอบที่ 2 \(\d+ ms\)/);
+    expect(printed()).toContain("ผ่าน 1 (flaky 1) พัง 0 จาก 1 test");
+    const [folder] = await readdir(join(cwd, "probevia-results"));
+    const results = JSON.parse(
+      await readFile(
+        join(cwd, "probevia-results", folder ?? "", "results.json"),
+        "utf8",
+      ),
+    );
+    expect(results.tests[0]).toMatchObject({
+      flaky: true,
+      attempts: [
+        { error: "slow", errorAt: { file: "tests/a.probe.yaml", line: 3 } },
+        { status: "passed" },
+      ],
+    });
+    expect(await cli(["run", "--retries", "-1"])).toBe(2);
+  });
+
+  it("shows an error outside a step before it runs the test again", async () => {
+    await mkdir(join(cwd, "tests"));
+    await writeFile(
+      join(cwd, "tests/a.probe.ts"),
+      'import { test } from "@probevia/test";\ntest("a", () => {\n  throw new Error("boom");\n});\n',
+    );
+    expect(await cli(["run", "--retries", "1"], { driver: driver() })).toBe(1);
+    const failed = "  boom\n  tests/a.probe.ts:3:9\n";
+    expect(printed()).toContain(
+      `\na\n${failed}  พัง กำลัง run ซ้ำ รอบที่ 2 จากไม่เกิน 2\n${failed}✗ a`,
+    );
+  });
+
   it("is 1 when the browser cannot open", async () => {
     await addTest("a", `name: a\n${open}`);
     const broken: Driver = {
@@ -211,10 +254,18 @@ describe("--reporter", () => {
   it("pretty shows where the picture of a broken step is", async () => {
     await addTest("a", `name: a\n${failing}`);
     await cli(["run"], { driver: onlyA });
-    const path = /^ {6}ภาพ: (probevia-results\/.+\/01-failed\.png)$/m.exec(
+    const path = /^ {2}ภาพ: (probevia-results\/.+\/01-failed\.png)$/m.exec(
       printed(),
     )?.[1];
     expect(await readFile(join(cwd, path ?? ""), "utf8")).toBe("png");
+  });
+
+  it("pretty shows only pictures that a retry did not delete", async () => {
+    await addTest("a", `name: a\n${failing}`);
+    await cli(["run", "--retries", "1"], { driver: onlyA });
+    const paths = [...printed().matchAll(/^ {2}ภาพ: (.+)$/gm)];
+    expect(paths).toHaveLength(1);
+    expect(await readFile(join(cwd, paths[0]?.[1] ?? ""), "utf8")).toBe("png");
   });
 
   it("dot prints one character per test, then what broke", async () => {

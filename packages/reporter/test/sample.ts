@@ -50,6 +50,25 @@ export const failedTest = test({
   ],
 });
 
+const earlier = {
+  status: "failed",
+  startedAt: "2026-12-23T07:10:23.456Z",
+  durationMs: 600,
+  error: "ปุ่มหาย",
+  errorAt: { file: "tests/search.probe.yaml", line: 7, column: 5 },
+} as const;
+const last = { startedAt: "2026-12-23T07:10:24.100Z", durationMs: 634 };
+
+export const flakyTest = test({
+  flaky: true,
+  attempts: [earlier, { ...last, status: "passed" }],
+});
+
+export const failedTwice = {
+  ...failedTest,
+  attempts: [earlier, { ...last, status: "failed" as const }],
+};
+
 const loginCall = {
   flow: "login",
   name: "เข้าสู่ระบบ",

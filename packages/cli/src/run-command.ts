@@ -26,6 +26,7 @@ export interface RunFlags {
   junit?: string;
   reporter: ReporterName;
   freshSession?: boolean;
+  retries?: number;
 }
 
 function describeSelection(prepared: PreparedRun): string {
@@ -59,6 +60,7 @@ export async function runCommand(
     overrides: {
       browser: flags.browser,
       timeout: flags.timeout,
+      retries: flags.retries,
       ...(flags.freshSession ? { keepSession: false } : {}),
     },
   });

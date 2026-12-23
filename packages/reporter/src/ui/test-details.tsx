@@ -24,7 +24,9 @@ function Outcome({ test }: { test: TestReport }) {
   if (test.status === "passed") {
     return (
       <p className="rounded border-2 border-passed bg-passed-wash px-4 py-3 text-[13px] font-semibold text-passed">
-        {t("passedTest")}
+        {test.flaky
+          ? t("flakyTest", { attempt: test.attempts?.length })
+          : t("passedTest")}
       </p>
     );
   }
@@ -45,6 +47,37 @@ function Outcome({ test }: { test: TestReport }) {
         </p>
       )}
     </div>
+  );
+}
+
+function EarlierAttempts({ test }: { test: TestReport }) {
+  const { t } = useTranslation();
+  const { attempts = [] } = test;
+  if (attempts.length === 0) return null;
+  return (
+    <section className="rounded border border-line bg-white px-4 py-3 text-xs">
+      <h3 className="text-[13px] font-semibold">{t("attempts")}</h3>
+      <ol className="mt-1 flex flex-col gap-2">
+        {attempts.slice(0, -1).map(({ startedAt, error, errorAt }, index) => (
+          <li key={startedAt} className="wrap-anywhere">
+            <p>
+              <span className="text-muted">
+                {t("attempt", { attempt: index + 1 })}
+              </span>{" "}
+              <span className="whitespace-pre-wrap">{error}</span>
+            </p>
+            {errorAt && (
+              <p className="font-mono text-muted">
+                {errorAt.file}:{errorAt.line}:{errorAt.column}
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-muted">
+        {t("lastAttempt", { attempt: attempts.length })}
+      </p>
+    </section>
   );
 }
 
@@ -76,6 +109,7 @@ export function TestDetails({ test, mode }: TestDetailsProps) {
         )}
       </header>
       <Outcome test={test} />
+      <EarlierAttempts test={test} />
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
         <div className="flex min-w-0 flex-col gap-2 max-xl:order-2">
           {step && (

@@ -51,7 +51,7 @@ settings:
 
 `browsers` ใน test file ใช้แทน `browser` ของ settings เฉพาะ test นั้น แต่ `--browser` ทับทั้งสองอย่าง
 
-`retries`, `network` และ `capture` นอกจาก `screenshots` อ่านและตรวจค่าแล้ว แต่ยังไม่มีผลตอน run
+`network` และ `capture` นอกจาก `screenshots` อ่านและตรวจค่าแล้ว แต่ยังไม่มีผลตอน run
 
 ## ค่าลับ
 
