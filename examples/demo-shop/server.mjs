@@ -11,6 +11,7 @@ import {
 import { texts } from "./texts.mjs";
 
 const script = readFileSync(new URL("shop.js", import.meta.url));
+const styles = readFileSync(new URL("shop.css", import.meta.url));
 const demoPassword = "demo-shop";
 const resultsDelayMs = 300;
 
@@ -107,6 +108,8 @@ export async function startShop(port = 0) {
     const language = url.searchParams.get("language") === "en" ? "en" : "th";
     if (url.pathname === "/shop.js") {
       send(response, 200, "text/javascript", script);
+    } else if (url.pathname === "/shop.css") {
+      send(response, 200, "text/css", styles);
     } else if (url.pathname === "/products.csv") {
       send(response, 200, "text/csv", productsCsv(), {
         "content-disposition": 'attachment; filename="products.csv"',

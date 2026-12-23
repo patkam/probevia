@@ -1,6 +1,6 @@
 # รูปแบบ probevia.config.yaml
 
-ไฟล์นี้อยู่ที่ราก project เก็บใน git ได้ CLI หาไฟล์จากโฟลเดอร์ปัจจุบันขึ้นไปจนเจอ ถ้าไม่เจอจะหาจาก path ของ test ที่สั่ง run ตัวอย่างเต็มอยู่ใน [examples/shop](../examples/shop/probevia.config.yaml)
+ไฟล์นี้อยู่ที่ราก project เก็บใน git ได้ CLI หาไฟล์จาก path ของ test ที่สั่ง run ขึ้นไปจนเจอ ถ้าไม่ใส่ path หรือไม่เจอ จะหาจากโฟลเดอร์ปัจจุบัน ตัวอย่างเต็มอยู่ใน [examples/shop](../examples/shop/probevia.config.yaml)
 
 ```yaml
 version: 1

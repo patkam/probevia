@@ -115,28 +115,7 @@ probevia run --junit test-results/junit.xml
 
 path ของภาพใน `system-out` และของ test file ใน `file` นับจากโฟลเดอร์ที่สั่ง run ให้สั่งจากรากของ repo และเก็บ `probevia-results/` เป็น artifact ด้วย
 
-GitHub Actions แสดงผลได้ด้วย action ที่อ่าน JUnit
-
-```yaml
-- uses: mikepenz/action-junit-report@v5
-  if: always()
-  with:
-    report_paths: test-results/junit.xml
-    annotate_only: true
-    detailed_summary: true
-```
-
-GitLab CI แสดงผลในแท็บ Tests ของ pipeline และเปิดภาพของ test ที่พังได้จากหน้ารายละเอียด
-
-```yaml
-probevia:
-  script: probevia run --junit test-results/junit.xml
-  artifacts:
-    when: always
-    paths: [probevia-results/]
-    reports:
-      junit: test-results/junit.xml
-```
+ตัวอย่างของ GitHub Actions, GitLab CI และ Jenkins อยู่ใน[คู่มือ CI](ci.md)
 
 ## ไฟล์ที่ดาวน์โหลด
 

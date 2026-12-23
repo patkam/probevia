@@ -1,0 +1,86 @@
+name: install
+
+on:
+  pull_request:
+    paths:
+      - install.sh
+      - install.ps1
+      - examples/quick-start/**
+      - .github/workflows/install.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROBEVIA_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  windows:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+      - name: hide the Node.js of the runner
+        run: |
+          $kept = $env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'node.exe')) }
+          "PATH=$($kept -join ';')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: install
+        run: |
+          cmd /c ver
+          if (Get-Command node -ErrorAction SilentlyContinue) { throw 'Node.js is still here' }
+          irm "https://raw.githubusercontent.com/${{ github.repository }}/$env:PROBEVIA_REF/install.ps1" | iex
+      - name: install again
+        run: irm "https://raw.githubusercontent.com/${{ github.repository }}/$env:PROBEVIA_REF/install.ps1" | iex
+      - name: quick start of the README, with the PATH of the user
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:Path"
+          $first = Resolve-Path examples/quick-start/tests/first.probe.yaml
+          Set-Location $env:RUNNER_TEMP
+          probevia init my-tests --url https://demo.playwright.dev
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Set-Location my-tests
+          Copy-Item $first tests
+          probevia run tests/first.probe.yaml --headed
+          exit $LASTEXITCODE
+      - name: uninstall
+        run: |
+          & ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 install.ps1))) -Uninstall
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'Probevia\app')) { throw 'the app is still here' }
+          if ([Environment]::GetEnvironmentVariable('Path', 'User') -match 'Probevia') { throw 'PATH still has it' }
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: install, twice, without Node.js in the PATH
+        run: |
+          sw_vers
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh
+          if command -v node; then exit 1; fi
+          url="https://raw.githubusercontent.com/${{ github.repository }}/$PROBEVIA_REF/install.sh"
+          curl -fsSL "$url" | sh
+          curl -fsSL "$url" | sh
+          test "$(grep -c '# probevia' ~/.zshrc)" = 1
+      - name: quick start of the README, in a new terminal
+        run: |
+          first="$PWD/examples/quick-start/tests/first.probe.yaml"
+          cd "$RUNNER_TEMP"
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          zsh -ic 'probevia init my-tests --url https://demo.playwright.dev'
+          cp "$first" my-tests/tests
+          zsh -ic 'cd my-tests && probevia run tests/first.probe.yaml --headed'
+      - name: uninstall
+        run: |
+          sh install.sh --uninstall
+          test ! -e ~/.probevia
+          ! grep -q '# probevia' ~/.zshrc

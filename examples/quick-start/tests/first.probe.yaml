@@ -1,0 +1,8 @@
+name: Add a task to the list
+tags: [smoke]
+steps:
+  - goto: /todomvc/
+  - type: { into: { placeholder: "What needs to be done?" }, text: Buy milk }
+  - press: Enter
+  - expect: { testId: todo-title, text: Buy milk }
+  - screenshot: after adding the task
