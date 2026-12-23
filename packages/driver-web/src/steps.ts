@@ -16,6 +16,7 @@ import type { Page, Locator as PageLocator } from "playwright-core";
 import { explain } from "./errors.js";
 import { expectVisibility, runExpect } from "./expect.js";
 import { find, targetOf } from "./locate.js";
+import { isPasswordField } from "./page-snapshot.js";
 import { StepClock } from "./poll.js";
 import { runStorage } from "./storage.js";
 
@@ -49,9 +50,12 @@ export class StepRunner {
     }
     if ("type" in step) {
       const { into, text } = step.type;
-      return this.#act(into, clock, (element, timeout) =>
-        element.fill(text, { timeout }),
-      );
+      return this.#act(into, clock, async (element, timeout) => {
+        await element.fill(text, { timeout });
+        if (context.typedPassword && (await isPasswordField(element))) {
+          context.typedPassword(text);
+        }
+      });
     }
     if ("press" in step) return this.#press(step.press, clock);
     if ("select" in step) {

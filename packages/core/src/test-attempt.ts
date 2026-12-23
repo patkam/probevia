@@ -59,7 +59,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function timeoutFor(step: Step, defaultTimeout: string): number {
+export function timeoutFor(step: Step, defaultTimeout: string): number {
   if (step.timeout) return parseDuration(step.timeout);
   const base = parseDuration(defaultTimeout);
   return "wait" in step && typeof step.wait === "string"
@@ -312,6 +312,8 @@ export class TestAttempt {
     try {
       if (complete) result.step = complete(this.#saved);
       const { step } = result;
+      const refusal = this.#options.options.refuseStep?.(step);
+      if (refusal !== undefined) throw new Error(refusal);
       const timeoutMs = timeoutFor(step, config.settings.timeout);
       await withinTime(
         timeoutMs,
@@ -431,6 +433,9 @@ export class TestAttempt {
       headed: options.headed ?? false,
       ...(test.baseUrl ? { baseUrl: test.baseUrl } : {}),
       ...(state === undefined ? {} : { state }),
+      ...(options.refuseNavigation
+        ? { refuseNavigation: options.refuseNavigation }
+        : {}),
       recording: {
         dir: join(recordingDir, String(this.#opened)),
         video: capture.video !== "off",

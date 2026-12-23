@@ -15,6 +15,7 @@ export interface CreateProjectOptions {
   dir: string;
   name: string;
   url: string;
+  targetName?: string;
   environments?: Record<string, string>;
   browser?: Browser;
   template?: ProjectTemplate;
@@ -32,6 +33,7 @@ const ignoredPaths = [".env", ".env.*", "!.env.example", "probevia-results/"];
 const valuesOf = (options: CreateProjectOptions): Record<string, string> => ({
   projectName: options.name,
   baseUrl: options.url,
+  targetName: options.targetName ?? "web",
   browser: options.browser ?? "chromium",
 });
 
@@ -95,11 +97,12 @@ async function readTemplate(
   return Promise.all(
     paths.sort().map(async (path): Promise<[string, string]> => {
       const text = await readFile(join(folder, path), "utf8");
+      if (path === configFileName) return [path, buildConfig(text, options)];
       return [
         path,
-        path === configFileName
-          ? buildConfig(text, options)
-          : fillText(text, valuesOf(options)),
+        text.includes("{{")
+          ? fillYaml(text, valuesOf(options)).toString()
+          : text,
       ];
     }),
   );

@@ -1,0 +1,176 @@
+# MCP server
+
+[English](#english)
+
+`probevia mcp` ให้ AI อย่าง Claude เปิดเว็บ ร่าง test, run test และอ่านผลผ่าน [Model Context Protocol](https://modelcontextprotocol.io) ทำงานบนเครื่องของคุณผ่าน stdio
+
+## เตรียมเครื่อง
+
+1. ต้องมีคำสั่ง `probevia` ใน PATH ลองด้วย `probevia --version`
+2. ลง browser ด้วย `probevia install-browsers chromium`
+3. ต้องมีโฟลเดอร์ project ถ้ายังไม่มี สร้างด้วย `probevia init shop --url https://shop.example.com`
+
+ถ้าใช้จาก repo นี้โดยไม่มีคำสั่ง `probevia` ให้ run `pnpm install` และ `pnpm build` ก่อน แล้วเปลี่ยนคำสั่งในหัวข้อถัดไปเป็น `node` ตามด้วย path เต็มของ `packages/cli/dist/main.js`
+
+## Claude Desktop
+
+เปิด Settings > Developer > Edit Config จะได้ไฟล์ `claude_desktop_config.json` อยู่ที่
+
+- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+- **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+
+ใส่ข้อความนี้โดยเปลี่ยน path เป็นของ project คุณ ต้องเป็น path เต็ม ถ้ามี `mcpServers` อยู่แล้วให้เพิ่มเฉพาะส่วน `probevia`
+
+Windows
+
+```json
+{
+  "mcpServers": {
+    "probevia": {
+      "command": "cmd",
+      "args": ["/c", "probevia", "mcp", "--project", "C:\\Users\\me\\shop"]
+    }
+  }
+}
+```
+
+macOS
+
+```json
+{
+  "mcpServers": {
+    "probevia": {
+      "command": "probevia",
+      "args": ["mcp", "--project", "/Users/me/shop"]
+    }
+  }
+}
+```
+
+บันทึก ปิด Claude Desktop ให้สนิท (ปิดหน้าต่างอย่างเดียวไม่พอ) แล้วเปิดใหม่ จะเห็น `probevia` ในปุ่ม + ใต้ Connectors
+
+## Claude Code
+
+run ในโฟลเดอร์ที่ใช้ Claude Code
+
+Windows
+
+```sh
+claude mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
+```
+
+macOS
+
+```sh
+claude mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+ตรวจด้วย `claude mcp list` ต้องขึ้นว่า Connected
+
+## ลองกับร้านตัวอย่าง
+
+เปิดร้านด้วย `node examples/demo-shop/server.mjs` แล้วตั้ง `--project` เป็น path เต็มของ `examples/demo-shop`
+
+| สั่ง Claude ว่า                                           | ผลที่ควรได้                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| เปิดหน้าแรกของร้าน ค้นหาคำว่า หูฟัง แล้วถ่ายภาพ บอกว่าเจออะไรบ้าง | เจอ หูฟังไร้สาย รุ่น A1 ราคา 1290 บาท และ หูฟังครอบหู รุ่น B2 ราคา 2490 บาท พร้อม path ของภาพ          |
+| บันทึกที่ทำเมื่อกี้เป็น test ชื่อ ลองค้นหาหูฟัง ใส่ tag draft แล้ว run | ได้ไฟล์ `tests/ลองค้นหาหูฟัง.probe.yaml` และ run ผ่าน 1 test                                      |
+| run test ในโฟลเดอร์ failing แล้วสรุปว่าตัวไหนพังเพราะอะไร    | พัง 2 test: ตัวแรกคาดว่าเจอ สายชาร์จ แต่เจอ หูฟังไร้สาย รุ่น A1 ตัวที่สองคาดว่าขึ้น ใส่ตะกร้าแล้ว แต่ขึ้น สินค้าหมด |
+
+test ที่ AI บันทึกมี `needsReview: true` และยังไม่มี step `expect` ให้คนตรวจ เพิ่ม `expect` แล้วลบ `needsReview` ออก
+
+## tool ที่มี
+
+| tool                                     | ทำอะไร                                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| `web_open`, `web_snapshot`               | เปิดหน้า และอ่านหน้าเป็นข้อความย่อพร้อม locator                                               |
+| `web_click`, `web_type`, `web_press`     | คลิก พิมพ์ และกดปุ่มคีย์บอร์ด                                                                 |
+| `web_screenshot`, `web_close`            | ถ่ายภาพเก็บใน `probevia-results/mcp-screenshots/` และปิด browser                         |
+| `save_test`                              | บันทึก step ที่ทำเป็นไฟล์ใหม่ใน `tests/` ไม่เขียนทับไฟล์เดิม                                      |
+| `list_tests`, `run_tests`, `get_results` | ดูรายการ test, run และอ่านผล ถ้า run นานกว่า 40 วินาที AI จะเรียก `get_results` ต่อจนจบ       |
+| `create_project`, `add_target`           | สร้าง project ใหม่ในโฟลเดอร์ของ `--projects-dir` (ปกติคือโฟลเดอร์ project) และเพิ่มเว็บเป้าหมาย |
+
+`--env <name>` เลือก environment ที่ AI ใช้
+
+## AI ทำอะไรได้แค่ไหน
+
+- **เปิดได้เฉพาะโดเมนที่อนุญาต** ปกติคือโดเมนของเว็บเป้าหมาย กำหนดเองได้ด้วย [`mcp.allowlist`](config.md#mcp) ครอบคลุมหน้าที่เปิด หน้าที่ redirect ไป หน้าต่างใหม่ และ test ที่ AI สั่ง run แต่ไม่รวม iframe กับไฟล์ที่หน้าเว็บโหลดเอง และไม่รวมโค้ดในไฟล์ `*.probe.ts` ที่เรียก API เอง ใน Firefox และ WebKit เว็บที่ถูก redirect ไปอาจได้รับ request แรกก่อนถูกปิด
+- **เพิ่มโดเมนให้ตัวเองไม่ได้** เว็บที่เพิ่มด้วย `add_target` เปิดไม่ได้จนกว่าคนจะเพิ่มใน allowlist ส่วน project ที่สร้างด้วย `create_project` เปิดไม่ได้จนกว่าคนจะตรวจและเปิด MCP server ใหม่
+- **run step `shell` ไม่ได้** test ที่มี step นี้ต้องให้คน run เอง
+- **ทุกคำสั่งถูกจดไว้** ที่ `probevia-results/mcp-log/` วันละไฟล์ บรรทัดละคำสั่งในรูปแบบ JSON
+- **ค่าลับถูกแทนด้วย `••••`** ในคำตอบและ log ให้ AI พิมพ์รหัสผ่านด้วย `${env.QA_PASSWORD}` จากไฟล์ `.env` แทนค่าจริง ถ้าพิมพ์ค่าจริงในช่องรหัสผ่าน ไฟล์ test จะเก็บเป็น `${env.QA_PASSWORD}` ค่าลับที่คุณพิมพ์ในแชตเองยังอยู่ในแชต
+
+## แก้ปัญหา
+
+- **ไม่พบคำสั่ง `probevia` หรือ `spawn probevia ENOENT`:** โปรแกรมหาคำสั่งใน PATH ไม่เจอ เปิด Claude ใหม่หลังติดตั้ง ถ้ายังไม่ได้ ใส่ path เต็มแทนคำว่า `probevia` หาได้ด้วย `where probevia` บน Windows หรือ `which probevia` บน macOS
+- **ไม่เห็น `probevia` ใน Claude Desktop:** ตรวจว่า JSON ถูกต้องและปิดโปรแกรมสนิทแล้ว ดู log `mcp-server-probevia.log` ที่ `%APPDATA%\Claude\logs` หรือ `~/Library/Logs/Claude`
+- **บอกว่ายังไม่ได้ลง browser ทั้งที่ลงแล้ว:** ถ้าตั้ง `PLAYWRIGHT_BROWSERS_PATH` ไว้ โปรแกรมอาจไม่ส่งค่านี้ต่อ ให้ใส่ใน `env` ข้าง `args` ของ config
+- **ไม่อนุญาตให้เปิดเว็บ:** เพิ่มโดเมนใน `mcp.allowlist` แล้วสั่งใหม่ได้เลย ไม่ต้องเปิด server ใหม่
+- **ไม่พบโฟลเดอร์ project:** ใช้ path เต็มหลัง `--project`
+
+## English
+
+`probevia mcp` lets an AI such as Claude open your site, draft tests, run them and read the results over the [Model Context Protocol](https://modelcontextprotocol.io). It runs on your computer over stdio. Tool descriptions and messages are in Thai, and Claude answers in your language.
+
+### Before you start
+
+1. Have the `probevia` command in your PATH. Check with `probevia --version`.
+2. Install a browser with `probevia install-browsers chromium`.
+3. Have a project folder. To make one, run `probevia init shop --url https://shop.example.com`.
+
+To use this repository without the `probevia` command, run `pnpm install` and `pnpm build`, then replace the command below with `node` and the full path of `packages/cli/dist/main.js`.
+
+### Set up Claude Desktop
+
+Open Settings > Developer > Edit Config. It opens `claude_desktop_config.json`, which is at:
+
+- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+- **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+
+Paste the [Windows or macOS text above](#claude-desktop) and change the path to your project. Use a full path. If the file already has `mcpServers`, add only the `probevia` part.
+
+Save, quit Claude Desktop completely (closing the window is not enough) and open it again. `probevia` appears under the + button, in Connectors.
+
+### Set up Claude Code
+
+Run this in the folder where you use Claude Code.
+
+```sh
+claude mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
+```
+
+That is for Windows. On macOS:
+
+```sh
+claude mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+`claude mcp list` should say Connected.
+
+### Try it on the demo shop
+
+Start the shop with `node examples/demo-shop/server.mjs` and set `--project` to the full path of `examples/demo-shop`.
+
+| Ask Claude                                                                        | What you should get                                                                                            |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Open the shop, search for หูฟัง, take a screenshot and tell me what you find        | Two products, หูฟังไร้สาย รุ่น A1 at 1290 baht and หูฟังครอบหู รุ่น B2 at 2490 baht, and the path of the picture         |
+| Save what you just did as a test named ลองค้นหาหูฟัง with the tag draft, then run it | The file `tests/ลองค้นหาหูฟัง.probe.yaml` and 1 passed test                                                       |
+| Run the tests in the failing folder and tell me which failed and why              | 2 failed tests: one expected สายชาร์จ but found หูฟังไร้สาย รุ่น A1, the other expected ใส่ตะกร้าแล้ว but found สินค้าหมด |
+
+Tests that the AI saves have `needsReview: true` and no `expect` steps yet. Review them, add `expect`, then remove `needsReview`.
+
+### What the AI can and cannot do
+
+- **It opens only allowed domains.** By default these are the domains of your targets. Set your own with [`mcp.allowlist`](config.md#mcp). The rule covers pages, redirects, new windows and tests that the AI runs. It does not cover iframes, files that a page loads, or code in `*.probe.ts` files that calls an API. In Firefox and WebKit, a site at the end of a redirect may get the first request before the page is closed.
+- **It cannot allow a domain for itself.** A site added with `add_target` stays closed until a person adds it to the allowlist. A project made with `create_project` stays closed until a person reviews it and restarts the MCP server.
+- **It cannot run `shell` steps.** A person has to run tests that contain them.
+- **Every call is logged** in `probevia-results/mcp-log/`, one file a day and one JSON line per call.
+- **Secrets become `••••`** in answers and in the log. Have the AI type `${env.QA_PASSWORD}` from `.env` instead of the real password. A real value typed in a password field is saved as `${env.QA_PASSWORD}` in the test. A secret that you type in the chat stays in the chat.
+
+### Fix problems
+
+- **`probevia` not found, or `spawn probevia ENOENT`:** the app cannot find the command in its PATH. Restart Claude after installing. If that does not help, use the full path instead of `probevia`. Find it with `where probevia` on Windows or `which probevia` on macOS.
+- **`probevia` is missing in Claude Desktop:** check that the JSON is valid and that you quit the app completely. Read `mcp-server-probevia.log` in `%APPDATA%\Claude\logs` or `~/Library/Logs/Claude`.
+- **It says that no browser is installed, but one is:** if you set `PLAYWRIGHT_BROWSERS_PATH`, the app may not pass it on. Add it under `env`, next to `args`.
+- **A site is not allowed:** add its domain to `mcp.allowlist` and ask again. No restart is needed.
+- **The project folder is not found:** use a full path after `--project`.

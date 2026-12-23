@@ -7,6 +7,7 @@ import {
   type Settings,
   settingsSchema,
 } from "@probevia/schema";
+import { defaultAllowlist } from "./allowlist.js";
 import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
 import { loadEnvironmentVariables } from "./env-files.js";
 import { looksSecret, SecretRegistry } from "./secrets.js";
@@ -54,6 +55,7 @@ export interface ProjectOptions {
   envName?: string;
   overrides?: Settings;
   processEnv?: EnvironmentVariables;
+  secrets?: SecretRegistry;
 }
 
 export const defaultSettings: ResolvedSettings = {
@@ -83,6 +85,7 @@ const knownKeys = [
   "resolution",
   "frameRate",
   "allowlist",
+  "allowAddTargets",
 ];
 
 async function exists(file: string): Promise<boolean> {
@@ -214,7 +217,7 @@ export async function loadProject(
     overrides,
     processEnv = {},
   } = options;
-  const secrets = new SecretRegistry();
+  const { secrets = new SecretRegistry() } = options;
   const file = configPath
     ? resolve(cwd, configPath)
     : ((await findConfig(resolve(cwd, path ?? "."))) ??
@@ -280,16 +283,17 @@ export async function loadProject(
     environment?.settings,
     overrides,
   );
+  const targets = { ...base.value, ...overridden.value };
   return {
     config: {
       root,
       file,
       name: config.name,
       ...(chosen ? { envName: chosen } : {}),
-      targets: { ...base.value, ...overridden.value },
+      targets,
       variables: variables.value,
       settings: { ...settings, resultsDir: resolve(root, settings.resultsDir) },
-      allowlist: config.mcp?.allowlist ?? [],
+      allowlist: config.mcp?.allowlist ?? defaultAllowlist(targets),
     },
     env,
     secrets,
