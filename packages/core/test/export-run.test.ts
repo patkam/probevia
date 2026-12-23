@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import {
   access,
+  copyFile,
   mkdir,
   readdir,
   readFile,
@@ -104,7 +105,9 @@ async function finishedRun() {
 async function unpack(zip: string, into: string) {
   await mkdir(into);
   if (process.platform === "win32") {
-    await run("tar", ["-xf", zip, "-C", into]);
+    const plainName = `${into}.zip`;
+    await copyFile(zip, plainName);
+    await run("tar", ["-xf", plainName, "-C", into]);
   } else await run("unzip", ["-q", zip, "-d", into]);
   const entries = await readdir(into, { recursive: true });
   return entries.map((name) => name.replaceAll("\\", "/")).sort();
