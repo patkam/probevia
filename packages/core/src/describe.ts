@@ -105,6 +105,7 @@ export function describeStep(step: Step): string {
     const shown = isAbsolute(path) ? basename(path) : path;
     return `file "${shown}" ${describeValue(expect)}`;
   }
+  if ("shell" in step) return `shell "${step.shell.run}"`;
   if ("storage" in step) return `storage ${describeStorage(step.storage)}`;
   return name;
 }

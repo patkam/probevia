@@ -70,6 +70,7 @@ it.each<[string, Step]>([
     'file "a.csv" sizeMin 1',
     { file: { path: resolve("out/a.csv"), expect: { sizeMin: 1 } } },
   ],
+  ['shell "npm run seed"', { shell: { run: "npm run seed" } }],
   ["use", { use: "login" }],
 ])("describes %s", (text, step) => {
   expect(describeStep(step)).toBe(text);

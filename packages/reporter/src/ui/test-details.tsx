@@ -8,6 +8,7 @@ import { Note } from "./note.js";
 import { RunMedia } from "./run-media.js";
 import { Segmented } from "./segmented.js";
 import { StepDownloads } from "./step-downloads.js";
+import { StepOutput } from "./step-output.js";
 import { StepTimeline } from "./step-timeline.js";
 import { StoragePanel } from "./storage-panel.js";
 import { VideoPanel } from "./video-panel.js";
@@ -189,6 +190,7 @@ export function TestDetails({ test, capture }: TestDetailsProps) {
                 />
               )}
               <StepDownloads downloads={step.downloads} />
+              {step.output && <StepOutput output={step.output} />}
               {step.usedFallback !== undefined && (
                 <p className="text-xs text-failed-ink wrap-anywhere">
                   {t("usedFallback", { locator: step.usedFallback })}

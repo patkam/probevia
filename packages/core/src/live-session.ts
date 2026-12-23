@@ -9,7 +9,6 @@ import type {
   RefuseNavigation,
   SnapshotOptions,
 } from "./driver.js";
-import { executeStep } from "./execute-step.js";
 import { timeoutFor } from "./test-attempt.js";
 import { checkStep } from "./test-loader.js";
 import { interpolate } from "./variables.js";
@@ -70,8 +69,7 @@ export class LiveSession {
     try {
       recorded = await this.#withBestLocators(step, resolved, timeoutMs);
       await withinTime(timeoutMs, (signal) =>
-        executeStep(resolved, this.#session, {
-          root: project.config.root,
+        this.#session.execute(resolved, {
           signal,
           timeoutMs,
           usedFallback: () => {},

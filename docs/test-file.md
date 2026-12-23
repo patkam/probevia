@@ -69,7 +69,7 @@ flag `--browser` ทับรายการนี้ทุก test เช่น
 - `$${name}` คือข้อความ `${name}` ตรงตัว
 - ค่าที่อยู่ใน `{ }` หรือ `[ ]` ต้องมีเครื่องหมายคำพูดครอบ เช่น `{ text: "${name}" }`
 
-ถ้าค่าไหนไม่มี test จะไม่เริ่ม run ยกเว้นค่าที่ได้ระหว่าง run เช่น `${lastDownload}` ซึ่งใช้ได้ตั้งแต่ step ถัดจาก `download` และทับ variable ชื่อเดียวกัน ถ้า step นั้นไม่ได้ run step ที่ใช้ค่านี้จะพังพร้อมบอกเหตุผล
+ถ้าค่าไหนไม่มี test จะไม่เริ่ม run ยกเว้นค่าที่ได้ระหว่าง run คือ `${lastDownload}` และชื่อใน `saveAs` ของ `shell` ซึ่งใช้ได้ตั้งแต่ step ถัดไป และทับ variable ชื่อเดียวกัน ถ้า step นั้นไม่ได้ run step ที่ใช้ค่านี้จะพังพร้อมบอกเหตุผล
 
 ## locator
 
@@ -101,14 +101,12 @@ flag `--browser` ทับรายการนี้ทุก test เช่น
 | `upload`     | `upload: { into: { label: "ไฟล์แนบ" }, files: assets/note.txt }`                                    |
 | `wait`       | `wait: 500ms` หรือ `wait: { for: { testId: list }, state: hidden }`                                 |
 | `screenshot` | `screenshot: หลังกดส่ง` หรือ `screenshot: { name: "หัวเว็บ", area: element, element: { css: header } }` |
-| `shell`      | `shell: { run: "npm run seed", expectExitCode: 0, saveAs: orderId }`                               |
+| `shell`      | `shell: { run: "npm run seed", saveAs: orderId }` ดู [คำสั่ง shell](#คำสั่ง-shell)                      |
 | `download`   | `download: report.csv` ดู [ไฟล์และการดาวน์โหลด](#ไฟล์และการดาวน์โหลด)                                   |
 | `file`       | `file: { path: report.csv, expect: { sizeMin: 1, contains: "order_id" } }`                         |
 | `use`        | `use: login` พร้อม `with: { email: "${env.QA_EMAIL}" }` ดู [reusable steps](reusable-steps.md)       |
 
 ชื่อปุ่มของ `press` ใช้ตาม Playwright เช่น `Control+A` หรือ `ControlOrMeta+A` ที่ใช้ Ctrl บน Windows และ Cmd บน macOS
-
-step `shell` ตรวจรูปแบบได้แล้ว แต่ยัง run ไม่ได้ test จะพังที่ step นั้นพร้อมบอกเหตุผล
 
 `area` ของ `screenshot` คือ `page`, `fullPage` หรือ `element`
 
@@ -169,6 +167,31 @@ WebKit บน Linux เปิดไฟล์ข้อความ เช่น C
 | `sha256`             | hash ของทั้งไฟล์                                                 |
 
 ถ้ายังไม่ตรง step นี้รอจนตรงหรือหมด timeout แล้วพังพร้อมบอกค่าจริง
+
+### คำสั่ง shell
+
+ใช้เตรียมหรือล้างข้อมูล เช่น seed ฐานข้อมูลก่อน test
+
+```yaml
+- shell: { run: "npm run seed", cwd: backend, saveAs: orderId }
+  timeout: 60s
+- goto: "/orders/${orderId}"
+```
+
+| field            | ความหมาย                                                                  |
+| ---------------- | ------------------------------------------------------------------------- |
+| `run`            | คำสั่ง ต้องมี                                                                 |
+| `cwd`            | โฟลเดอร์ที่ run ไม่ใส่คือโฟลเดอร์ที่มี `probevia.config.yaml`                       |
+| `expectExitCode` | exit code ที่ถือว่าผ่าน ไม่ใส่คือ `0`                                             |
+| `saveAs`         | เก็บข้อความทั้งหมดใน stdout ที่ตัดช่องว่างหัวท้ายแล้วเป็น variable ถ้าไม่มีข้อความ step พัง |
+
+- ใช้ cmd บน Windows, zsh บน macOS และ sh บน Linux ถ้าอยากใช้ PowerShell ให้เขียน `run: powershell -Command "..."`
+- คำสั่งได้ environment variable ของเครื่องและค่าจาก `.env`
+- step รอจนคำสั่งจบ ถ้าเกิน `timeout` คำสั่งและ process ลูกถูกปิด และปิดด้วยเมื่อหยุด run กลางทาง จึงใช้เปิด server ทิ้งไว้ไม่ได้
+- exit code, stdout และ stderr อยู่ใน report ถ้ายาวเกิน 20,000 ตัวอักษรเก็บเฉพาะช่วงท้าย
+- ถ้าชื่อใน `saveAs` ดูเป็นค่าลับ เช่น `access_token` ค่านั้นถูกแทนด้วย `••••` ในผลการ run
+
+test file ที่มี step นี้สั่งงานเครื่องได้ทุกอย่างเท่ากับคุณ อ่านก่อน run ถ้าได้ไฟล์มาจากคนอื่น
 
 ## ให้ VS Code ช่วยเติมคำ
 

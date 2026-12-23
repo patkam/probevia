@@ -24,7 +24,7 @@ beforeAll(async () => {
   const server = pathToFileURL(join(example, "server.mjs")).href;
   shop = await (await import(server)).startShop();
   cwd = await mkdtemp(join(tmpdir(), "probevia-demo-"));
-  for (const path of ["tests", "failing", "flows", "data"]) {
+  for (const path of ["tests", "failing", "flows", "data", "scripts"]) {
     await cp(join(example, path), join(cwd, path), { recursive: true });
   }
   const config = await readFile(join(example, "probevia.config.yaml"), "utf8");
@@ -122,6 +122,13 @@ it("downloads a file, checks it and keeps it with the report", async () => {
   const text = await readFile(join(folder, file?.path ?? ""), "utf8");
   expect(text).toContain("ลำโพงพกพา,890");
   expect(Buffer.byteLength(text)).toBe(file?.size);
+}, 30_000);
+
+it("uses the output of a command in later steps", async () => {
+  expect(await runDemo("tests/command.probe.yaml"), output.join("\n")).toBe(0);
+  expect(output.join("\n")).toContain(
+    '✓ type "สายชาร์จ" → placeholder "ค้นหาสินค้า"',
+  );
 }, 30_000);
 
 it("points at the broken step and skips the rest", async () => {

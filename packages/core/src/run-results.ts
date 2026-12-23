@@ -1,6 +1,7 @@
 import type { EventEmitter } from "node:events";
 import type {
   Browser,
+  CommandOutput,
   NetworkReport,
   SessionReport,
   Step,
@@ -42,6 +43,7 @@ export interface StepResult {
   screenshots: Screenshot[];
   screenshotError?: string;
   downloads?: SavedDownload[];
+  output?: CommandOutput;
 }
 
 export interface AttemptResult {
