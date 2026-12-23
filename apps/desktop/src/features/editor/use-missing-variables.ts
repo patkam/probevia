@@ -1,3 +1,4 @@
+import { parsePoolReference } from "@probevia/schema";
 import { useAppState } from "../../app/app-state.js";
 import type { Draft, DraftStep } from "../../app/drafts.js";
 import { useProjectQuery } from "../../app/engine.js";
@@ -16,8 +17,12 @@ export function useMissingVariables(
   const { data: summary } = useProjectQuery("project.summary", { path });
   const { data: settings } = useProjectQuery("project.settings", { path });
   const { data: flows } = useProjectQuery("flows.list", { path });
-  if (!settings || !summary || !flows) return () => false;
   const chosen = chosenEnvironment(saved, summary);
+  const { data: pools = [] } = useProjectQuery("pool.list", {
+    path,
+    ...(chosen === undefined ? {} : { environment: chosen }),
+  });
+  if (!settings || !summary || !flows) return () => false;
   const environment = settings.environments.find(({ name }) => name === chosen);
   const earlier = steps.slice(0, steps.indexOf(item)).flatMap(({ step }) => {
     if (!("use" in step)) return savedBy(step);
@@ -30,6 +35,11 @@ export function useMissingVariables(
     ...earlier,
   ]);
   return (name) => {
+    const reference = parsePoolReference(name);
+    if (reference) {
+      const pool = pools.find(({ name }) => name === reference.pool);
+      return !pool?.columns.some(({ name }) => name === reference.column);
+    }
     if (!name.startsWith(environmentPrefix)) return !known.has(name);
     const secret = settings.secrets.find(
       (item) => item.name === name.slice(environmentPrefix.length),

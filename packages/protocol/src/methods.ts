@@ -7,6 +7,7 @@ import {
   elementKinds,
   locatorSchema,
   nonEmptyString,
+  poolNameSchema,
   stepSchema,
   variablesSchema,
 } from "@probevia/schema";
@@ -15,6 +16,9 @@ import type {
   BrowserState,
   FlowSummary,
   OpenedTest,
+  PoolImport,
+  PoolRow,
+  PoolSummary,
   ProjectSettings,
   ProjectSummary,
   RunResults,
@@ -30,6 +34,12 @@ const configChange = z.strictObject({
   path: z.tuple([configSchema.keyof()], nonEmptyString),
   value: z.json().optional(),
 });
+
+const pool = {
+  path,
+  environment: nonEmptyString.optional(),
+  pool: poolNameSchema,
+};
 
 const editedSteps = z.array(
   z.strictObject({ step: stepSchema, from: z.int().min(0).optional() }),
@@ -119,6 +129,27 @@ export const methodParams = {
     browser: browserSchema,
     limit: z.int().min(1).max(50),
   }),
+  "pool.list": z.strictObject({
+    path,
+    environment: nonEmptyString.optional(),
+  }),
+  "pool.rows": z.strictObject(pool),
+  "pool.import": z.strictObject({
+    ...pool,
+    source: z.union([
+      z.strictObject({ file: nonEmptyString }),
+      z.strictObject({ text: nonEmptyString }),
+    ]),
+  }),
+  "pool.release": z.strictObject({
+    ...pool,
+    rows: z.array(nonEmptyString).min(1),
+  }),
+  "pool.setWarnAt": z.strictObject({
+    path,
+    pool: poolNameSchema,
+    warnAt: z.int().min(0),
+  }),
   "browser.status": z.strictObject({ browser: browserSchema }),
   "browser.list": z.strictObject({}),
   "browser.install": z.strictObject({ browser: downloadableBrowserSchema }),
@@ -155,6 +186,11 @@ export interface MethodResults {
   "run.results": RunResults;
   "run.saveHar": null;
   "test.history": TestRun[];
+  "pool.list": PoolSummary[];
+  "pool.rows": PoolRow[];
+  "pool.import": PoolImport;
+  "pool.release": { released: number };
+  "pool.setWarnAt": null;
   "browser.status": { installed: boolean };
   "browser.list": BrowserState[];
   "browser.install": null;

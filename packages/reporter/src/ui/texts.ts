@@ -35,6 +35,8 @@ const th = {
     reused: "ใช้ session เดิมของ {{flow}}",
     renewed: "session เดิมของ {{flow}} ใช้ไม่ได้ จึง login ใหม่",
   },
+  poolRows: "ข้อมูลใช้ครั้งเดียวที่ใช้ไป",
+  poolRow: "ใช้ข้อมูล {{pool}} แถวที่ {{row}}",
   noScreenshot: {
     off: "ไม่มีภาพของ step นี้ เพราะตั้ง capture.screenshots เป็น off",
     "on-failure":
@@ -175,6 +177,8 @@ const en: typeof th = {
     renewed:
       "The kept session of {{flow}} no longer worked, so logged in again",
   },
+  poolRows: "Pool rows used",
+  poolRow: "Used row {{row}} of {{pool}}",
   noScreenshot: {
     off: "No screenshot of this step, because capture.screenshots is off",
     "on-failure":

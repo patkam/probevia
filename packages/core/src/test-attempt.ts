@@ -18,6 +18,7 @@ import { type ExpandedStep, lastDownloadName } from "./expand.js";
 import type { KeptSession } from "./kept-session.js";
 import type { PreparedPart, PreparedScript, PreparedTest } from "./prepare.js";
 import { createProbe } from "./probe.js";
+import type { TestPools } from "./run-pools.js";
 import type { RunOptions, StepResult } from "./run-results.js";
 import { looksSecret } from "./secrets.js";
 import { StepError } from "./step-error.js";
@@ -43,6 +44,7 @@ export interface AttemptOptions {
   downloads: DownloadFolder;
   options: RunOptions;
   sessions: Map<string, SessionState>;
+  pools: TestPools;
   renewing: boolean;
   recordingDir: string;
 }
@@ -169,11 +171,10 @@ export class TestAttempt {
     try {
       if (!script) {
         const expanded = steps.map((step, index): ExpandedStep => {
-          const complete = completions.get(index);
           return {
             step,
             origin: positions[index] as ExpandedStep["origin"],
-            ...(complete ? { complete } : {}),
+            ...completions.get(index),
           };
         });
         await this.#runSteps(expanded, keptSession);
@@ -199,12 +200,13 @@ export class TestAttempt {
   }
 
   async #runScript({ body, variables, expand }: PreparedScript): Promise<void> {
-    const { test, project } = this.#options;
+    const { test, project, pools } = this.#options;
     const { probe, finish } = createProbe({
       test,
       variables: () => ({ ...variables, ...this.#saved }),
       env: project.env,
       secrets: project.secrets,
+      usePool: (reference) => pools.take(reference),
       runStep: async (step, position) => {
         if (!this.#stopped) {
           try {
@@ -340,7 +342,7 @@ export class TestAttempt {
   }
 
   async #perform(expanded: ExpandedStep, number: number): Promise<StepResult> {
-    const { complete } = expanded;
+    const { complete, pools: usedPools } = expanded;
     if (!leavesPageAlone(expanded.step)) await this.#recorder.flush();
     const { config, env, secrets } = this.#options.project;
     const session = this.#driverSession as DriverSession;
@@ -348,7 +350,14 @@ export class TestAttempt {
     const started = performance.now();
     result.startedAt = Date.now();
     try {
-      if (complete) result.step = complete(this.#saved);
+      const { pools } = this.#options;
+      if (usedPools) pools.use(usedPools);
+      if (complete) {
+        result.step = complete({
+          saved: this.#saved,
+          readPool: (reference) => pools.read(reference),
+        });
+      }
       const { step } = result;
       const refusal = this.#options.options.refuseStep?.(step);
       if (refusal !== undefined) throw new Error(refusal);

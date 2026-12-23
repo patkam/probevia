@@ -16,7 +16,6 @@ import {
 } from "./diagnostics.js";
 import { discoverTests } from "./discover.js";
 import {
-  type CompleteStep,
   type ExpandedStep,
   type ExpandOptions,
   expandSteps,
@@ -24,6 +23,8 @@ import {
 } from "./expand.js";
 import { type FlowLibrary, loadFlows } from "./flows.js";
 import { findKeptSession, type KeptSession } from "./kept-session.js";
+import { loadPools, type PoolLibrary } from "./pool-files.js";
+import { poolsInCode } from "./pools-used.js";
 import type { SecretRegistry } from "./secrets.js";
 import type { Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
@@ -63,10 +64,12 @@ export interface PreparedScript {
   expand(step: Step, position: FilePosition): ExpandedCall;
 }
 
+export type StepCompletion = Required<Pick<ExpandedStep, "complete" | "pools">>;
+
 export interface PreparedPart {
   steps: Step[];
   positions: StepOrigin[];
-  completions: ReadonlyMap<number, CompleteStep>;
+  completions: ReadonlyMap<number, StepCompletion>;
   keptSession?: KeptSession;
   script?: PreparedScript;
 }
@@ -77,6 +80,7 @@ export interface PreparedTest extends PreparedPart {
   tags: string[];
   browser: Browser;
   baseUrl?: string;
+  pools: string[];
   beforeEach: PreparedPart[];
   afterEach: PreparedPart[];
 }
@@ -84,6 +88,7 @@ export interface PreparedTest extends PreparedPart {
 export interface PreparedRun {
   project: ProjectContext;
   tests: PreparedTest[];
+  pools: PoolLibrary;
   found: number;
   selected: number;
   excludedByEnvironment: number;
@@ -129,6 +134,7 @@ function prepareTest(
   loaded: LoadedTest,
   project: ProjectContext,
   library: FlowLibrary,
+  pools: PoolLibrary,
   browsers: readonly Browser[],
 ): { tests: PreparedTest[]; diagnostics: Diagnostic[] } {
   const { file, source, test, body, hooks } = loaded;
@@ -153,6 +159,7 @@ function prepareTest(
   ) => {
     const expanded = expandSteps(from, steps, {
       library,
+      pools,
       variables,
       env,
       secrets,
@@ -187,8 +194,8 @@ function prepareTest(
       steps: steps.map(({ step }) => step),
       positions: steps.map(({ origin }) => origin),
       completions: new Map(
-        steps.flatMap(({ complete }, index) =>
-          complete ? [[index, complete] as const] : [],
+        steps.flatMap(({ complete, pools: used = [] }, index) =>
+          complete ? [[index, { complete, pools: used }] as const] : [],
         ),
       ),
       ...(keptSession ? { keptSession } : {}),
@@ -218,6 +225,16 @@ function prepareTest(
   const main = body ? scriptOf(body) : partOf("steps");
   const after = test.afterEach ? [partOf("afterEach")] : [];
   after.push(...(hooks?.afterEach ?? []).map(scriptOf));
+  const known = new Set(pools.keys());
+  const usedPools = [...before, main, ...after].flatMap(
+    ({ completions, script }) => [
+      ...[...completions.values()].flatMap((completion) => completion.pools),
+      ...(script ? poolsInCode(String(script.body), library, known) : []),
+    ],
+  );
+  const brokenPools = [...new Set(usedPools)].flatMap(
+    (name) => pools.get(name)?.diagnostics ?? [],
+  );
   return {
     tests: browsers.map((browser) => ({
       file,
@@ -226,10 +243,16 @@ function prepareTest(
       browser,
       ...(baseUrl ? { baseUrl } : {}),
       ...main,
+      pools: [...new Set(usedPools)],
       beforeEach: before,
       afterEach: after,
     })),
-    diagnostics: [...own.diagnostics, ...diagnostics, ...targetDiagnostics],
+    diagnostics: [
+      ...own.diagnostics,
+      ...diagnostics,
+      ...targetDiagnostics,
+      ...brokenPools,
+    ],
   };
 }
 
@@ -289,6 +312,7 @@ export async function prepareSteps(
     { file: root, source, test },
     project,
     library,
+    loadPools(root, project.config.envName),
     [settings.browser],
   );
   if (diagnostics.length > 0) {
@@ -315,6 +339,7 @@ export async function prepareRun(
       (config.envName !== undefined && test.env.includes(config.envName)),
   );
   const library = await loadFlows(config.root);
+  const pools = loadPools(config.root, config.envName);
   checkKeepSession(project, library);
   const single = options.overrides?.browser;
   const forced = options.browsers ?? (single ? [single] : undefined);
@@ -323,6 +348,7 @@ export async function prepareRun(
       loadedTest,
       project,
       library,
+      pools,
       forced ?? loadedTest.test.browsers ?? [config.settings.browser],
     ),
   );
@@ -333,6 +359,7 @@ export async function prepareRun(
   return {
     project,
     tests: prepared.flatMap((result) => result.tests),
+    pools,
     found: loaded.length,
     selected: included.length,
     excludedByEnvironment: selected.length - included.length,

@@ -1,6 +1,13 @@
-import { isEnabled, type Step, type StepOf } from "@probevia/schema";
+import {
+  isEnabled,
+  type PoolReference,
+  parsePoolReference,
+  type Step,
+  type StepOf,
+} from "@probevia/schema";
 import type { Diagnostic, FilePosition } from "./diagnostics.js";
 import { type FlowLibrary, flowsFolder } from "./flows.js";
+import { type PoolLibrary, poolProblem } from "./pool-files.js";
 import type { SecretRegistry } from "./secrets.js";
 import type { Path, Source } from "./source.js";
 import { didYouMean } from "./suggest.js";
@@ -9,6 +16,7 @@ import {
   type EnvironmentVariables,
   type Interpolation,
   interpolate,
+  type ReadPool,
   toText,
 } from "./variables.js";
 
@@ -23,16 +31,23 @@ export interface StepOrigin extends FilePosition {
 
 export type SavedValues = Readonly<Record<string, string>>;
 
-export type CompleteStep = (saved: SavedValues) => Step;
+export interface RuntimeValues {
+  saved: SavedValues;
+  readPool(reference: PoolReference): string;
+}
+
+export type CompleteStep = (values: RuntimeValues) => Step;
 
 export interface ExpandedStep {
   step: Step;
   origin: StepOrigin;
   complete?: CompleteStep;
+  pools?: readonly string[];
 }
 
 export interface ExpandOptions {
   library: FlowLibrary;
+  pools: PoolLibrary;
   variables: Readonly<Record<string, string>>;
   env: EnvironmentVariables;
   secrets: SecretRegistry;
@@ -47,7 +62,8 @@ type Values = Readonly<Record<string, string>>;
 interface FrameScope {
   variables: Values;
   isRuntime(name: string): boolean;
-  valuesAt(saved: SavedValues): Values;
+  poolsBehind(name: string): readonly string[];
+  valuesAt(values: RuntimeValues): Values;
 }
 
 interface Reader extends FrameScope {
@@ -100,8 +116,27 @@ export function expandSteps(
   const root: FrameScope = {
     variables: options.variables,
     isRuntime: (name) => runtimeNames.has(name),
-    valuesAt: (saved) => ({ ...options.variables, ...saved }),
+    poolsBehind: () => [],
+    valuesAt: ({ saved }) => ({ ...options.variables, ...saved }),
   };
+
+  const checkPool: ReadPool = (reference, report) => {
+    const problem = poolProblem(options.pools, reference);
+    if (problem !== undefined) report(problem);
+    return undefined;
+  };
+
+  const poolsOf = (
+    { poolsBehind }: FrameScope,
+    names: readonly string[],
+  ): string[] => [
+    ...new Set(
+      names.flatMap((name) => {
+        const reference = parsePoolReference(name);
+        return reference ? [reference.pool] : poolsBehind(name);
+      }),
+    ),
+  ];
 
   const resolve = <Value>(
     { literal, variables, isRuntime, source: from }: Reader,
@@ -109,19 +144,24 @@ export function expandSteps(
     path: Path,
   ): Interpolation<Value> =>
     literal
-      ? { value, diagnostics: [], usesRuntime: false }
-      : interpolate(value, { variables, isRuntime, env, secrets }, from, path);
+      ? { value, diagnostics: [], runtimeNames: [] }
+      : interpolate(
+          value,
+          { variables, isRuntime, env, secrets, readPool: checkPool },
+          from,
+          path,
+        );
 
   const resolveNow = <Value>(
     { source: from, valuesAt }: Reader,
     value: Value,
     path: Path,
-    saved: SavedValues,
+    values: RuntimeValues,
   ): Value => {
-    const variables = valuesAt(saved);
+    const variables = valuesAt(values);
     const { value: resolved, diagnostics: problems } = interpolate(
       value,
-      { variables, env, secrets, explainMissing },
+      { variables, env, secrets, explainMissing, readPool: values.readPool },
       from,
       path,
     );
@@ -175,7 +215,10 @@ export function expandSteps(
     const values: Record<string, string> = Object.fromEntries(
       missing.map((name) => [name, ""]),
     );
-    const later = new Map<string, (saved: SavedValues) => string>();
+    const later = new Map<
+      string,
+      { resolve(values: RuntimeValues): string; pools: string[] }
+    >();
     const defaultsReader: Reader = { ...root, source: flowSource };
     const fill = (
       from: Reader,
@@ -187,8 +230,11 @@ export function expandSteps(
       const resolved = resolve(from, value, valuePath);
       report(callers, resolved.diagnostics);
       values[name] = resolved.value;
-      if (resolved.usesRuntime) {
-        later.set(name, (saved) => resolveNow(from, value, valuePath, saved));
+      if (resolved.runtimeNames.length > 0) {
+        later.set(name, {
+          resolve: (runtime) => resolveNow(from, value, valuePath, runtime),
+          pools: poolsOf(from, resolved.runtimeNames),
+        });
       }
     };
     for (const [name, value] of Object.entries(params)) {
@@ -203,11 +249,12 @@ export function expandSteps(
       isRuntime: (name) =>
         later.has(name) ||
         (!Object.hasOwn(values, name) && runtimeNames.has(name)),
-      valuesAt: (saved) => ({
-        ...root.valuesAt(saved),
+      poolsBehind: (name) => later.get(name)?.pools ?? [],
+      valuesAt: (runtime) => ({
+        ...root.valuesAt(runtime),
         ...values,
         ...Object.fromEntries(
-          [...later].map(([name, resolveLater]) => [name, resolveLater(saved)]),
+          [...later].map(([name, value]) => [name, value.resolve(runtime)]),
         ),
       }),
     };
@@ -263,9 +310,11 @@ export function expandSteps(
         frame.timeout === undefined
           ? value
           : { timeout: frame.timeout, ...value };
+      const pools = poolsOf(frame, resolved.runtimeNames);
       expanded.push({
         step: withTimeout(resolved.value),
-        ...(resolved.usesRuntime
+        ...(pools.length > 0 ? { pools } : {}),
+        ...(resolved.runtimeNames.length > 0
           ? {
               complete: (values) =>
                 withTimeout(resolveNow(frame, step, path, values)),

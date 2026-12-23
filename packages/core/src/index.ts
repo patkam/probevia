@@ -27,6 +27,8 @@ export * from "./expand.js";
 export * from "./flows.js";
 export * from "./kept-session.js";
 export * from "./live-session.js";
+export { loadPools, type PoolLibrary } from "./pool-files.js";
+export * from "./pools.js";
 export * from "./prepare.js";
 export { ownProcessGroup, stopTree } from "./process-tree.js";
 export * from "./project-stats.js";
@@ -35,6 +37,7 @@ export { readText } from "./replace-file.js";
 export * from "./run.js";
 export { type RunFolder, safeFileName } from "./run-folder.js";
 export * from "./run-history.js";
+export { type PoolShortage, PoolShortageError } from "./run-pools.js";
 export * from "./run-results.js";
 export * from "./secret-status.js";
 export {

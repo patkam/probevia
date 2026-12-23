@@ -71,7 +71,7 @@ beforeEach(async () => {
   await mkdir(join(cwd, "flows"));
   await writeFile(
     join(cwd, "probevia.config.yaml"),
-    `version: 1\nname: s\ntargets: { web: { baseUrl: "http://127.0.0.1:${port}" } }\nsettings: { timeout: 2s }\n`,
+    `version: 1\nname: s\ntargets: { web: { baseUrl: "http://127.0.0.1:${port}" } }\nsettings: { timeout: 2s, browser: chromium }\n`,
   );
   await writeFile(
     join(cwd, "flows/login.flow.yaml"),

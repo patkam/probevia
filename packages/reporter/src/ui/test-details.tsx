@@ -6,6 +6,7 @@ import { formatTime } from "./format.js";
 import { useNetwork } from "./load-network.js";
 import { NetworkPanel } from "./network-panel.js";
 import { Note } from "./note.js";
+import { PoolRows } from "./pool-rows.js";
 import { RunMedia } from "./run-media.js";
 import { Segmented } from "./segmented.js";
 import { StepDownloads } from "./step-downloads.js";
@@ -182,6 +183,7 @@ export function TestDetails({
               {t(`session.${test.session.state}`, { flow: test.session.flow })}
             </p>
           )}
+          <PoolRows pools={test.pools} />
         </header>
       )}
       {outcome?.({ show, select: setSelected }) ?? <Outcome test={test} />}

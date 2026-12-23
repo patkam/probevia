@@ -76,6 +76,7 @@ beforeEach(async () => {
       targets: {},
       variables: {},
       allowlist,
+      pools: {},
       settings: defaultSettings,
     },
     refuseNavigation: (url) => refusalFor(url, allowlist),

@@ -1,5 +1,5 @@
 import type { RunResults } from "@probevia/protocol";
-import { TestDetails } from "@probevia/reporter/ui";
+import { PoolRows, TestDetails } from "@probevia/reporter/ui";
 import type { TestReport } from "@probevia/schema";
 import { Play } from "lucide-react";
 import { useState } from "react";
@@ -98,6 +98,7 @@ function Header({
           {t(`report:session.${session.state}`, { flow: session.flow })}
         </p>
       )}
+      <PoolRows pools={test.pools} />
     </>
   );
 }

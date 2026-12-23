@@ -14,6 +14,13 @@ import type { Browser } from "@probevia/schema";
 import { BrowserDownloads, type DownloadBrowser } from "./browsers.js";
 import { listFlows, openTest } from "./editor.js";
 import type { FileShare } from "./file-share.js";
+import {
+  importRows,
+  readPools,
+  readRows,
+  releaseRows,
+  setWarnAt,
+} from "./pools.js";
 import { ProjectWatcher } from "./project-watcher.js";
 import {
   changeSettings,
@@ -120,6 +127,11 @@ export function createHandlers(
     "run.results": (params) => openRun(params, files),
     "run.saveHar": saveHar,
     "test.history": readHistory,
+    "pool.list": (params) => inTurn(() => readPools(params)),
+    "pool.rows": (params) => inTurn(() => readRows(params)),
+    "pool.import": (params) => inTurn(() => importRows(params)),
+    "pool.release": (params) => inTurn(() => releaseRows(params)),
+    "pool.setWarnAt": (params) => inTurn(() => setWarnAt(params)),
     "browser.status": async ({ browser }) => ({
       installed: options.isBrowserInstalled(browser),
     }),

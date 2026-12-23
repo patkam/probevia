@@ -62,6 +62,7 @@ async function open(extra: Partial<SessionOptions> = {}) {
       targets: {},
       variables: {},
       allowlist: [],
+      pools: {},
       settings: { ...defaultSettings, timeout: `${newBrowserStepMs}ms` },
     },
     ...extra,

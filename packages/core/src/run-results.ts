@@ -4,6 +4,7 @@ import type {
   CommandOutput,
   GitState,
   NetworkReport,
+  PoolUse,
   RunSource,
   SessionReport,
   Step,
@@ -76,6 +77,7 @@ export interface TestResult extends TestRecording {
   durationMs: number;
   steps: StepResult[];
   session?: SessionReport;
+  pools?: PoolUse[];
   error?: string;
   errorAt?: FilePosition;
   flaky?: true;

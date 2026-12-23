@@ -6,6 +6,7 @@ export const exitCodes = {
   failed: 1,
   invalid: 2,
   notRun: 3,
+  poolShortage: 4,
 } as const;
 
 export interface InitAnswers {

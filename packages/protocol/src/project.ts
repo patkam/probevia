@@ -102,6 +102,34 @@ export interface TestRun {
   stopped: boolean;
 }
 
+export interface PoolSummary {
+  name: string;
+  file: string;
+  columns: { name: string; secret: boolean }[];
+  available: number;
+  reserved: number;
+  used: number;
+  warnAt: number;
+  problems: Problem[];
+}
+
+export interface PoolRow {
+  key: string;
+  number: number;
+  values: Record<string, string | null>;
+  status: "available" | "reserved" | "used";
+  runId?: string;
+  testFile?: string;
+  testName?: string;
+  updatedAt: string;
+}
+
+export interface PoolImport {
+  file: string;
+  added: number;
+  repeated: number;
+}
+
 export type StepPhase = "beforeEach" | "steps" | "afterEach";
 
 export interface PlannedStep {
