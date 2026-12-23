@@ -145,6 +145,7 @@ it("opens each browser of a test and keeps the results apart", async () => {
       execute: async () => {
         if (browser === "firefox") throw new Error("x");
       },
+      screenshot,
       close: async () => {},
     }),
   });
