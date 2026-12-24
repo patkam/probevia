@@ -83,7 +83,7 @@ export class WebTools {
       defineTool({
         name: "web_open",
         description:
-          "เปิดหน้าเว็บใน browser ที่เปิดค้างไว้ระหว่างคำสั่ง เปิดได้เฉพาะโดเมนที่ project อนุญาต ถ้ายังไม่มี browser จะเปิดให้และเริ่มจด step ชุดใหม่",
+          "เปิดหน้าเว็บใน browser ที่เปิดค้างไว้ระหว่างคำสั่ง เปิดได้เฉพาะโดเมนที่โปรเจกต์อนุญาต ถ้ายังไม่มี browser จะเปิดให้และเริ่มบันทึก step ชุดใหม่",
         input: z.strictObject({
           url: nonEmptyString.describe("URL เต็ม หรือ path เช่น /cart"),
         }),
@@ -113,7 +113,7 @@ export class WebTools {
       defineTool({
         name: "web_type",
         description:
-          "พิมพ์ข้อความลงในช่องแทนค่าเดิม ค่าลับให้ใช้ ${env.ชื่อ} จาก .env ของ project แทนการพิมพ์ค่าจริง",
+          "พิมพ์ข้อความลงในช่องแทนค่าเดิม ค่าลับให้ใช้ ${env.ชื่อ} จาก .env ของโปรเจกต์ แทนการพิมพ์ค่าจริง",
         input: z.strictObject({
           locator,
           text: stepActionSchemas.type.shape.text,
@@ -144,7 +144,7 @@ export class WebTools {
       }),
       defineTool({
         name: "web_close",
-        description: "ปิด browser step ที่จดไว้ยังบันทึกด้วย save_test ได้",
+        description: "ปิด browser โดย step ที่ทำไว้ยังบันทึกเป็นเทสต์ด้วย save_test ได้",
         input: z.strictObject({}),
         run: () =>
           this.#inOrder(async () => {
@@ -156,9 +156,9 @@ export class WebTools {
       defineTool({
         name: "save_test",
         description:
-          "บันทึก step ที่ทำผ่าน web_* ตั้งแต่เปิด browser เป็นไฟล์ test ใน tests/ ให้คนตรวจต่อ ไม่เขียนทับไฟล์เดิม",
+          "บันทึก step ที่ทำผ่าน web_* ตั้งแต่เปิด browser เป็นไฟล์เทสต์ใน tests/ ให้คนตรวจต่อ โดยไม่เขียนทับไฟล์เดิม",
         input: z.strictObject({
-          name: nonEmptyString.describe("ชื่อ test"),
+          name: nonEmptyString.describe("ชื่อเทสต์"),
           tags: z.array(nonEmptyString).optional(),
         }),
         run: ({ name, tags }) =>

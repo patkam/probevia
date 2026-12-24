@@ -13,9 +13,9 @@ export const captureModeSchema = z.enum(["off", "always", "on-failure"]);
 export const settingsSchema = z.strictObject({
   browser: browserSchema
     .optional()
-    .describe("ไม่ใส่จะใช้ Chrome หรือ Edge ที่ลงในเครื่อง"),
+    .describe("ถ้าไม่ใส่จะใช้ Chrome หรือ Edge ที่ติดตั้งในเครื่อง"),
   timeout: durationSchema.optional().describe("เวลารอสูงสุดต่อ step"),
-  retries: z.int().min(0).optional().describe("จำนวนครั้งที่ run ซ้ำเมื่อพัง"),
+  retries: z.int().min(0).optional().describe("จำนวนครั้งที่รันซ้ำเมื่อพัง"),
   capture: z
     .strictObject({
       screenshots: z.enum(["off", "every-step", "on-failure"]).optional(),
@@ -27,20 +27,20 @@ export const settingsSchema = z.strictObject({
           "ต้องเป็น window หรือเลขคู่แบบ 1280x720",
         )
         .optional()
-        .describe("ความละเอียด video เช่น 1280x720 หรือ window เพื่อใช้ขนาดหน้าต่าง"),
+        .describe("ความละเอียดวิดีโอ เช่น 1280x720 หรือ window เพื่อใช้ขนาดหน้าต่าง"),
       frameRate: z
         .int()
         .min(1)
         .max(60)
         .optional()
-        .describe("จำนวนภาพต่อวินาทีของ video"),
+        .describe("จำนวนภาพต่อวินาทีของวิดีโอ"),
       fullPage: z
         .boolean()
         .optional()
         .describe("ภาพหน้าจออัตโนมัติถ่ายทั้งหน้า ไม่ใช่แค่ส่วนที่เห็น"),
     })
     .optional(),
-  network: z.boolean().optional().describe("บันทึก network ของการ run"),
+  network: z.boolean().optional().describe("บันทึก network ของการรัน"),
   storage: z
     .boolean()
     .optional()
@@ -50,13 +50,13 @@ export const settingsSchema = z.strictObject({
       error: "ต้องเป็น false หรือรายการชื่อ reusable steps เช่น [login]",
     })
     .optional()
-    .describe("reusable steps ที่ login ครั้งเดียวต่อการ run หรือ false เพื่อปิดทั้งหมด"),
+    .describe("ขั้นตอนใช้ซ้ำที่เข้าสู่ระบบครั้งเดียวต่อการรัน หรือ false เพื่อปิดทั้งหมด"),
   resultsDir: nonEmptyString.optional(),
   keepRuns: z
     .int()
     .min(1)
     .optional()
-    .describe("จำนวนการ run ล่าสุดที่เก็บไว้ ที่เก่ากว่านั้นถูกลบ"),
+    .describe("จำนวนผลการรันล่าสุดที่เก็บไว้ ผลที่เก่ากว่านั้นจะถูกลบ"),
 });
 
 export const allowedDomain =
@@ -81,13 +81,13 @@ export const poolSettingsSchema = z.strictObject({
   secret: z
     .array(variableNameSchema)
     .optional()
-    .describe("คอลัมน์ที่เป็นค่าลับ นอกจากคอลัมน์ที่ชื่อบอกอยู่แล้ว เช่น password"),
+    .describe("คอลัมน์ที่เป็นค่าลับเพิ่มเติม นอกจากคอลัมน์ที่รู้ได้จากชื่อ เช่น password"),
   warnAt: z.int().min(0).optional().describe("เตือนเมื่อแถวว่างเหลือไม่เกินจำนวนนี้"),
 });
 
 export const configSchema = z.strictObject({
   version: z.literal(1),
-  name: nonEmptyString.describe("ชื่อ project"),
+  name: nonEmptyString.describe("ชื่อโปรเจกต์"),
   targets: targetsSchema.optional().describe("เว็บเป้าหมายและ baseUrl เริ่มต้น"),
   defaultEnv: nonEmptyString.optional(),
   environments: z.record(nonEmptyString, environmentSchema).optional(),

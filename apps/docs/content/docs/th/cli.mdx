@@ -1,33 +1,33 @@
 ---
 title: CLI
-description: ติดตั้ง probevia สร้างโปรเจกต์ รัน และอ่านผลใน terminal
+description: ติดตั้ง probevia สร้างโปรเจกต์ รันเทสต์ และดูผลใน terminal
 ---
 
-คำสั่ง `probevia` ใช้ test file ชุดเดียวกับแอป และใช้ได้โดยไม่ต้องมีแอป
+คำสั่ง `probevia` ใช้ไฟล์เทสต์ชุดเดียวกับแอป และใช้ได้โดยไม่ต้องติดตั้งแอป
 
 ## ติดตั้ง
 
-Windows ใน PowerShell
+บน Windows เปิด PowerShell แล้วรัน
 
 ```powershell
 irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
 ```
 
-macOS หรือ Linux
+บน macOS หรือ Linux
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
 ```
 
-สคริปต์ไม่ต้องใช้สิทธิ์ผู้ดูแลเครื่อง ดาวน์โหลด Node.js ให้ถ้ายังไม่มี build Probevia จาก GitHub และเพิ่ม `probevia` ใน PATH ลง Chromium เฉพาะเมื่อไม่มีทั้ง Chrome และ Edge รันซ้ำเพื่ออัปเดตได้
+สคริปต์นี้ build Probevia จาก GitHub และเพิ่ม `probevia` ใน PATH ให้ โดยไม่ต้องใช้สิทธิ์ผู้ดูแลระบบ ถ้ายังไม่มี Node.js สคริปต์จะดาวน์โหลดให้ และจะติดตั้ง Chromium เฉพาะเมื่อไม่มีทั้ง Chrome และ Edge เมื่อต้องการอัปเดต ให้รันสคริปต์ซ้ำ
 
-เปิด terminal ใหม่แล้วตรวจ
+เปิด terminal ใหม่ แล้วตรวจว่าติดตั้งสำเร็จ
 
 ```sh
 probevia --version
 ```
 
-แอปบน Windows มีคำสั่ง `probevia` มาด้วยแล้ว ไม่ต้องใช้สคริปต์ ตอนนี้ Probevia ยังไม่อยู่บน npm
+ถ้าติดตั้งแอปบน Windows แล้ว จะมีคำสั่ง `probevia` ให้ใช้โดยไม่ต้องรันสคริปต์ ขณะนี้ Probevia ยังไม่มีบน npm
 
 ## สร้างโปรเจกต์
 
@@ -35,18 +35,18 @@ probevia --version
 probevia init my-tests --url https://demo.playwright.dev
 ```
 
-โฟลเดอร์ `my-tests` จะมีไฟล์เหล่านี้
+คำสั่งนี้สร้างโฟลเดอร์ `my-tests` ที่มีไฟล์ต่อไปนี้
 
 ```text
 my-tests/
 ├── probevia.config.yaml     เว็บ environment และการตั้งค่า
-├── tests/smoke.probe.yaml   test ที่เปิดหน้าแรก
+├── tests/smoke.probe.yaml   เทสต์ที่เปิดหน้าแรก
 ├── flows/login.flow.yaml    ขั้นตอนใช้ซ้ำ
 ├── data/keywords.csv        ข้อมูลทดสอบ
 └── .env.example             ค่าลับที่ต้องใส่
 ```
 
-## รัน
+## รันเทสต์
 
 ```sh
 probevia run
@@ -55,35 +55,35 @@ probevia run --tag smoke --env staging
 probevia run --grep "ค้นหา" --retries 2
 ```
 
-ถ้าไม่ใส่ `--headed` จะไม่มีหน้าต่าง browser ขึ้น test ใช้ Chrome ในเครื่องก่อน ถ้าไม่มีใช้ Edge แล้วจึงใช้ Chromium ที่ Probevia ดาวน์โหลด
+ถ้าไม่ใส่ `--headed` เทสต์จะรันโดยไม่เปิดหน้าต่าง browser Probevia เลือกใช้ Chrome ในเครื่องก่อน ตามด้วย Edge และ Chromium ที่ดาวน์โหลดไว้
 
-ถ้าจะใช้ browser อื่น ให้ลงก่อน
+ถ้าต้องการใช้ browser อื่น ให้ติดตั้งก่อน
 
 ```sh
 probevia install-browsers all
 probevia run --browser all
 ```
 
-`webkit` เป็นรุ่นที่ Playwright สร้าง ใกล้เคียง Safari แต่ไม่ใช่ Safari
+`webkit` เป็น browser ที่ Playwright สร้างขึ้น ทำงานใกล้เคียง Safari แต่ไม่ใช่ Safari
 
 ## ผลการรัน
 
-บรรทัดสุดท้ายของการรันคือ path ของ `report.html` แต่ละรอบมีโฟลเดอร์ของตัวเองใน `probevia-results/` ข้างในมี report, `results.json`, `junit.xml`, ภาพ วิดีโอ และ network
+เมื่อรันเสร็จ บรรทัดสุดท้ายจะแสดง path ของ `report.html` ผลการรันแต่ละครั้งแยกเก็บเป็นโฟลเดอร์ใน `probevia-results/` ประกอบด้วยรายงาน `results.json` `junit.xml` ภาพ วิดีโอ และ network
 
 | ตัวเลือก | สิ่งที่แสดงใน terminal |
 | --- | --- |
-| `--reporter pretty` | ทุก step เป็นค่าเริ่มต้น |
-| `--reporter dot` | หนึ่งตัวอักษรต่อ test และรายละเอียดเฉพาะที่พัง |
-| `--reporter json` | เนื้อหาเดียวกับ `results.json` ออกทาง stdout |
+| `--reporter pretty` | แสดงทุก step (ค่าเริ่มต้น) |
+| `--reporter dot` | หนึ่งตัวอักษรต่อเทสต์ และแสดงรายละเอียดเฉพาะเทสต์ที่พัง |
+| `--reporter json` | ข้อมูลเดียวกับ `results.json` ทาง stdout |
 
 ## Exit code
 
 | ค่า | ความหมาย |
 | --- | --- |
-| 0 | ผ่านทุก test |
-| 1 | มี test พัง |
-| 2 | config, test file หรือคำสั่งผิด หรือไม่มี test ที่ตรงกับที่เลือก |
-| 3 | ไม่ได้รัน |
+| 0 | ทุกเทสต์ผ่าน |
+| 1 | มีเทสต์พัง |
+| 2 | config ไฟล์เทสต์ หรือคำสั่งไม่ถูกต้อง หรือไม่พบเทสต์ที่ตรงกับเงื่อนไข |
+| 3 | ไม่ได้เริ่มรัน |
 | 4 | ข้อมูลใช้ครั้งเดียวไม่พอ |
 
-คำสั่งและตัวเลือกทั้งหมดอยู่ใน[รายการคำสั่ง](commands)
+ดูคำสั่งและตัวเลือกทั้งหมดได้ที่[รายการคำสั่ง](commands)

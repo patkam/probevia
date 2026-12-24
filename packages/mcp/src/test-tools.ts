@@ -61,11 +61,11 @@ export class TestTools {
     return [
       defineTool({
         name: "list_tests",
-        description: "รายการ test ใน project พร้อมไฟล์ tag และผลล่าสุด",
+        description: "รายการเทสต์ในโปรเจกต์ พร้อมไฟล์ tag และผลล่าสุด",
         input: z.strictObject({
           filter: nonEmptyString
             .optional()
-            .describe("แสดงเฉพาะ test ที่ชื่อ ไฟล์ หรือ tag มีคำนี้"),
+            .describe("แสดงเฉพาะเทสต์ที่ชื่อ ไฟล์ หรือ tag มีคำนี้"),
         }),
         readOnly: true,
         run: ({ filter }) => this.#list(filter),
@@ -73,18 +73,20 @@ export class TestTools {
       defineTool({
         name: "run_tests",
         description:
-          "run test ใน project แล้วคืนผลพร้อม runId ถ้านานกว่า 40 วินาทีจะคืน runId ก่อน ให้เรียก get_results ต่อจนจบ",
+          "รันเทสต์ในโปรเจกต์แล้วคืนผลพร้อม runId ถ้านานกว่า 40 วินาทีจะคืน runId ก่อน ให้เรียก get_results ต่อจนจบ",
         input: z.strictObject({
           paths: z
             .array(nonEmptyString)
             .min(1)
             .optional()
-            .describe("ไฟล์หรือโฟลเดอร์จากราก project ไม่ใส่คือทุก test"),
+            .describe(
+              "ไฟล์หรือโฟลเดอร์ นับจากโฟลเดอร์หลักของโปรเจกต์ ถ้าไม่ใส่จะรันทุกเทสต์",
+            ),
           tags: z
             .array(nonEmptyString)
             .min(1)
             .optional()
-            .describe("เลือก test ที่มี tag ใด tag หนึ่ง"),
+            .describe("เลือกเทสต์ที่มี tag ใด tag หนึ่ง"),
           env: nonEmptyString
             .optional()
             .describe("environment ใน probevia.config.yaml"),
@@ -99,7 +101,7 @@ export class TestTools {
       defineTool({
         name: "get_results",
         description:
-          "ผลของการ run: test และ step ที่พัง error และ path ของภาพ video และ HAR ถ้ายัง run อยู่จะรอให้ไม่เกิน 40 วินาที",
+          "ผลของการรัน: เทสต์และ step ที่พัง error และ path ของภาพ วิดีโอ และ HAR ถ้ายังรันอยู่จะรอให้ไม่เกิน 40 วินาที",
         input: z.strictObject({
           runId: nonEmptyString.describe("runId จาก run_tests หรือ list_tests"),
         }),

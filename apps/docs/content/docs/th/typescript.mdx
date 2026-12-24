@@ -1,19 +1,19 @@
 ---
-title: เขียน test ด้วย TypeScript
-description: สำหรับ test ที่ต้องใช้ loop เงื่อนไข หรือเรียก API เตรียมข้อมูล
+title: เขียนเทสต์ด้วย TypeScript
+description: สำหรับเทสต์ที่ต้องใช้ loop เงื่อนไข หรือเรียก API เพื่อเตรียมข้อมูล
 ---
 
-ไฟล์ที่ลงท้ายด้วย `.probe.ts` อยู่ใน `tests/` ร่วมกับ YAML และรันด้วย `probevia run` เหมือนกันโดยไม่ต้อง build
+เก็บไฟล์ที่ชื่อลงท้ายด้วย `.probe.ts` ไว้ใน `tests/` ร่วมกับไฟล์ YAML แล้วรันด้วย `probevia run` ได้เหมือนกันโดยไม่ต้อง build
 
 ## ตัวอย่าง
 
 <Example file="tests/prices.probe.ts" />
 
-- `p` มี method ครบทุก step ใน[รายการ step](steps) ค่าแรกคือค่าของ step ค่าที่สองคือส่วนที่เหลือ เช่น `p.click({ text: "ส่ง" }, { timeout: "5s" })`
-- `p.variables`, `p.env`, `p.browser` และ `p.baseUrl` เก็บข้อมูลของการรัน ข้อความแบบ `${name}` ไม่ถูกแทนค่าที่นี่ ให้ใช้ `p.variables.name`
+- `p` มี method ครบทุก step ใน[รายการ step](steps) argument แรกคือค่าของ step ส่วน argument ที่สองคือตัวเลือกเพิ่มเติม เช่น `p.click({ text: "ส่ง" }, { timeout: "5s" })`
+- `p.variables`, `p.env`, `p.browser` และ `p.baseUrl` เก็บข้อมูลของการรัน ในไฟล์ TypeScript ข้อความแบบ `${name}` จะไม่ถูกแทนค่า ให้ใช้ `p.variables.name`
 - `p.pool.account.email` ใช้แถวจากข้อมูลใช้ครั้งเดียว
 
-## ก่อนและหลังแต่ละ test
+## ก่อนและหลังแต่ละเทสต์
 
 ```ts
 import { afterEach, beforeEach, test } from "@probevia/test";
@@ -29,8 +29,8 @@ afterEach(async (p) => {
 
 ## สิ่งที่ควรรู้
 
-- Probevia ใช้การลบ type ของ Node.js จึงใช้ `enum`, `namespace` และ parameter property ไม่ได้
-- ตอนรันไม่มีการตรวจ type ให้ editor หรือ `tsc` ตรวจ
-- โค้ดนอก `test` ทำงานทุกครั้งที่โหลดไฟล์ ให้เตรียมข้อมูลข้างใน `test`
-- แอปแสดงและรัน test ที่เป็น TypeScript ได้ แต่แก้ในแอปไม่ได้
-- `@probevia/test` ยังไม่อยู่บน npm รัน test ได้ตามปกติ แต่ editor จะเติมคำให้ไม่ได้นอก repo ของ Probevia
+- Probevia ใช้ความสามารถ type stripping ของ Node.js จึงใช้ `enum`, `namespace` และ parameter property ไม่ได้
+- Probevia ไม่ตรวจ type ตอนรัน ให้ตรวจด้วย editor หรือ `tsc`
+- โค้ดที่อยู่นอก `test` ทำงานทุกครั้งที่โหลดไฟล์ จึงควรเตรียมข้อมูลภายใน `test`
+- แอปแสดงและรันเทสต์ TypeScript ได้ แต่แก้ในแอปไม่ได้
+- `@probevia/test` ยังไม่มีบน npm จึงรันเทสต์ได้ตามปกติ แต่ editor จะไม่มี autocomplete เมื่ออยู่นอก repo ของ Probevia
