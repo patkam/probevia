@@ -258,3 +258,39 @@ export interface TestList {
   tests: TestSummary[];
   problems: Problem[];
 }
+
+export type PackedKind = "test" | "flow" | "data" | "file" | "picture";
+
+export interface PackageNeeds {
+  environments: string[];
+  targets: string[];
+  variables: string[];
+  secrets: string[];
+  pools: string[];
+}
+
+export interface TestExport {
+  name: string;
+  files: { path: string; kind: PackedKind }[];
+  missing: string[];
+  needs: PackageNeeds;
+  secrets: { file: string; name: string }[];
+}
+
+export interface ImportItem {
+  path: string;
+  kind: PackedKind;
+  state: "new" | "same" | "taken";
+  name?: string;
+  takenBy?: string;
+  commands: string[];
+}
+
+export interface TestImport {
+  version: string;
+  items: ImportItem[];
+  problems: Problem[];
+  missing: string[];
+  ignored: string[];
+  needs: PackageNeeds;
+}

@@ -60,6 +60,9 @@ const extensions = [".csv", ".xlsx"];
 
 const isExcel = (file: string) => extname(file).toLowerCase() === ".xlsx";
 
+export const isDataFile = (file: string) =>
+  extensions.includes(extname(file).toLowerCase());
+
 export function toDataSource(data: string | DataSource): DataSource {
   return typeof data === "string" ? { file: data } : data;
 }
@@ -70,7 +73,7 @@ function insideProject(root: string, path: string): string {
   if (inside.startsWith("..") || isAbsolute(inside)) {
     throw new ProbeviaError({ message: `"${path}" อยู่นอกโฟลเดอร์ของ project` });
   }
-  if (!extensions.includes(extname(file).toLowerCase())) {
+  if (!isDataFile(file)) {
     throw new ProbeviaError({
       message: `"${path}" ใช้เป็นข้อมูลทดสอบไม่ได้ ใช้ได้เฉพาะไฟล์ .csv และ .xlsx`,
     });
@@ -198,13 +201,21 @@ function gridOf(
   return { rows: readCsv(file, bytes).rows };
 }
 
+export async function tableIn(
+  file: string,
+  bytes: Uint8Array,
+  sheet: string | undefined,
+): Promise<DataTable> {
+  return toTable(file, await gridOf(file, bytes, sheet));
+}
+
 export async function readDataTable(
   root: string,
   source: DataSource,
 ): Promise<DataTable> {
   const file = insideProject(root, source.file);
   const bytes = await readData(file, source.file);
-  return toTable(file, await gridOf(file, bytes, source.sheet));
+  return tableIn(file, bytes, source.sheet);
 }
 
 async function toOpened(

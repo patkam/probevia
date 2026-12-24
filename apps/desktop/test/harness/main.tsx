@@ -16,6 +16,8 @@ const platform: Platform = {
   },
   pickFolder: async () => params.get("folder") ?? undefined,
   pickCsvFile: async () => params.get("csv") ?? undefined,
+  pickTestFiles: async () => params.getAll("import"),
+  onFileDrop: () => () => undefined,
   pickSaveFile: async (name) => `/tmp/${name}`,
   showInFolder: async () => undefined,
   openReport: async () => undefined,

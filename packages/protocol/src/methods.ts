@@ -30,6 +30,8 @@ import type {
   RunResults,
   SavedSteps,
   TestData,
+  TestExport,
+  TestImport,
   TestList,
   TestRun,
 } from "./project.js";
@@ -49,6 +51,8 @@ const pool = {
   environment: nonEmptyString.optional(),
   pool: poolNameSchema,
 };
+
+const someFiles = z.array(nonEmptyString).min(1);
 
 const dataRow = z.int().min(1);
 
@@ -141,6 +145,19 @@ export const methodParams = {
     path,
     file: nonEmptyString,
     tags: z.array(z.string()),
+  }),
+  "tests.exportPlan": z.strictObject({ path, files: someFiles }),
+  "tests.export": z.strictObject({
+    path,
+    files: someFiles,
+    to: nonEmptyString,
+  }),
+  "tests.importPlan": z.strictObject({ path, from: someFiles }),
+  "tests.import": z.strictObject({
+    path,
+    from: someFiles,
+    version: nonEmptyString,
+    choices: z.record(nonEmptyString, z.enum(["skip", "keep", "replace"])),
   }),
   "tests.move": z.strictObject({
     path,
@@ -328,6 +345,10 @@ export interface MethodResults {
   "tests.duplicate": { file: string };
   "tests.delete": null;
   "tests.setTags": null;
+  "tests.exportPlan": TestExport;
+  "tests.export": null;
+  "tests.importPlan": TestImport;
+  "tests.import": { files: string[] };
   "tests.move": { file: string };
   "test.open": OpenedTest;
   "test.save": SavedSteps;

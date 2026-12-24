@@ -97,3 +97,25 @@ Both buttons are at the end of each row on the **Tests** page and at the top of 
 - **Delete:** the app asks first, then deletes the test file from your computer. The app cannot bring it back, but past results stay.
 
 A TypeScript test can be deleted in the app. To duplicate one, copy its file yourself.
+
+## Send tests to someone or move them to another project
+
+Use **Export** and **Import** at the top of the **Tests** page. They need an app newer than 0.1.3.
+
+**Export:** choose the tests and press **Save as a file**. To send a single test, you can also press **Export** on its own page.
+
+- One test that uses no other file becomes a single test file. Several tests, or a test that needs other files, become a .zip file with the reusable steps, test data, files to upload and small element pictures.
+- Before you save, the app lists the files and the variables the other person has to set.
+- Environment values, secrets, data pools and past results are not in the file. If a test contains something that looks like a secret, the app warns you first.
+
+**Import:** choose a file made with Export, or drop it on the **Tests** page. Check the list, then press **Import**. If a file is broken, the app names it and says where it is wrong.
+
+If something clashes with what you already have, choose for each file or once for all of them:
+
+- **Keep both:** the arriving file gets a new name, and yours stays as it is. The app starts with this choice.
+- **Skip** or **Use the one here:** that file is not brought in.
+- **Replace:** the arriving file takes the place of yours, and the app cannot bring yours back.
+
+If a test runs commands on your computer, the app shows them so that you can read them first. Do not import tests from people you do not know.
+
+TypeScript tests cannot be exported or imported in the app yet.

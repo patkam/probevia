@@ -17,12 +17,17 @@ export interface Downloaded {
   total: number | null;
 }
 
+export type FileDrop =
+  { type: "over" } | { type: "leave" } | { type: "drop"; files: string[] };
+
 export interface Platform {
   connectEngine(): Promise<EngineConnection>;
   loadState(): Promise<unknown>;
   saveState(state: unknown): Promise<void>;
   pickFolder(title: string): Promise<string | undefined>;
   pickCsvFile(title: string): Promise<string | undefined>;
+  pickTestFiles(title: string): Promise<string[]>;
+  onFileDrop(listener: (drop: FileDrop) => void): () => void;
   pickSaveFile(name: string): Promise<string | undefined>;
   showInFolder(path: string): Promise<void>;
   openReport(path: string): Promise<void>;

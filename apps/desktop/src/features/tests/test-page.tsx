@@ -19,6 +19,7 @@ import { UndoButtons } from "../editor/undo.js";
 import { EnvironmentSelect } from "../runs/environment.js";
 import { useStartRun } from "../runs/start-run.js";
 import { EditTestDialog } from "./edit-test-dialog.js";
+import { ExportTestsButton } from "./export-tests.js";
 import { sortedUnique } from "./filter-tests.js";
 import { TestActions } from "./test-actions.js";
 import { TestDataPanel } from "./test-data.js";
@@ -106,6 +107,7 @@ function TestDetails({
           unsaved={unsaved}
           busy={isDebugging}
         />
+        <ExportTestsButton path={path} only={test} unsaved={unsaved} />
         {isReady && <UndoButtons editor={editor} />}
         <EnvironmentSelect path={path} />
         {isReady && (

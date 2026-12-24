@@ -19,11 +19,15 @@ export function ExportButton({
   name,
   label,
   size,
+  look,
+  disabled = false,
   onSave,
 }: {
   name: string;
   label: string;
   size?: "small";
+  look?: "primary";
+  disabled?: boolean;
   onSave(to: string): Promise<unknown>;
 }) {
   const { t } = useTranslation("results");
@@ -75,7 +79,12 @@ export function ExportButton({
   return (
     <span role="status" className="contents">
       {saved || (
-        <Button size={size} disabled={file !== undefined} onClick={save}>
+        <Button
+          size={size}
+          look={look}
+          disabled={disabled || file !== undefined}
+          onClick={save}
+        >
           <Download size={14} aria-hidden />
           {file === undefined && label}
           {file !== undefined &&

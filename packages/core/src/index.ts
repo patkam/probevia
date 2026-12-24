@@ -50,8 +50,16 @@ export {
 export * from "./edit-test.js";
 export * from "./expand.js";
 export * from "./export-run.js";
+export { exportTests, planExport, type TestExport } from "./export-tests.js";
 export * from "./file-names.js";
 export * from "./flows.js";
+export {
+  type ImportChoice,
+  type ImportItem,
+  importTests,
+  planImport,
+  type TestImport,
+} from "./import-tests.js";
 export * from "./kept-session.js";
 export * from "./live-session.js";
 export {
