@@ -87,6 +87,11 @@ export function useUnsavedTests(path: string): (file: string) => boolean {
   };
 }
 
+export function useDiscardDraft(path: string): (file: string) => void {
+  const { write } = useDraftStore();
+  return (file) => write(keyOf(path, file), undefined);
+}
+
 export function useUnsavedCount(): number {
   return Object.values(useDraftStore().drafts).filter(isUnsaved).length;
 }

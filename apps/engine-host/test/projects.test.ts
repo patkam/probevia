@@ -293,6 +293,21 @@ describe("tests", () => {
     const { tests } = await client.call("tests.list", { path });
     expect(tests).toMatchObject([{ name: "ใหม่", suite: "ชุด", tags: ["แรก"] }]);
   });
+
+  it("duplicates and deletes a test", async () => {
+    const { client } = await engine();
+    const path = await shop();
+    const file = "tests/smoke.probe.yaml";
+    const copy = await client.call("tests.duplicate", {
+      path,
+      file,
+      name: "สำเนา",
+    });
+    expect(copy).toEqual({ file: "tests/สำเนา.probe.yaml" });
+    await client.call("tests.delete", { path, file });
+    const { tests } = await client.call("tests.list", { path });
+    expect(tests).toMatchObject([{ name: "สำเนา", ...copy }]);
+  });
 });
 
 describe("watching", () => {

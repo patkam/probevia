@@ -33,6 +33,7 @@ interface RunRequest {
   path: string;
   tests: readonly TestSummary[];
   files?: string[];
+  environment?: string;
 }
 
 interface CheckedRequest extends Pick<RunRequest, "path" | "tests"> {
@@ -132,8 +133,8 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
   };
 
   const start: StartRun = (request) =>
-    whenReady(request, async (environment) => {
-      const { path, files } = request;
+    whenReady(request, async (chosen) => {
+      const { path, files, environment = chosen } = request;
       await call("run.start", {
         path,
         language,

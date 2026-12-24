@@ -95,6 +95,52 @@ it("runs everything in English, with a retry, and explains a missing report", as
   await screen.findByText("Passed on attempt 2");
 });
 
+it("runs only the tests that failed, where they failed", async () => {
+  const one = (name: string, text: string) =>
+    `name: ${name}\nsteps:\n  - goto: /\n  - click: { text: ${text} }\n`;
+  const path = await shop({
+    "tests/a.probe.yaml": one("a", "good"),
+    "tests/b.probe.yaml": one("b", "bad"),
+    "tests/c.probe.yaml": one("c", "worse"),
+  });
+  const broken = new Set(["bad", "worse"]);
+  const opened: (string | undefined)[] = [];
+  const driver = fakeDriver(async (step) => {
+    if (!("click" in step) || !("text" in step.click)) return;
+    if (broken.has(step.click.text)) throw new Error("พัง");
+  });
+  const { user } = await openApp({
+    projects: [path],
+    driver: {
+      open: (options) => {
+        opened.push(options.baseUrl);
+        return driver.open(options);
+      },
+    },
+  });
+  await screen.findByRole("table");
+  expect(screen.queryByRole("button", { name: /^รันที่พัง/ })).toBeNull();
+  await pick(user, "Environment", "staging");
+  await user.click(await button("รันทั้งหมด"));
+  await screen.findByText("พัง 2 เทสต์");
+  await user.click(nav("เทสต์ทั้งหมด"));
+  await pick(user, "Environment", "dev");
+  await user.click(nav("ผลการรัน"));
+  await user.click(await button("ดูการรันปัจจุบัน"));
+  opened.length = 0;
+  broken.delete("bad");
+  await user.click(await button("รันที่พัง (2)"));
+  await screen.findByText("พัง 1 เทสต์");
+  expect(opened).toEqual(Array(2).fill("https://staging.example.com"));
+  await user.click(nav("เทสต์ทั้งหมด"));
+  opened.length = 0;
+  broken.clear();
+  await user.click(await button("รันที่พัง (1)"));
+  await screen.findByText("ผ่านทั้งหมด");
+  expect(opened).toEqual(["https://shop.example.com"]);
+  expect(screen.queryByRole("button", { name: /^รันที่พัง/ })).toBeNull();
+});
+
 it("asks before running shell commands", async () => {
   const shell = "name: สั่งงาน\nsteps:\n  - shell: { run: echo hi }\n";
   const path = await shop({ "tests/shell.probe.yaml": shell });
