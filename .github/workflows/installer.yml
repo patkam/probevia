@@ -191,6 +191,14 @@ jobs:
           path: dmg/*
           if-no-files-found: error
           retention-days: 14
+      - name: pack the older version, to try the update on a real Mac
+        run: COPYFILE_DISABLE=1 tar -czf older-${{ matrix.chip }}.tar.gz older
+      - uses: actions/upload-artifact@v4
+        with:
+          name: older-mac-${{ matrix.chip }}
+          path: older-${{ matrix.chip }}.tar.gz
+          if-no-files-found: error
+          retention-days: 14
 
   release:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
