@@ -172,6 +172,18 @@ it("counts video time from the first frame, however late it comes", async () => 
   expect(startedAt).toBe(late);
 }, 30_000);
 
+it("films from before the first step, even when nothing on the page changes", async () => {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const { session, step } = await open({ video: true });
+    const readyAt = Date.now();
+    await step({ wait: "300ms" });
+    const { video } = (await session.stopRecording?.()) ?? {};
+    await session.close();
+    expect(video?.startedAt).toBeLessThanOrEqual(readyAt);
+    expect(readyAt - (video?.startedAt ?? 0)).toBeLessThan(1000);
+  }
+}, 60_000);
+
 it("counts video time from the opening of the page when frames cannot be watched", async () => {
   const { before, after, startedAt } = await videoStartWith(async () => {
     throw new Error("Screencast is already started");

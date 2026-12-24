@@ -215,6 +215,8 @@ export const english: Readonly<Record<string, string>> = {
     "{0} was not found on this computer. Install {1}, or download Chromium in the app's settings or with probevia install-browsers chromium, and choose that browser instead",
   "ยังไม่ได้ลง {0} ให้โหลดจากหน้าตั้งค่าของแอป หรือด้วยคำสั่ง probevia install-browsers {1} หรือเลือก browser อื่น":
     "{0} is not installed. Download it in the app's settings or with probevia install-browsers {1}, or choose another browser",
+  "{0} ค้างตอนเปิดหน้าใหม่ รอแล้ว {1} วินาที":
+    "{0} got stuck while opening a new page, after {1} seconds",
   "เปิด {0} ไม่ได้: {1}": "{0} could not be opened: {1}",
   "มี element อื่นบังอยู่": "another element covers it",
   "element ถูกซ่อนอยู่": "the element is hidden",

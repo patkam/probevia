@@ -164,7 +164,9 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri build` สร้าง `.msi` บน Windows และ `Probevia.app` บน macOS ใน `apps/desktop/src-tauri/target/release/bundle` ไฟล์ยังไม่ได้ sign ดู[วิธีติดตั้ง](install.md#แอปบน-windows)
+`pnpm tauri build` สร้าง `.msi` บน Windows และ `Probevia.app` กับ `.dmg` บน macOS ใน `apps/desktop/src-tauri/target/release/bundle` ไฟล์ยังไม่ได้ sign ด้วยใบรับรอง ดู[วิธีติดตั้ง](install.md)
+
+บน macOS โปรแกรมทุกตัวในแอป sign แบบ ad-hoc พร้อม hardened runtime ถ้ามีใบรับรอง Developer ID ใน keychain ให้ตั้ง `APPLE_SIGNING_IDENTITY` เป็นชื่อใบรับรองก่อนสั่ง build
 
 ## ออกรุ่นใหม่ของตัวติดตั้ง
 

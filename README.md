@@ -10,7 +10,7 @@ There are three ways in, all on the same engine and the same test files:
 | --------------- | -------------------------------------------------------------------------- | ----------- |
 | Developers      | The CLI: `probevia run` with YAML or TypeScript tests                      | Works today |
 | AI agents       | [MCP server](docs/mcp.md): runs tests and drafts new ones for you to check | Works today |
-| QA without code | A desktop app that records tests, for Windows and macOS                    | On Windows  |
+| QA without code | A desktop app that records tests, for Windows and macOS                    | Works today |
 
 ![The step editor of the desktop app](docs/images/app-en.png)
 
@@ -34,7 +34,10 @@ curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | s
 
 The script needs no administrator rights. It downloads Node.js if you have none, builds Probevia from this repository, adds `probevia` to your PATH. Tests run in the Chrome or Edge you already have; if you have neither, the script installs Chromium. Run it again to update. [More about installing and uninstalling](docs/install.md) (Thai)
 
-The desktop app for Windows 10 and 11 is one `.msi` file with everything in it, including the `probevia` command. No release is out yet; until then, take the newest build from the `msi` artifact of the [installer workflow](https://github.com/patkam/probevia/actions/workflows/installer.yml), which needs a GitHub account. The file is not signed, so Windows warns you: choose **More info**, then **Run anyway**. [More about the installer](docs/install.md#แอปบน-windows) (Thai)
+The desktop app is one file with everything in it, from [Releases](https://github.com/patkam/probevia/releases). If a release has no file for your system yet, take the newest build from the artifacts of the [installer workflow](https://github.com/patkam/probevia/actions/workflows/installer.yml), which needs a GitHub account. The files are not signed with a paid certificate, so both systems warn you the first time.
+
+- **Windows 10 and 11:** the `.msi` file, which also adds the `probevia` command. When Windows warns you, choose **More info**, then **Run anyway**. [More about the app on Windows](docs/install.md#แอปบน-windows) (Thai)
+- **macOS 14 or later:** `aarch64.dmg` for Apple silicon, `x64.dmg` for Intel. Drag Probevia to Applications and open it. When macOS refuses, go to System Settings > Privacy & Security and choose **Open Anyway**. [More about the app on macOS](docs/install.md#แอปบน-macos) (Thai)
 
 Probevia is not on npm yet. Once it is, `npm i -g probevia` will do the same for people who already have Node.js.
 

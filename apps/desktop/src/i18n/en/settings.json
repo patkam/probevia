@@ -90,6 +90,7 @@
     "offHelp": "It is off. A connected AI can do nothing until you turn it on",
     "setup": "Copy this into the settings of Claude Desktop",
     "setupHelp": "In Claude Desktop, open Settings > Developer > Edit Config, paste this into the file, then quit the program completely and open it again. If the file already has mcpServers, add only the probevia part",
+    "moveFirst": "macOS opened Probevia from a temporary place, so Claude could not find it once the app is closed. Quit Probevia, drag it to Applications in Finder and open it again",
     "copy": "Copy text",
     "allowlist": "The AI can open only the domains in this list",
     "noDomains": "No domains yet. The AI cannot open any site",

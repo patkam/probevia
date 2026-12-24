@@ -62,7 +62,7 @@ settings:
 - **เรื่องเวลา:** Chrome ที่ลงในเครื่องเปิดช้ากว่า Chromium ที่ดาวน์โหลด บน Windows ของ GitHub test ชุดเดียวกันใช้ราว 17 วินาทีใน Chromium และ 51 ถึง 57 วินาทีใน Chrome ถ้า run บน CI ให้ลงและระบุ `chromium`
 - **`chrome` และ `msedge`:** ใช้โปรแกรมที่ลงในเครื่อง Probevia ไม่ดาวน์โหลดให้ เปิดด้วย profile ว่างเสมอ จึงไม่แตะ bookmark และ login ของคุณ
 - **`chromium`, `firefox` และ `webkit`:** รุ่นที่ Playwright กำหนด ดาวน์โหลดจากหน้าตั้งค่าของแอป หรือด้วย `probevia install-browsers` ลงเฉพาะตัวที่ใช้ได้
-- **`webkit` ไม่ใช่ Safari:** เป็น WebKit ที่ Playwright สร้าง ใกล้เคียง Safari แต่ผลอาจต่างกันได้
+- **`webkit` ไม่ใช่ Safari:** เป็น WebKit ที่ Playwright สร้าง ใกล้เคียง Safari แต่ผลอาจต่างกันได้ บน macOS 14 Playwright หยุดอัปเดต WebKit แล้ว จึงได้รุ่นเก่ากว่าบนระบบอื่น
 
 `browsers` ใน test file ใช้แทน `browser` ของ settings เฉพาะ test นั้น แต่ `--browser` ทับทั้งสองอย่าง
 

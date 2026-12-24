@@ -59,7 +59,9 @@ export function DownloadPage({ release }: { release?: Release | undefined }) {
       needs: needNames.map((name) => text(`macNeeds.${name}`)),
       files: macFiles,
       help:
-        macFiles.length > 0 ? null : (
+        macFiles.length > 0 ? (
+          <p>{text("unsignedMac")}</p>
+        ) : (
           <>
             <p>{text("noMac")}</p>
             <LinkButton variant="outline" href="#cli" className="mt-3.5">

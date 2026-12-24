@@ -101,6 +101,23 @@ it("closes the browser when a page cannot open", async () => {
   expect(close).toHaveBeenCalledOnce();
 });
 
+it("gives up when a page never opens, even if the browser cannot close", async () => {
+  vi.useFakeTimers();
+  cleanups.push(() => vi.useRealTimers());
+  const close = vi.fn(() => new Promise(() => {}));
+  const newPage = () => new Promise(() => {});
+  vi.spyOn(chromium, "launch").mockResolvedValue({
+    newContext: async () => ({ newPage, on: () => {} }),
+    close,
+  } as never);
+  const opening = expect(webDriver.open(options("chromium"))).rejects.toThrow(
+    "Chromium ค้างตอนเปิดหน้าใหม่ รอแล้ว 30 วินาที",
+  );
+  await vi.advanceTimersByTimeAsync(40_000);
+  await opening;
+  expect(close).toHaveBeenCalledOnce();
+});
+
 it("runs the Playwright installer", async () => {
   expect(await installBrowsers(["chromium"], ["--dry-run"])).toBe(0);
 }, 30_000);

@@ -302,7 +302,7 @@ function CreateProjectDialog({
             <div className="flex min-w-0 items-center gap-1.5">
               <span
                 title={location}
-                className="min-w-0 flex-1 truncate font-mono text-soft"
+                className={`min-w-0 flex-1 truncate text-soft ${location && "font-mono"}`}
               >
                 {location || t("noFolder")}
               </span>
