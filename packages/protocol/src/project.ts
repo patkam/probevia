@@ -93,7 +93,10 @@ export interface EnvironmentSettings {
 
 export interface SecretState {
   name: string;
+  usedIn: string[];
+  ownIn: string[];
   missingIn: string[];
+  isOnComputer: boolean;
 }
 
 export type CaptureSettings = Required<NonNullable<Settings["capture"]>>;

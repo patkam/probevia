@@ -6,5 +6,6 @@ export * from "./har.js";
 export * from "./json-schema.js";
 export * from "./locator.js";
 export * from "./results.js";
+export * from "./secret-names.js";
 export * from "./steps.js";
 export * from "./test-file.js";

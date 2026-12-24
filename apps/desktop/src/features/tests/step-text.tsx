@@ -1,8 +1,10 @@
 import type { Locator, SimpleLocator, Step, StepOf } from "@probevia/schema";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Tooltip } from "../../components/ui/tooltip.js";
 import type en from "../../i18n/en/steps.json";
-import { latestFile } from "../editor/used-variables.js";
+import { latestFile, variablesIn } from "../editor/used-variables.js";
+import { useVariableText } from "../editor/variable-states.js";
 import { type FlowName, type FlowNames, useFlowNames } from "./flow-names.js";
 
 type Keys<Tree, Prefix extends string = ""> = {
@@ -234,6 +236,24 @@ export function sentencesOf(step: Step, flows?: FlowNames): Sentence[] {
   return one("shell", { command: step.shell.run });
 }
 
+function TextWithVariables({ text }: { text: string }) {
+  const describe = useVariableText();
+  let at = 0;
+  return text.split(/(\$?\$\{[^}]*\})/).map((part) => {
+    const key = at;
+    at += part.length;
+    const [name] = variablesIn(part);
+    const known = name === undefined ? undefined : describe(name);
+    return known ? (
+      <Tooltip key={key} text={known.text}>
+        {part}
+      </Tooltip>
+    ) : (
+      part
+    );
+  });
+}
+
 function SentenceText({ sentence }: { sentence: Sentence }) {
   const { t } = useTranslation("steps");
   const template = t(sentence.key, { skipInterpolation: true }) as string;
@@ -243,7 +263,7 @@ function SentenceText({ sentence }: { sentence: Sentence }) {
     const value = sentence.values[part];
     return typeof value === "string" ? (
       <b key={part} className="font-semibold">
-        {value}
+        <TextWithVariables text={value} />
       </b>
     ) : (
       value && <SentenceText key={part} sentence={value} />

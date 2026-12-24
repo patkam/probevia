@@ -1,5 +1,6 @@
 import {
   addDataRow,
+  copyEnvironment,
   type Driver,
   defaultSettings,
   deleteFlow,
@@ -12,6 +13,7 @@ import {
   removeDataRow,
   saveFlow,
   saveSecret,
+  saveSecretVariable,
   saveSteps,
   setDataCell,
   setKeepSession,
@@ -109,6 +111,14 @@ export function createHandlers(
       }),
     "secret.save": async ({ path, ...secret }) => {
       await inTurn(() => saveSecret(path, secret, processEnv));
+      return null;
+    },
+    "variable.saveSecret": async ({ path, ...variable }) => {
+      await inTurn(() => saveSecretVariable(path, variable, processEnv));
+      return null;
+    },
+    "environment.copy": async ({ path, from, to }) => {
+      await inTurn(() => copyEnvironment(path, from, to));
       return null;
     },
     "project.create": (params) => create(params, defaultBrowser()),

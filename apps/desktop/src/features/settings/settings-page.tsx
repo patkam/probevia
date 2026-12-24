@@ -1,12 +1,5 @@
-import type {
-  ConfigChange,
-  EnvironmentSettings,
-  ProjectSettings,
-  SecretState,
-} from "@probevia/protocol";
-import type { Scalar } from "@probevia/schema";
-import { Plus, X } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import type { ConfigChange } from "@probevia/protocol";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useCall,
@@ -14,11 +7,8 @@ import {
   useRefreshProject,
 } from "../../app/engine.js";
 import { FailureText, useAttempt } from "../../app/failures.js";
-import { Button } from "../../components/ui/button.js";
 import { Card } from "../../components/ui/card.js";
-import { Chip } from "../../components/ui/chip.js";
-import { Dialog } from "../../components/ui/dialog.js";
-import { FieldProblem, Input, SavedInput } from "../../components/ui/input.js";
+import { SavedInput } from "../../components/ui/input.js";
 import { PageHeader } from "../../components/ui/page-header.js";
 import { Segmented } from "../../components/ui/segmented.js";
 import { Select } from "../../components/ui/select.js";
@@ -26,119 +16,16 @@ import { Tick } from "../../components/ui/tick.js";
 import { useChecks } from "../projects/checks.js";
 import { BrowserSelect } from "./browser-select.js";
 import { BrowsersCard } from "./browsers-card.js";
+import { EnvironmentsCard } from "./environments-card.js";
 import { LanguageCard } from "./language-card.js";
 import { McpCard } from "./mcp-card.js";
-import { SecretDialog } from "./secret-dialog.js";
-
-type Save = (...changes: ConfigChange[]) => Promise<boolean>;
-
-interface SectionProps {
-  settings: ProjectSettings;
-  save: Save;
-}
-
-function Line({
-  label,
-  htmlFor,
-  help,
-  children,
-}: {
-  label: ReactNode;
-  htmlFor?: string;
-  help?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="grid grid-cols-[150px_minmax(0,1fr)] items-start gap-3">
-      <label
-        htmlFor={htmlFor}
-        className="min-w-0 pt-1 text-soft [overflow-wrap:anywhere]"
-      >
-        {label}
-      </label>
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex min-w-0 items-start gap-1.5">{children}</div>
-        {help && <span className="text-muted text-xs">{help}</span>}
-      </div>
-    </div>
-  );
-}
-
-function RemoveButton({ name, onClick }: { name: string; onClick(): void }) {
-  const { t } = useTranslation();
-  return (
-    <Button
-      look="quiet"
-      aria-label={t("removeItem", { name })}
-      onClick={onClick}
-    >
-      <X size={14} aria-hidden />
-    </Button>
-  );
-}
-
-function NewEntry({
-  nameLabel,
-  valueLabel,
-  valueHint,
-  addLabel,
-  checkName,
-  checkValue,
-  onAdd,
-}: {
-  nameLabel: string;
-  valueLabel?: string;
-  valueHint?: string;
-  addLabel: string;
-  checkName(name: string): string | undefined;
-  checkValue?(value: string): string | undefined;
-  onAdd(name: string, value: string): Promise<boolean>;
-}) {
-  const { t } = useTranslation();
-  const [name, setName] = useState("");
-  const [value, setValue] = useState("");
-  const [tried, setTried] = useState(false);
-  const problem = checkName(name) ?? checkValue?.(value);
-  const add = async () => {
-    setTried(problem !== undefined);
-    if (problem !== undefined) return;
-    if (!(await onAdd(name.trim(), value.trim()))) return;
-    setName("");
-    setValue("");
-  };
-  return (
-    <form
-      className="flex flex-col gap-1"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void add();
-      }}
-    >
-      <div className="flex items-center gap-1.5">
-        <Input
-          aria-label={nameLabel}
-          placeholder={valueLabel ? t("name") : nameLabel}
-          value={name}
-          onChange={({ target }) => setName(target.value)}
-          className={valueLabel && "max-w-[144px]"}
-        />
-        {valueLabel && (
-          <Input
-            aria-label={valueLabel}
-            placeholder={valueHint ?? t("value")}
-            value={value}
-            onChange={({ target }) => setValue(target.value)}
-          />
-        )}
-        <Button type="submit">
-          <Plus size={14} aria-hidden />
-          {addLabel}
-        </Button>
-      </div>
-      {tried && problem !== undefined && <FieldProblem>{problem}</FieldProblem>}
-    </form>
-  );
-}
+import {
+  Line,
+  NewEntry,
+  RemoveButton,
+  type Save,
+  type SectionProps,
+} from "./parts.js";
 
 function RunningSection({ settings, save }: SectionProps) {
   const { t } = useTranslation("settings");
@@ -341,258 +228,6 @@ function WebsitesSection({ settings, save }: SectionProps) {
   );
 }
 
-function sameKind(text: string, former: Scalar | undefined): Scalar {
-  if (
-    typeof former === "number" &&
-    text !== "" &&
-    !Number.isNaN(Number(text))
-  ) {
-    return Number(text);
-  }
-  if (typeof former === "boolean" && ["true", "false"].includes(text)) {
-    return text === "true";
-  }
-  return text;
-}
-
-function EnvironmentCard({
-  environment,
-  settings,
-  save,
-}: SectionProps & { environment: EnvironmentSettings }) {
-  const { t } = useTranslation("settings");
-  const checks = useChecks();
-  const [removing, setRemoving] = useState(false);
-  const { name, targets, variables } = environment;
-  const isDefault = settings.defaultEnvironment === name;
-  const next = settings.environments.find((other) => other.name !== name);
-  const newDefault: ConfigChange[] = isDefault
-    ? [{ path: ["defaultEnv"], ...(next ? { value: next.name } : {}) }]
-    : [];
-  const sites = [
-    ...new Set([
-      ...settings.targets.map((target) => target.name),
-      ...Object.keys(targets),
-    ]),
-  ];
-  const urlOf = (site: string) =>
-    settings.targets.find((target) => target.name === site)?.baseUrl;
-  return (
-    <section
-      aria-label={name}
-      className="flex flex-col gap-2.5 rounded border border-line p-3"
-    >
-      <div className="flex items-center gap-2">
-        <h3 className="min-w-0 flex-1 truncate font-semibold">{name}</h3>
-        {isDefault ? (
-          <Chip tone="accent">{t("isDefault")}</Chip>
-        ) : (
-          <Button
-            size="small"
-            onClick={() => void save({ path: ["defaultEnv"], value: name })}
-          >
-            {t("default")}
-          </Button>
-        )}
-        <Button
-          size="small"
-          look="danger"
-          aria-label={t("removeEnvironment", { name })}
-          onClick={() => setRemoving(true)}
-        >
-          <X size={14} aria-hidden />
-        </Button>
-      </div>
-      {sites.map((site) => (
-        <Line key={site} label={site}>
-          <SavedInput
-            aria-label={`${t("websiteUrl", { name: site })} (${name})`}
-            className="font-mono"
-            value={targets[site] ?? ""}
-            placeholder={t("sameAsWebsite", { url: urlOf(site) })}
-            check={urlOf(site) === undefined ? checks.url : checks.optionalUrl}
-            onSave={(value) => {
-              const path = ["environments", name, "targets", site] as const;
-              return value === ""
-                ? save({ path: [...path] })
-                : save({ path: [...path, "baseUrl"], value });
-            }}
-          />
-        </Line>
-      ))}
-      <div>
-        <h4 className="text-soft">{t("variables")}</h4>
-        <p className="text-muted text-xs">{t("variablesHelp")}</p>
-      </div>
-      {Object.entries(variables).map(([variable, value]) => {
-        const path = ["environments", name, "variables", variable] as const;
-        return (
-          <Line key={variable} label={variable}>
-            <SavedInput
-              aria-label={t("valueOf", { name: variable, environment: name })}
-              value={String(value)}
-              onSave={(text) =>
-                save({ path: [...path], value: sameKind(text, value) })
-              }
-            />
-            <RemoveButton
-              name={variable}
-              onClick={() => void save({ path: [...path] })}
-            />
-          </Line>
-        );
-      })}
-      <NewEntry
-        nameLabel={t("variableName", { environment: name })}
-        valueLabel={t("variableValue", { environment: name })}
-        addLabel={t("addVariable")}
-        checkName={(text) => checks.variableName(text, Object.keys(variables))}
-        onAdd={(variable, value) =>
-          save({ path: ["environments", name, "variables", variable], value })
-        }
-      />
-      {removing && (
-        <RemoveEnvironmentDialog
-          name={name}
-          onClose={() => setRemoving(false)}
-          onRemove={() => {
-            setRemoving(false);
-            void save({ path: ["environments", name] }, ...newDefault);
-          }}
-        />
-      )}
-    </section>
-  );
-}
-
-function RemoveEnvironmentDialog({
-  name,
-  onClose,
-  onRemove,
-}: {
-  name: string;
-  onClose(): void;
-  onRemove(): void;
-}) {
-  const { t } = useTranslation(["settings", "common"]);
-  return (
-    <Dialog
-      title={t("removeTitle", { name })}
-      onClose={onClose}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("common:cancel")}</Button>
-          <Button look="danger" onClick={onRemove}>
-            {t("removeConfirm")}
-          </Button>
-        </>
-      }
-    >
-      {t("removeHelp", { name })}
-    </Dialog>
-  );
-}
-
-function EnvironmentsSection({ settings, save }: SectionProps) {
-  const { t } = useTranslation("settings");
-  const checks = useChecks();
-  const { environments } = settings;
-  const names = environments.map(({ name }) => name);
-  return (
-    <Card className="flex flex-col gap-3 p-3.5">
-      <h2 className="font-semibold">{t("environments")}</h2>
-      {environments.length === 0 && (
-        <p className="text-muted">{t("noEnvironments")}</p>
-      )}
-      {environments.map((environment) => (
-        <EnvironmentCard
-          key={environment.name}
-          environment={environment}
-          settings={settings}
-          save={save}
-        />
-      ))}
-      <NewEntry
-        nameLabel={t("environmentName")}
-        addLabel={t("addEnvironment")}
-        checkName={(name) => checks.newName(name, names)}
-        onAdd={(name) => save({ path: ["environments", name], value: {} })}
-      />
-    </Card>
-  );
-}
-
-function SecretRow({
-  name,
-  missingIn,
-  onSet,
-}: SecretState & { onSet(): void }) {
-  const { t } = useTranslation("settings");
-  const places = missingIn.filter(Boolean);
-  const text =
-    missingIn.length === 0
-      ? t("secretSet")
-      : places.length === 0
-        ? t("secretMissing")
-        : t("secretMissingIn", { environments: places.join(", ") });
-  return (
-    <li className="flex items-center justify-between gap-3">
-      <span className="min-w-0 select-text font-mono [overflow-wrap:anywhere]">
-        {name}
-      </span>
-      <span className="flex shrink-0 items-center gap-2">
-        <Chip tone={missingIn.length === 0 ? "passed" : "failed"}>{text}</Chip>
-        <Button
-          size="small"
-          aria-label={t("setSecret", { name })}
-          onClick={onSet}
-        >
-          {t(missingIn.length === 0 ? "changeValue" : "enterValue")}
-        </Button>
-      </span>
-    </li>
-  );
-}
-
-function SecretsSection({
-  path,
-  secrets,
-  asked,
-}: {
-  path: string;
-  secrets: readonly SecretState[];
-  asked: string | undefined;
-}) {
-  const { t } = useTranslation("settings");
-  const [editing, setEditing] = useState(asked);
-  return (
-    <Card className="flex flex-col gap-2.5 p-3.5">
-      <h2 className="font-semibold">{t("secrets")}</h2>
-      <p className="text-soft">{t("secretsHelp")}</p>
-      {secrets.length === 0 ? (
-        <p className="text-muted">{t("noSecrets")}</p>
-      ) : (
-        <ul className="flex flex-col gap-1.5">
-          {secrets.map((secret) => (
-            <SecretRow
-              key={secret.name}
-              {...secret}
-              onSet={() => setEditing(secret.name)}
-            />
-          ))}
-        </ul>
-      )}
-      {editing !== undefined && (
-        <SecretDialog
-          path={path}
-          name={editing}
-          onClose={() => setEditing(undefined)}
-        />
-      )}
-    </Card>
-  );
-}
-
 function ProjectSections({
   path,
   secret,
@@ -615,17 +250,21 @@ function ProjectSections({
   return (
     <>
       <p className="text-muted text-xs">{t("file")}</p>
+      <EnvironmentsCard
+        path={path}
+        settings={data}
+        save={save}
+        askedSecret={secret}
+      />
       <div className="flex flex-wrap items-start gap-3.5">
         <div className="flex min-w-0 flex-[1_1_400px] flex-col gap-3.5">
           <LanguageCard />
           <WebsitesSection settings={data} save={save} />
           <CaptureSection settings={data} save={save} />
           <RunningSection settings={data} save={save} />
-          <BrowsersCard />
-          <SecretsSection path={path} secrets={data.secrets} asked={secret} />
         </div>
         <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-3.5">
-          <EnvironmentsSection settings={data} save={save} />
+          <BrowsersCard />
           <McpCard path={path} mcp={data.mcp} save={save} />
         </div>
       </div>

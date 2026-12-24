@@ -56,25 +56,36 @@ it("finds a command step that is written as an object", async () => {
   expect(tests.map(({ runsCommands }) => runsCommands)).toEqual([true, true]);
 });
 
-it("tells which secrets have no value without giving any value", async () => {
+it("says where each secret is used, and where it has no value", async () => {
   const dir = await project({
-    "probevia.config.yaml": "name: ${env.TITLE}",
     "tests/a.probe.yaml": "text: ${env.QA_PASSWORD} ${env.QA_USER}",
     ".env": "QA_USER=me",
     ".env.staging": "QA_PASSWORD=very-secret",
   });
-  const status = await readSecretStatus(dir, ["dev", "staging"], {
-    TITLE: "x",
-  });
-  expect(status).toEqual([
-    { name: "QA_PASSWORD", missingIn: ["dev"] },
-    { name: "QA_USER", missingIn: [] },
-    { name: "TITLE", missingIn: [] },
+  const config = {
+    version: 1 as const,
+    name: "${env.TITLE}",
+    environments: { dev: { variables: { pin: "${env.PIN}" } }, staging: {} },
+  };
+  const both = ["dev", "staging"];
+  const nowhere = { ownIn: [], missingIn: [], isOnComputer: false };
+  expect(await readSecretStatus(dir, config, { TITLE: "x" })).toEqual([
+    { ...nowhere, name: "PIN", usedIn: ["dev"], missingIn: ["dev"] },
+    {
+      ...nowhere,
+      name: "QA_PASSWORD",
+      usedIn: both,
+      ownIn: ["staging"],
+      missingIn: ["dev"],
+    },
+    { ...nowhere, name: "QA_USER", usedIn: both },
+    { ...nowhere, name: "TITLE", usedIn: both, isOnComputer: true },
   ]);
-  expect(await readSecretStatus(dir, [""], {})).toMatchObject([
-    { missingIn: [""] },
-    { missingIn: [] },
-    { missingIn: [""] },
+  const { environments: _, ...single } = config;
+  expect(await readSecretStatus(dir, single, {})).toMatchObject([
+    { name: "QA_PASSWORD", missingIn: [""] },
+    { name: "QA_USER", missingIn: [] },
+    { name: "TITLE", missingIn: [""] },
   ]);
 });
 

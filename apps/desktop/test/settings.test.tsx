@@ -15,7 +15,8 @@ import {
   typeInto,
 } from "./open-app.js";
 
-const label = (name: string | RegExp) => screen.findByLabelText(name);
+const label = <Field extends HTMLElement>(name: string | RegExp) =>
+  screen.findByLabelText<Field>(name);
 
 async function openSettings(path: string) {
   const app = await openApp({ projects: [path] });
@@ -48,7 +49,7 @@ it("saves settings that probevia run then uses", async () => {
     "https://a.example.com",
   );
   await user.type(await label("ชื่อตัวแปรใหม่ของ dev"), "1x");
-  await user.type(await label("ค่าของตัวแปรใหม่ของ dev"), "qa{Enter}");
+  await user.type(await label("ค่าของตัวแปรใหม่ของ dev"), " qa {Enter}");
   await screen.findByText(/ห้ามขึ้นต้นด้วยตัวเลข/);
   await typeInto(user, await label("ชื่อตัวแปรใหม่ของ dev"), "user");
   await typeInto(user, await label("ค่าของ user ใน dev"), "qa2");
@@ -75,6 +76,8 @@ it("adds, chooses and deletes environments and websites", async () => {
   await user.type(newName, "dev{Enter}");
   await screen.findByText("มีชื่อนี้แล้ว");
   await typeInto(user, newName, "uat");
+  await user.click(await button("staging"));
+  await user.click(await button("uat"));
   const uat = await screen.findByRole("region", { name: "uat" });
   const url = within(uat).getByLabelText("URL ของ web (uat)");
   expect(url.getAttribute("placeholder")).toContain("https://shop.example.com");
@@ -113,6 +116,9 @@ it("never shows or saves a secret", async () => {
       "name: a\nsteps:\n  - type: { into: { label: x }, text: '${env.QA_PASSWORD}${env.QA_TOKEN}${env.QA_USER}' }\n",
   });
   const { user } = await openSettings(path);
+  const own = await label("ค่าของ env.QA_TOKEN ใน dev");
+  expect(own.getAttribute("placeholder")).toBe("ยังไม่ได้ใส่ค่า");
+  await user.click(await button("ทุก environment"));
   const secrets = (await screen.findByText("QA_PASSWORD")).closest("ul");
   const rows = within(secrets as HTMLElement).getAllByRole("listitem");
   expect(rows.map((row) => row.textContent)).toEqual([
@@ -120,13 +126,116 @@ it("never shows or saves a secret", async () => {
     "QA_TOKENยังไม่ได้ใส่ค่าใน devใส่ค่า",
     "QA_USERยังไม่ได้ใส่ค่าใน dev, stagingใส่ค่า",
   ]);
-  expect(document.body.innerHTML).not.toMatch(/very-secret|also-secret/);
-  const file = join(path, "probevia.config.yaml");
-  const before = await readFile(file, "utf8");
-  await user.type(await label("ชื่อตัวแปรใหม่ของ dev"), "password");
-  await user.type(await label("ค่าของตัวแปรใหม่ของ dev"), "hunter22{Enter}");
-  await screen.findByRole("dialog", { name: "ทำไม่สำเร็จ" });
-  expect(await readFile(file, "utf8")).toBe(before);
+  await user.click(await button("staging"));
+  const kept = await label("ค่าของ env.QA_TOKEN ใน staging");
+  expect(kept.getAttribute("placeholder")).toContain("พิมพ์เพื่อเปลี่ยน");
+  const shared = await label("ค่าของ env.QA_PASSWORD ใน staging");
+  expect(shared.getAttribute("placeholder")).toContain("ทุก environment");
+  await user.type(shared, "for-staging{Enter}");
+  await waitFor(async () =>
+    expect(await readFile(join(path, ".env.staging"), "utf8")).toContain(
+      "QA_PASSWORD='for-staging'",
+    ),
+  );
+  expect(await readFile(join(path, ".env"), "utf8")).toBe(
+    "QA_PASSWORD=very-secret",
+  );
+  await waitFor(() =>
+    expect(document.body.innerHTML).not.toMatch(
+      /very-secret|also-secret|for-staging/,
+    ),
+  );
+});
+
+it("hides a variable in .env and lets tests use it by the same name", async () => {
+  const path = await shop();
+  const { user } = await openSettings(path);
+  const config = () => readFile(join(path, "probevia.config.yaml"), "utf8");
+  const readValue = async (name: string) =>
+    (await loadProject({ cwd: path, envName: "dev" })).config.variables[name];
+  const newName = await label("ชื่อตัวแปรใหม่ของ dev");
+  const tick = await label<HTMLInputElement>("ตัวแปรใหม่ของ dev เป็นค่าลับ");
+  await user.type(newName, "password");
+  expect(tick).toMatchObject({ checked: true, disabled: true });
+  const newValue = await label<HTMLInputElement>("ค่าของตัวแปรใหม่ของ dev");
+  expect(newValue.type).toBe("password");
+  await user.type(newValue, "hunter22{Enter}");
+  const password = await label("ค่าของ password ใน dev");
+  expect(password.getAttribute("placeholder")).toContain("พิมพ์เพื่อเปลี่ยน");
+  expect(await config()).not.toContain("hunter22");
+  expect(await readValue("password")).toBe("hunter22");
+  await waitFor(() => expect(document.activeElement).toBe(newName));
+
+  await user.type(password, "x{Escape}hunter33{Enter}");
+  await waitFor(async () =>
+    expect(await readValue("password")).toBe("hunter33"),
+  );
+
+  await user.type(newName, "pin");
+  await user.type(newValue, "4321");
+  await user.click(await screen.findByRole("heading", { name: "Environment" }));
+  const pinTick = await label<HTMLInputElement>("pin ใน dev เป็นค่าลับ");
+  expect(await config()).toContain("4321");
+  await user.click(pinTick);
+  await waitFor(async () => expect(await config()).not.toContain("4321"));
+  expect(await readValue("pin")).toBe("4321");
+  await waitFor(() =>
+    expect(screen.getByLabelText("pin ใน dev เป็นค่าลับ")).toMatchObject({
+      checked: true,
+    }),
+  );
+
+  await user.click(await label("pin ใน dev เป็นค่าลับ"));
+  await user.click(await button("ยกเลิก"));
+  await user.click(await label("pin ใน dev เป็นค่าลับ"));
+  await user.click(await button("เลิกซ่อนค่า"));
+  await waitFor(async () => expect(await readValue("pin")).toBe(""));
+  expect(document.body.innerHTML).not.toMatch(/hunter|4321/);
+
+  await user.type(newName, "later");
+  await user.click(tick);
+  await user.click(await button("เพิ่มตัวแปร"));
+  const later = await label("ค่าของ later ใน dev");
+  expect(later.getAttribute("placeholder")).toBe("ยังไม่ได้ใส่ค่า");
+});
+
+it("does not offer to change a secret that this computer sets", async () => {
+  const path = await shop({
+    "tests/a.probe.yaml":
+      "name: a\nsteps:\n  - goto: https://example.com/${env.QA_USER}\n",
+  });
+  const { user } = await openApp({
+    projects: [path],
+    processEnv: { QA_USER: "me" },
+  });
+  await user.click(nav("ตั้งค่า"));
+  const field = await label("ค่าของ env.QA_USER ใน dev");
+  expect(field).toMatchObject({ disabled: true });
+  expect(field.getAttribute("placeholder")).toContain("ของเครื่องนี้");
+});
+
+it("copies an environment under a new name", async () => {
+  const path = await shop({ ".env.dev": "QA_TOKEN=very-secret\n" });
+  const { user } = await openSettings(path);
+  await user.click(await button("ทำสำเนา dev"));
+  await user.click(await button("ยกเลิก"));
+  await user.click(await button("ทำสำเนา dev"));
+  const name = await label<HTMLInputElement>("ชื่อของสำเนา");
+  expect(name.value).toBe("dev-copy");
+  await typeInto(user, name, "staging");
+  await screen.findByText("มีชื่อนี้แล้ว");
+  await user.clear(name);
+  await user.type(name, "dev-copy");
+  await user.click(await button("สร้างสำเนา"));
+  await screen.findByRole("region", { name: "dev-copy" });
+  expect(await readFile(join(path, ".env.dev-copy"), "utf8")).toBe(
+    "QA_TOKEN=very-secret\n",
+  );
+  await user.click(await button(/^dev.*ค่าเริ่มต้น$/));
+  await user.click(await button("ทำสำเนา dev"));
+  expect((await label<HTMLInputElement>("ชื่อของสำเนา")).value).toBe(
+    "dev-copy-2",
+  );
 });
 
 it("shows changes made to the config outside the app", async () => {
@@ -137,7 +246,7 @@ it("shows changes made to the config outside the app", async () => {
   });
   await openSettings(path);
   await screen.findByText(/ยังไม่มี environment/);
-  await screen.findByText(/ยังไม่ได้ใช้ค่าลับ/);
+  await screen.findByText(/ยังไม่มีค่าลับที่ใช้ร่วมกัน/);
   await writeFile(
     join(path, "probevia.config.yaml"),
     "version: 1\nname: x\nenvironments:\n  live:\n    variables: { n: 1, on: true, s: a }\nsettings: { timeout: 7s }\n",
