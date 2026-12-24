@@ -137,7 +137,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-15
             chip: aarch64
           - os: macos-15-intel
             chip: x64
