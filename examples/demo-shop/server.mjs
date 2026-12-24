@@ -89,7 +89,7 @@ async function handleCart(request, url, carts, language) {
   });
   if (request.method === "GET") return answer(200, ids, "");
   if (request.method === "DELETE") {
-    const left = ids.filter((id) => id !== product);
+    const left = product ? ids.filter((id) => id !== product) : [];
     carts.set(cart, left);
     return answer(200, left, "");
   }

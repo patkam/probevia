@@ -128,5 +128,16 @@
   "baseUrl ของเว็บแรกในแต่ละ environment เช่น {\"dev\":\"https://dev.example.com\"}": "baseUrl of the first website in each environment, such as {\"dev\":\"https://dev.example.com\"}",
   "เพิ่มเว็บเป้าหมายใน probevia.config.yaml ที่มีอยู่ เปิดเว็บนั้นได้ต่อเมื่อโดเมนอยู่ใน allowlist": "Adds a website to an existing probevia.config.yaml. It can be opened only when its domain is in the allowlist",
   "ชื่อที่เทสต์ใช้อ้างอิง เช่น web": "Name that tests refer to, such as web",
-  "เช่น https://shop.example.com": "Such as https://shop.example.com"
+  "เช่น https://shop.example.com": "Such as https://shop.example.com",
+  "ตอบกล่องข้อความของ browser ที่ step ถัดไปเปิด เช่น ยืนยันการลบ": "Answers the browser message box that the next step opens, such as a question before deleting",
+  "accept คือกดตกลง dismiss คือกดยกเลิก": "accept clicks OK, dismiss clicks Cancel",
+  "ข้อความที่กรอกในกล่องก่อนกดตกลง ใช้กับ prompt": "Text to type in the box before OK, for a prompt",
+  "ข้อความที่ต้องเห็นในกล่อง": "Text that the box must show",
+  "ทำ step ต่อในแท็บนี้ นับ 1 จากแท็บแรกที่เปิด หรือ close เพื่อปิดแท็บปัจจุบัน": "Goes on in this tab, counting from 1 for the first tab, or close to close the current tab",
+  "เก็บข้อความหรือค่าในช่องเป็นตัวแปรให้ step ถัดไปใช้": "Keeps a text, or the value of a field, as a variable for later steps",
+  "เก็บค่าเป็นตัวแปรชื่อนี้": "Name of the variable that keeps the value",
+  "regular expression ของส่วนที่ต้องการ เช่น [0-9]+ ถ้ามีวงเล็บจะเก็บเฉพาะในวงเล็บแรก": "Regular expression of the part to keep, such as [0-9]+. With brackets, only what is in the first pair is kept",
+  "บอกคำตอบของกล่องข้อความที่คำสั่งถัดไปจะเปิด เช่น กล่องยืนยันการลบ เรียกก่อนคำสั่งที่เปิดกล่อง ถ้าไม่เรียก กล่องจะถูกกดยกเลิก": "Sets the answer to the message box that the next command opens, such as a question before deleting. Call it before that command. Without it, the box is cancelled",
+  "ไปทำงานในแท็บอื่น เช่น แท็บที่เว็บเพิ่งเปิด หรือปิดแท็บปัจจุบัน": "Goes on in another tab, such as one that the website just opened, or closes the current tab",
+  "เก็บข้อความของ element เป็นตัวแปร แล้วใช้ต่อด้วย ${ชื่อ} เช่น เลขที่คำสั่งซื้อที่เปลี่ยนทุกครั้ง": "Keeps the text of an element as a variable to use later as ${name}, such as an order number that changes every time"
 }

@@ -1,0 +1,8 @@
+name: ตัวอย่าง step tab
+tags: [step]
+steps:
+  - goto: /contact
+  - click: { role: link, name: เงื่อนไขการใช้งาน }
+  - tab: 2
+  - expect: { text: คืนสินค้าได้ภายใน 7 วัน }
+  - tab: close

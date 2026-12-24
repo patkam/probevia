@@ -39,6 +39,8 @@ field ที่จำเป็นมีเพียง `name` และ `steps` 
 - `${name}` ใช้ค่าจากแถวของข้อมูลทดสอบก่อน ตามด้วย `variables` ของเทสต์ และของ environment
 - `${env.NAME}` ใช้ค่าจาก environment variable ของเครื่อง `.env.<env>` หรือ `.env` เหมาะสำหรับรหัสผ่าน ผลการรันจะแสดงเป็น `••••`
 - `${pool.account.email}` ใช้แถวจากข้อมูลใช้ครั้งเดียว
+- `${unique.id}`, `${unique.number}` และ `${unique.email}` เป็นค่าใหม่ทุกครั้งที่รัน ใช้ได้เฉพาะใน step
+- step `read` เก็บค่าจากหน้าเว็บเป็นตัวแปรให้ step ถัดไป
 - `$${name}` หมายถึงข้อความ `${name}` โดยไม่แทนค่า
 
 ## รันหนึ่งครั้งต่อแถว
@@ -56,6 +58,16 @@ field ที่จำเป็นมีเพียง `name` และ `steps` 
 <Example file="flows/login.flow.yaml" />
 
 <Example file="tests/account.probe.yaml" />
+
+## ค่าจากหน้าเว็บและค่าที่ไม่ซ้ำกัน
+
+step `read` เก็บค่าจากหน้าเว็บไว้ในตัวแปร
+
+<Example file="tests/steps/read.probe.yaml" />
+
+ค่าใน `unique` เหมือนกันตลอดเทสต์หนึ่งรอบ และเปลี่ยนใหม่ในรอบถัดไป
+
+<Example file="tests/unique.probe.yaml" />
 
 ## ข้อมูลใช้ครั้งเดียว
 

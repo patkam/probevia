@@ -153,3 +153,40 @@ it("hides secrets in a snapshot", async () => {
     without.session.snapshot({ from: 0, maxTokens: 10 }),
   ).rejects.toThrow("อ่านหน้าเว็บให้ AI ไม่ได้");
 });
+
+it("uses a value read from the page, and records it as written", async () => {
+  const { session, done } = await open({
+    execute: async (step, { saveValue }) => {
+      if ("read" in step) saveValue(step.read.saveAs, "A-1");
+    },
+    suggested: [{ testId: "order" }],
+  });
+  await session.perform({ read: { from: { css: "p" }, saveAs: "token" } });
+  await session.perform({ goto: "/${token}/${unique.id}" });
+  expect(done[1]).toEqual({
+    goto: expect.stringMatching(/^\/A-1\/[a-z0-9]+$/),
+  });
+  expect(session.steps).toEqual([
+    {
+      read: {
+        from: { testId: "order" },
+        saveAs: "token",
+      },
+    },
+    { goto: "/${token}/${unique.id}" },
+  ]);
+});
+
+it("forgets the answer to a dialog when the next step fails", async () => {
+  const { session } = await open({
+    execute: async (step) => {
+      if ("press" in step) throw new Error("no dialog");
+    },
+  });
+  await session.perform({ goto: "/" });
+  await session.perform({ dialog: "accept" });
+  await expect(session.perform({ press: "Enter" })).rejects.toThrow(
+    "no dialog",
+  );
+  expect(session.steps).toEqual([{ goto: "/" }]);
+});

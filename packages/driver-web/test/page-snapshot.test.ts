@@ -50,6 +50,7 @@ const perform = async (step: Step, context: Partial<StepContext> = {}) =>
     timeoutMs: 5000,
     usedFallback: () => {},
     attachScreenshot: async () => {},
+    saveValue: () => {},
     saveDownload: async () => {},
     ...context,
   });

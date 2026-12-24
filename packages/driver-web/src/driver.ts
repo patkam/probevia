@@ -16,10 +16,12 @@ import {
   missingBrowserText,
   products,
 } from "./browsers.js";
+import { Dialogs } from "./dialogs.js";
 import { explain } from "./errors.js";
 import { NavigationGuard } from "./navigation-guard.js";
 import { PageActivity } from "./page-activity.js";
 import { readSnapshot, suggestLocators } from "./page-snapshot.js";
+import { StepClock } from "./poll.js";
 import { PageWatcher, prepareWatching } from "./recorder/watch.js";
 import { openRecordedPage } from "./recording.js";
 import {
@@ -29,6 +31,7 @@ import {
 } from "./session-state.js";
 import { StepRunner } from "./steps.js";
 import { readStorage } from "./storage.js";
+import { Tabs } from "./tabs.js";
 
 const openTimeoutMs = 30_000;
 const closeTimeoutMs = 5000;
@@ -65,7 +68,7 @@ function oftenLoadsData(step: Step): boolean {
 async function openPage(
   browser: Browser,
   options: SessionOptions,
-): Promise<{ page: Page; session: DriverSession }> {
+): Promise<{ tabs: Tabs; dialogs: Dialogs; session: DriverSession }> {
   try {
     const state = isWebSessionState(options.state) ? options.state : undefined;
     const { page, downloads, finish } = await withinTime(openTimeoutMs, () =>
@@ -84,51 +87,61 @@ async function openPage(
     const guard = options.refuseNavigation
       ? await NavigationGuard.install(page, options.refuseNavigation)
       : undefined;
-    const activity = new PageActivity(page);
+    const tabs = new Tabs(page);
+    const dialogs = new Dialogs(page.context());
+    const activities = new WeakMap([[page, new PageActivity(page)]]);
+    page.context().on("page", (opened) => {
+      activities.set(opened, new PageActivity(opened));
+    });
+    const activityNow = () => activities.get(tabs.current) as PageActivity;
     if (state) {
       const timeoutMs = parseDuration(options.config.settings.timeout);
       await openSavedPage(page, state, timeoutMs);
     }
-    const runner = new StepRunner(page, options);
+    const runner = new StepRunner(tabs, options);
     const session: DriverSession = {
       browserVersion: browser.version(),
       execute: async (step, stepContext) => {
         if ("download" in step) {
           return downloads.save(step.download, stepContext);
         }
+        if ("dialog" in step) return dialogs.expect(step.dialog);
         guard?.check(step, options.baseUrl);
+        const clock = new StepClock(stepContext);
         try {
           await runner.execute(step, stepContext);
+          await dialogs.answered(clock);
         } catch (error) {
+          dialogs.forget();
           guard?.check();
           throw error;
         }
         if (oftenLoadsData(step)) {
-          activity.expectRequests();
-          if (guard) await activity.settle(navigationSettleMs);
+          activityNow().expectRequests();
+          if (guard) await activityNow().settle(navigationSettleMs);
         }
         guard?.check();
       },
       screenshot: async ({ timeoutMs, settleMs, fullPage = false }) => {
-        await activity.settle(settleMs);
-        return page.screenshot({ timeout: timeoutMs, fullPage });
+        await activityNow().settle(settleMs);
+        return tabs.current.screenshot({ timeout: timeoutMs, fullPage });
       },
       snapshot: async (snapshotOptions) => {
-        await activity.settle(snapshotSettleMs);
+        await activityNow().settle(snapshotSettleMs);
         guard?.check();
-        return readSnapshot(page, snapshotOptions);
+        return readSnapshot(tabs.current, snapshotOptions);
       },
       suggestLocators: (locator, timeoutMs) =>
-        suggestLocators(page, locator, timeoutMs),
+        suggestLocators(tabs.current, locator, timeoutMs),
       saveState: async () => {
-        await settle(page, loginSettleMs);
-        return readSessionState(page);
+        await settle(tabs.current, loginSettleMs);
+        return readSessionState(tabs.current);
       },
-      readStorage: () => readStorage(page, options.baseUrl),
+      readStorage: () => readStorage(tabs.current, options.baseUrl),
       stopRecording: finish,
       close: () => browser.close(),
     };
-    return { page, session };
+    return { tabs, dialogs, session };
   } catch (error) {
     await withinTime(closeTimeoutMs, () => browser.close()).catch(() => {});
     throw error;
@@ -144,8 +157,8 @@ async function open(options: SessionOptions): Promise<DriverSession> {
 async function watch(options: WatchOptions): Promise<WatchedSession> {
   await prepareWatching();
   const browser = await launch(options.browser, options.headed ?? true);
-  const { page, session } = await openPage(browser, options);
-  const watcher = new PageWatcher(page, options);
+  const { tabs, dialogs, session } = await openPage(browser, options);
+  const watcher = new PageWatcher(tabs, dialogs, options);
   try {
     await watcher.start();
   } catch (error) {

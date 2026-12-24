@@ -9,11 +9,11 @@ import {
   splitCheck,
 } from "./step-kinds.js";
 
-type TextMatcher = NonNullable<Checks["text"]>;
+export type TextMatcher = NonNullable<Checks["text"]>;
 type CountMatcher = NonNullable<Checks["count"]>;
 type UrlMatcher = Extract<ExpectAction, { url: unknown }>["url"];
 
-const textWays = ["equals", "contains"] as const;
+export const textWays = ["equals", "contains"] as const;
 const urlWays = ["equals", "contains", "matches"] as const;
 
 function readMatcher(matcher: UrlMatcher): {
@@ -27,7 +27,7 @@ function readMatcher(matcher: UrlMatcher): {
     : { way: "matches", text: matcher.matches };
 }
 
-function MatcherFields({
+export function MatcherFields({
   label,
   matcher,
   ways,

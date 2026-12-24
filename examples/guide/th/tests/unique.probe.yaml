@@ -1,0 +1,6 @@
+name: ส่งข้อความที่ไม่ซ้ำกันทุกครั้ง
+steps:
+  - goto: /contact
+  - type: { into: { label: ข้อความ }, text: "ทดสอบ ${unique.id}" }
+  - click: { role: button, name: ส่งข้อความ }
+  - expect: { testId: sent, text: ได้รับข้อความแล้ว }

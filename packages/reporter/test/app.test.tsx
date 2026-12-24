@@ -106,6 +106,14 @@ it("lists the files that a step downloaded", async () => {
   ]);
 });
 
+it("shows the value that a step kept", () => {
+  const saved = { name: "order", value: "A-1042" };
+  const steps = [step('read css "p" → order', { saved })];
+  render(<App results={results([test({ steps })])} />);
+  expect(screen.getByText("ค่าที่เก็บจากหน้าเว็บ")).toBeTruthy();
+  expect(screen.getByText("order = A-1042")).toBeTruthy();
+});
+
 it("shows what a command printed", async () => {
   const steps = [
     step('shell "a"', { output: { exitCode: 0, stdout: "ok", stderr: "" } }),

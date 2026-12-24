@@ -1,0 +1,10 @@
+name: ตัวอย่าง step dialog
+tags: [step]
+steps:
+  - goto: /products/usb-c
+  - click: { role: button, name: ใส่ตะกร้า }
+  - expect: { role: status, text: ใส่ตะกร้าแล้ว }
+  - goto: /cart
+  - dialog: accept
+  - click: { role: button, name: ล้างตะกร้า }
+  - expect: { text: ตะกร้าว่าง }

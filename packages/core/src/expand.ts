@@ -84,6 +84,7 @@ export const lastDownloadName = "lastDownload";
 
 export function savedName(step: Step): string | undefined {
   if ("download" in step) return lastDownloadName;
+  if ("read" in step) return step.read.saveAs;
   return "shell" in step ? step.shell.saveAs : undefined;
 }
 

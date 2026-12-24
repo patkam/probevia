@@ -40,6 +40,16 @@ export function parsePoolReference(name: string): PoolReference | undefined {
     : undefined;
 }
 
+export const uniqueNames = ["id", "number", "email"] as const;
+
+export type UniqueName = (typeof uniqueNames)[number];
+
+export const uniquePrefix = "unique.";
+
+export function parseUniqueName(name: string): UniqueName | undefined {
+  return uniqueNames.find((unique) => name === `${uniquePrefix}${unique}`);
+}
+
 export const scalarSchema = z.union([z.string(), z.number(), z.boolean()]);
 
 export type Scalar = z.infer<typeof scalarSchema>;

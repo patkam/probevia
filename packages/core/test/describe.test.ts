@@ -32,6 +32,15 @@ it.each<[string, Step]>([
     { expect: { ...css, count: { min: 1 }, hidden: true } },
   ],
   ['expect url contains "x"', { expect: { url: { contains: "x" } } }],
+  ["dialog accept", { dialog: "accept" }],
+  ["dialog dismiss", { dialog: { answer: "dismiss" } }],
+  [
+    'dialog accept text "x" message contains "y"',
+    { dialog: { answer: "accept", text: "x", message: { contains: "y" } } },
+  ],
+  ["tab 2", { tab: 2 }],
+  ["tab close", { tab: "close" }],
+  ['read css "#a" → order', { read: { from: css, saveAs: "order" } }],
   ['screenshot "x"', { screenshot: "x" }],
   ['screenshot "x"', { screenshot: { name: "x" } }],
   [

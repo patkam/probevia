@@ -35,8 +35,8 @@
   "help": "Probevia records only the browser window it opens, never clicks in its own window. Typing without a break becomes one step.",
   "problems": "Good to know before you run it",
   "problem": {
-    "newTab": "The website opened a new tab. Probevia did not record what you did there.",
-    "dialog": "The website opened a browser message box. Probevia cancelled it and did not record it.",
+    "newTab": "You opened a tab yourself. Probevia did not record what you did there. It only records tabs that the website opens.",
+    "dialog": "The website opened a message box. Probevia cancelled it and did not record it. Message boxes can be recorded in Chromium, Chrome and Edge.",
     "file": "Choosing a file cannot be recorded yet. Add an upload step yourself after you stop.",
     "lostElement": "Some actions were not recorded, because the element was gone first. Check that no step is missing.",
     "weakLocator": "Some elements have no name or id to find them by for sure. That step may be missing.",

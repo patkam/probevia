@@ -73,6 +73,35 @@ it("searches the shop, takes a picture and saves a test that passes", async () =
   expect(again).toContain("tests/ค้นหา-2.probe.yaml");
 }, 110_000);
 
+it("answers a dialog, changes tab and keeps a value for later", async () => {
+  await done("web_open", { url: "/products/usb-c" });
+  const read = await done("web_read", {
+    locator: { testId: "price" },
+    saveAs: "price",
+    match: "[0-9]+",
+  });
+  expect(read).toContain("/products/usb-c");
+  await done("web_click", { locator: { role: "button", name: "ใส่ตะกร้า" } });
+  await done("web_type", {
+    locator: { role: "searchbox" },
+    text: "${price} ${unique.id}",
+  });
+  await done("web_open", { url: "/cart" });
+  await done("web_dialog", { dialog: "accept" });
+  await done("web_click", { locator: { role: "button", name: "ล้างตะกร้า" } });
+  await done("web_open", { url: "/contact" });
+  await done("web_click", {
+    locator: { role: "link", name: "เงื่อนไขการใช้งาน" },
+  });
+  expect(await done("web_tab", { tab: 2 })).toContain("/terms");
+  expect(await done("web_tab", { tab: "close" })).toContain("/contact");
+  const saved = await done("save_test", { name: "ครบทุกแบบ", tags: ["ai"] });
+  expect(saved).toContain("  - dialog: accept\n  - click:");
+  expect(saved).toContain("text: ${price} ${unique.id}");
+  const run = JSON.parse(await done("run_tests", { tags: ["ai"] }));
+  expect(run).toMatchObject({ status: "passed", passed: 1, failed: 0 });
+}, 110_000);
+
 it("keeps secrets out of answers, files and the log", async () => {
   await done("web_open", { url: "/login" });
   const password = { label: "รหัสผ่าน" };

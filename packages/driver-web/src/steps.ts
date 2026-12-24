@@ -19,7 +19,9 @@ import { expectVisibility, runExpect } from "./expect.js";
 import { find, targetOf } from "./locate.js";
 import { isPasswordField } from "./page-snapshot.js";
 import { StepClock } from "./poll.js";
+import { readValue } from "./read-value.js";
 import { runStorage } from "./storage.js";
+import type { Tabs } from "./tabs.js";
 
 type Act = (element: PageLocator, timeout: number) => Promise<unknown>;
 
@@ -27,12 +29,16 @@ const listOf = (value: string | string[]) =>
   Array.isArray(value) ? value : [value];
 
 export class StepRunner {
-  readonly #page: Page;
+  readonly #tabs: Tabs;
   readonly #options: SessionOptions;
 
-  constructor(page: Page, options: SessionOptions) {
-    this.#page = page;
+  constructor(tabs: Tabs, options: SessionOptions) {
+    this.#tabs = tabs;
     this.#options = options;
+  }
+
+  get #page(): Page {
+    return this.#tabs.current;
   }
 
   async execute(step: Step, context: StepContext): Promise<void> {
@@ -66,6 +72,10 @@ export class StepRunner {
       );
     }
     if ("upload" in step) return this.#upload(step.upload, clock);
+    if ("tab" in step) return this.#tabs.run(step.tab, clock);
+    if ("read" in step) {
+      return readValue(page, step.read, clock, context.saveValue);
+    }
     if ("expect" in step) {
       return runExpect(page, step.expect, clock, this.#options.baseUrl);
     }

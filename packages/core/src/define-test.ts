@@ -7,6 +7,7 @@ import type {
 } from "@probevia/schema";
 import { callSite } from "./call-site.js";
 import type { FilePosition } from "./diagnostics.js";
+import type { UniqueValues } from "./unique-values.js";
 
 export type ProbeStepOptions<Name extends StepName> = Omit<StepOf<Name>, Name>;
 
@@ -20,6 +21,7 @@ export type ProbeSteps = {
 export interface Probe extends ProbeSteps {
   readonly variables: Readonly<Record<string, string>>;
   readonly pool: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly unique: UniqueValues;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly browser: Browser;
   readonly baseUrl: string | undefined;

@@ -114,6 +114,46 @@ const fileChecksSchema = z
     { message: "sizeMin ต้องไม่เกิน sizeMax" },
   );
 
+const dialogAnswer = z
+  .enum(["accept", "dismiss"])
+  .describe("accept คือกดตกลง dismiss คือกดยกเลิก");
+
+const dialogSchema = z.union([
+  dialogAnswer,
+  z
+    .strictObject({
+      answer: dialogAnswer,
+      text: z
+        .string()
+        .optional()
+        .describe("ข้อความที่กรอกในกล่องก่อนกดตกลง ใช้กับ prompt"),
+      message: textMatcher.optional().describe("ข้อความที่ต้องเห็นในกล่อง"),
+    })
+    .refine(({ answer, text }) => answer === "accept" || text === undefined, {
+      message: "text ใช้ได้เมื่อ answer เป็น accept",
+      path: ["text"],
+    }),
+]);
+
+function isPattern(pattern: string): boolean {
+  try {
+    return new RegExp(pattern, "u") !== undefined;
+  } catch {
+    return false;
+  }
+}
+
+const readSchema = z.strictObject({
+  from: locatorSchema,
+  saveAs: variableNameSchema.describe("เก็บค่าเป็นตัวแปรชื่อนี้"),
+  match: nonEmptyString
+    .refine(isPattern, { message: "regular expression นี้เขียนไม่ถูก" })
+    .optional()
+    .describe(
+      "regular expression ของส่วนที่ต้องการ เช่น [0-9]+ ถ้ามีวงเล็บจะเก็บเฉพาะในวงเล็บแรก",
+    ),
+});
+
 const keySchema = nonEmptyString.regex(
   /^(?!(?:.*\+)?(?:[Cc]trl|CTRL|[Cc]md|CMD|[Cc]ommand|[Oo]ption|[Ww]in)(?:\+|$))/,
   "ใช้ชื่อปุ่ม Control, Meta, Alt หรือ ControlOrMeta (Ctrl บน Windows และ Cmd บน macOS)",
@@ -140,6 +180,13 @@ export const stepActionSchemas = {
   upload: z
     .strictObject({ into: locatorSchema, files: oneOrMany })
     .describe("เลือกไฟล์ลงในช่อง upload"),
+  dialog: dialogSchema.describe(
+    "ตอบกล่องข้อความของ browser ที่ step ถัดไปเปิด เช่น ยืนยันการลบ",
+  ),
+  tab: z
+    .union([z.int().min(1), z.literal("close")])
+    .describe("ทำ step ต่อในแท็บนี้ นับ 1 จากแท็บแรกที่เปิด หรือ close เพื่อปิดแท็บปัจจุบัน"),
+  read: readSchema.describe("เก็บข้อความหรือค่าในช่องเป็นตัวแปรให้ step ถัดไปใช้"),
   expect: expectSchema.describe("ตรวจผลบนหน้าเว็บ"),
   wait: z
     .union([

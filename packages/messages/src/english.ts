@@ -325,4 +325,20 @@ export const english: Readonly<Record<string, string>> = {
     "The test was not retried every time, because a data pool has no free row left",
   'ใช้ "{0}" ได้เฉพาะใน step ของ test':
     '"{0}" can be used only in the steps of a test',
+  "text ใช้ได้เมื่อ answer เป็น accept":
+    "text can only be used when answer is accept",
+  "regular expression นี้เขียนไม่ถูก": "This regular expression is not valid",
+  'ใช้ pool "{0}" ได้เฉพาะตอน run test':
+    'The pool "{0}" can only be used while a test runs',
+  'ไม่มีค่า "{0}"{1} ที่มีคือ {2}': 'There is no value "{0}".{1} Available: {2}',
+  "เว็บไม่ได้เปิดกล่องข้อความหลัง step นี้":
+    "The website did not open a message box after this step",
+  "กล่องข้อความ: {0}": "Message box: {0}",
+  "{0}: เก็บค่าจากช่องรหัสผ่านไม่ได้":
+    "{0}: The value of a password field cannot be kept",
+  "{0}: ไม่มีข้อความให้เก็บ": "{0}: There is no text to keep",
+  '{0}: ไม่พบส่วนที่ตรงกับ /{1}/ ใน "{2}"': '{0}: Nothing matches /{1}/ in "{2}"',
+  "ไม่มีแท็บที่ {0} ตอนนี้เปิดอยู่ {1} แท็บ": "There is no tab {0}. Open tabs: {1}",
+  "ปิดแท็บนี้ไม่ได้ เพราะเหลือแท็บเดียว":
+    "This tab cannot be closed, because it is the only one left",
 };

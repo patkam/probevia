@@ -30,9 +30,9 @@ type ElementAction = Checks & { fallback?: SimpleLocator[] };
 
 const locatorKeys = ["role", "label", "placeholder", "testId", "css"];
 
-const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
+export const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
 
-function compareText(
+export function compareText(
   actual: string,
   matcher: TextMatcher,
   normalize: (text: string) => string,

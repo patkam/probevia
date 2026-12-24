@@ -62,6 +62,7 @@ const comparedKinds: readonly Problem["kind"][] = [
   "count",
   "url",
   "storage",
+  "dialog",
 ];
 
 function Compared({ problem }: { problem: Problem }) {

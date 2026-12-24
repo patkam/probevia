@@ -65,6 +65,24 @@ In **Settings**, enter the value in the table of variables and tick **Secret**. 
 
 Secrets do not travel with the project when you share it. Everyone on the team enters their own.
 
+## Keep a value from the page
+
+Some values change in every run, such as an order number. Let the test keep the value, then check it on a later page.
+
+Press **Keep a value** under the list of steps, choose the element and name the variable, such as `price`. Then use `${price}` in later steps. For example, keep the price from the product page and check that the cart shows the same one.
+
+To keep only a part of the text, enter a regex, such as `[0-9]+` for the number. The result of the step shows the value it kept.
+
+## Values that never repeat
+
+Many websites refuse to sign up the same email twice. Put one of these in a step, and Probevia makes a new value for every run.
+
+- `${unique.id}` has letters and digits, to add to a name.
+- `${unique.number}` has 10 digits.
+- `${unique.email}` ends with `@example.com`, which cannot receive email.
+
+All steps of one run get the same value, so you can type it on one page and check it on another. Keeping values and unique values need an app newer than 0.1.2.
+
 ## Data that cannot be used twice
 
 For coupons, or phone numbers that can sign up only once, use a [data pool](data-pool) instead of this table.

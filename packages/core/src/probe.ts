@@ -9,11 +9,13 @@ import type { Probe, ProbeSteps } from "./define-test.js";
 import type { FilePosition } from "./diagnostics.js";
 import type { PreparedTest } from "./prepare.js";
 import { looksSecret, type SecretRegistry } from "./secrets.js";
+import type { UniqueValues } from "./unique-values.js";
 import type { EnvironmentVariables } from "./variables.js";
 
 export interface ProbeContext {
   test: PreparedTest;
   variables(): Readonly<Record<string, string>>;
+  unique: UniqueValues;
   env: EnvironmentVariables;
   secrets: SecretRegistry;
   usePool(reference: PoolReference): string;
@@ -54,6 +56,7 @@ function poolsOf(usePool: ProbeContext["usePool"]): Probe["pool"] {
 export function createProbe({
   test,
   variables,
+  unique,
   env,
   secrets,
   usePool,
@@ -85,6 +88,7 @@ export function createProbe({
       return variables();
     },
     pool: poolsOf(usePool),
+    unique,
     env: watchSecrets(env, secrets),
     browser: test.browser,
     baseUrl: test.baseUrl,

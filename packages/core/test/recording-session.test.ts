@@ -9,6 +9,7 @@ import {
   type PickedForStep,
   RecordingSession,
   type RecordingSessionOptions,
+  type StepContext,
   targetFor,
   type WatchOptions,
 } from "../src/index.js";
@@ -38,7 +39,7 @@ const element = (name: string, picture?: string): FoundElement => ({
 
 async function open(
   options: Partial<RecordingSessionOptions> = {},
-  execute: (step: Step) => Promise<void> = async () => {},
+  execute: (step: Step, context: StepContext) => Promise<void> = async () => {},
 ) {
   const root = await tempProject({
     "probevia.config.yaml": config,
@@ -54,9 +55,9 @@ async function open(
     watch: async (given) => {
       watched = given;
       return {
-        execute: async (step) => {
+        execute: async (step, context) => {
           executed.push(step);
-          await execute(step);
+          await execute(step, context);
         },
         screenshot: async () => new Uint8Array(),
         setMode: async (mode) => {
@@ -315,4 +316,55 @@ it("finds the target that a URL belongs to", () => {
   };
   expect(targetFor("https://shop.example.com/x", targets)).toBe("web");
   expect(targetFor("https://other.example.com", targets)).toBeUndefined();
+});
+
+it("puts the answer to a dialog before the step that opened it", async () => {
+  const { events, steps } = await open();
+  const click = (name: string) =>
+    events.action({ type: "click", element: element(name) });
+  click("ลบ");
+  events.action({ type: "dialog", accepted: true });
+  click("ลบอีก");
+  events.action({ type: "dialog", accepted: false });
+  click("เปลี่ยนชื่อ");
+  events.action({ type: "dialog", accepted: true, text: "very-secret" });
+  click("ล้างชื่อ");
+  events.action({ type: "dialog", accepted: true, text: "" });
+  expect((await steps()).map((step) => Object.values(step)[0])).toMatchObject([
+    "/app/",
+    "accept",
+    { name: "ลบ" },
+    "dismiss",
+    { name: "ลบอีก" },
+    { answer: "accept", text: "${env.SHOP_TOKEN}" },
+    { name: "เปลี่ยนชื่อ" },
+    { answer: "accept", text: "" },
+    { name: "ล้างชื่อ" },
+  ]);
+});
+
+it("writes a change of tab, but not while paused", async () => {
+  const { events, session } = await open();
+  events.action({ type: "tab", number: 2 });
+  await session.setStatus("paused");
+  events.action({ type: "tab", number: 1 });
+  expect(session.state.steps).toEqual([{ goto: "/app/" }, { tab: 2 }]);
+});
+
+it("reads values and makes unique ones while it plays earlier steps", async () => {
+  const { executed, session } = await open(
+    {
+      replay: [
+        { read: { from: { css: "p" }, saveAs: "token" } },
+        { goto: "/${token}/${unique.number}" },
+      ],
+    },
+    async (step, { saveValue }) => {
+      if ("read" in step) saveValue(step.read.saveAs, "A-1");
+    },
+  );
+  expect(session.state.replayStopped).toBeUndefined();
+  expect(executed.at(-1)).toEqual({
+    goto: expect.stringMatching(/^\/A-1\/[0-9]{10}$/),
+  });
 });

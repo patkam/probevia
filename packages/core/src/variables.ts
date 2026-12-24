@@ -1,6 +1,9 @@
 import {
   type PoolReference,
   parsePoolReference,
+  parseUniqueName,
+  uniqueNames,
+  uniquePrefix,
   variableNamePattern,
 } from "@probevia/schema";
 import type { Diagnostic } from "./diagnostics.js";
@@ -62,6 +65,21 @@ function interpolateText(
       const value = scope.readPool(reference, report);
       if (value === undefined) foundRuntime(inner);
       return value ?? matched;
+    }
+    if (inner.startsWith(uniquePrefix)) {
+      if (!parseUniqueName(inner)) {
+        const known = uniqueNames.map((unique) => `${uniquePrefix}${unique}`);
+        report(
+          `ไม่มีค่า "${inner}"${didYouMean(inner, known)} ที่มีคือ ${known.join(", ")}`,
+        );
+        return matched;
+      }
+      if (Object.hasOwn(scope.variables, inner)) {
+        return scope.variables[inner] as string;
+      }
+      if (scope.isRuntime) foundRuntime(inner);
+      else report(`ใช้ "${matched}" ได้เฉพาะใน step ของ test`);
+      return matched;
     }
     if (!variableNamePattern.test(inner)) {
       report(`variable "${matched}" เขียนไม่ถูกรูปแบบ`);

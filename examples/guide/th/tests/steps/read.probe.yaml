@@ -1,0 +1,9 @@
+name: ตัวอย่าง step read
+tags: [step]
+steps:
+  - goto: /products/usb-c
+  - read: { from: { testId: price }, saveAs: price, match: "[0-9]+" }
+  - click: { role: button, name: ใส่ตะกร้า }
+  - expect: { role: status, text: ใส่ตะกร้าแล้ว }
+  - goto: /cart
+  - expect: { testId: cart-item, text: { contains: "${price}" } }

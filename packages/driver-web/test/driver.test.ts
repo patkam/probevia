@@ -72,6 +72,7 @@ async function step(value: Step, timeoutMs = 2000): Promise<void> {
     attachScreenshot: async (name, png) => {
       attached.push({ name, png });
     },
+    saveValue: () => {},
     saveDownload: async () => {},
   });
 }
@@ -335,6 +336,7 @@ it("starts every test with empty storage, and explains a dead site", async () =>
       signal: AbortSignal.timeout(newBrowserStepMs),
       usedFallback: () => {},
       attachScreenshot: async () => {},
+      saveValue: () => {},
       saveDownload: async () => {},
     });
   try {

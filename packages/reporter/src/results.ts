@@ -122,6 +122,9 @@ function toStep(result: StepResult, root: string, mask: Mask): StepReport {
             name: mask(file.name),
           })),
         }),
+    ...(result.saved === undefined
+      ? {}
+      : { saved: { ...result.saved, value: mask(result.saved.value) } }),
     ...(result.output === undefined
       ? {}
       : {

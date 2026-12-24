@@ -39,6 +39,8 @@ Probevia tries the ones in `fallback` in order when the main one finds nothing, 
 - `${name}` comes from the row of test data, then `variables` of the test, then those of the environment.
 - `${env.NAME}` comes from an environment variable of the computer, `.env.<env>` or `.env`. Use it for passwords. Results show `••••` instead.
 - `${pool.account.email}` takes a row from a data pool.
+- `${unique.id}`, `${unique.number}` and `${unique.email}` are different in every run. They work only in steps.
+- A `read` step keeps a value from the page as a variable for later steps.
 - `$${name}` is the text `${name}` itself.
 
 ## Once per row
@@ -56,6 +58,16 @@ Files in `flows/` hold steps that several tests share. `keepSession` logs in onc
 <Example file="flows/login.flow.yaml" />
 
 <Example file="tests/account.probe.yaml" />
+
+## Values from the page and unique values
+
+A `read` step keeps a value from the page in a variable.
+
+<Example file="tests/steps/read.probe.yaml" />
+
+Values in `unique` stay the same for one run of a test and change in the next.
+
+<Example file="tests/unique.probe.yaml" />
 
 ## Single-use data
 

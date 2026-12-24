@@ -124,6 +124,7 @@ export function contactPage(view, sent = "") {
     view,
     text.contact,
     `<h2>${text.contact}</h2>
+<p><a href="${prefixOf(view.language)}/terms" target="_blank">${text.terms}</a></p>
 <p data-testid="sent">${escapeHtml(sent)}</p>
 <form method="post" action="${prefixOf(view.language)}/contact" enctype="multipart/form-data">
   <label>${text.topic} <select name="topic">${options.join("")}</select></label>
@@ -134,6 +135,15 @@ export function contactPage(view, sent = "") {
   );
 }
 
+function termsPage(view) {
+  const text = texts[view.language];
+  return layout(
+    view,
+    text.terms,
+    `<h2>${text.terms}</h2><p>${text.termsDetail}</p>`,
+  );
+}
+
 const pages = new Map([
   ["/", homePage],
   ["/search", searchPage],
@@ -141,6 +151,7 @@ const pages = new Map([
   ["/login", (view) => loginPage(view)],
   ["/account", accountPage],
   ["/contact", (view) => contactPage(view)],
+  ["/terms", termsPage],
 ]);
 
 export function renderPage(view) {

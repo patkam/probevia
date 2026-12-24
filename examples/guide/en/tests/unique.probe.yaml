@@ -1,0 +1,6 @@
+name: Send a different message every time
+steps:
+  - goto: /en/contact
+  - type: { into: { label: Message }, text: "Trial ${unique.id}" }
+  - click: { role: button, name: Send message }
+  - expect: { testId: sent, text: We received your message }

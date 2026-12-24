@@ -469,6 +469,85 @@ describe("forms", () => {
       step: { file: { path: "a.csv", expect: { exists: false } } },
     },
     {
+      name: "an answer to a message box",
+      group: "คลิกหรือพิมพ์",
+      kind: "ตอบกล่องข้อความ",
+      act: async (user) => {
+        await choose(user, "ตอบว่า", "ยกเลิก");
+        await choose(user, "ตอบว่า", "ตกลง");
+      },
+      step: { dialog: "accept" },
+    },
+    {
+      name: "text for a message box",
+      group: "คลิกหรือพิมพ์",
+      kind: "ตอบกล่องข้อความ",
+      act: async (user) => {
+        await user.click(await field("กรอกข้อความในกล่องก่อนกดตกลง"));
+        await fill(user, "ข้อความที่กรอก", "สมชาย");
+        await user.click(await field("ตรวจข้อความในกล่อง"));
+        await fill(user, "ข้อความที่ต้องเห็นในกล่อง", "ชื่อ");
+      },
+      step: {
+        dialog: {
+          answer: "accept",
+          text: "สมชาย",
+          message: { contains: "ชื่อ" },
+        },
+      },
+    },
+    {
+      name: "a refusal of an exact message",
+      group: "คลิกหรือพิมพ์",
+      kind: "ตอบกล่องข้อความ",
+      act: async (user) => {
+        await user.click(await field("กรอกข้อความในกล่องก่อนกดตกลง"));
+        await choose(user, "ตอบว่า", "ยกเลิก");
+        await user.click(await field("ตรวจข้อความในกล่อง"));
+        await fill(user, "ข้อความที่ต้องเห็นในกล่อง", "ลบไหม");
+        await choose(user, "เปรียบเทียบ", "ตรงกัน");
+      },
+      step: { dialog: { answer: "dismiss", message: "ลบไหม" } },
+    },
+    {
+      name: "another tab",
+      group: "คลิกหรือพิมพ์",
+      kind: "สลับหรือปิดแท็บ",
+      act: async (user) => {
+        await fill(user, "แท็บที่", "0");
+        await fill(user, "แท็บที่", "3");
+      },
+      step: { tab: 3 },
+    },
+    {
+      name: "the end of a tab",
+      group: "คลิกหรือพิมพ์",
+      kind: "สลับหรือปิดแท็บ",
+      act: async (user) => {
+        await choose(user, "ทำอะไร", "ปิดแท็บนี้");
+        await choose(user, "ทำอะไร", "ไปที่แท็บ");
+        await choose(user, "ทำอะไร", "ปิดแท็บนี้");
+      },
+      step: { tab: "close" },
+    },
+    {
+      name: "a value to keep",
+      group: "เก็บค่าจากหน้าเว็บ",
+      act: async (user) => {
+        await pick(user, "หาจาก", "Test ID");
+        await fill(user, "ค่า test id", "order");
+        await fill(user, "ชื่อตัวแปรที่เก็บ", "1a");
+        await screen.findByText(/ห้ามขึ้นต้นด้วยตัวเลข/);
+        await fill(user, "ชื่อตัวแปรที่เก็บ", "orderId");
+        await fill(user, "เก็บเฉพาะส่วนที่ตรงกับ (regex)", "(");
+        await screen.findByText("regex นี้เขียนไม่ถูก");
+        await fill(user, "เก็บเฉพาะส่วนที่ตรงกับ (regex)", "A-");
+      },
+      step: {
+        read: { from: { testId: "order" }, saveAs: "orderId", match: "A-" },
+      },
+    },
+    {
       name: "a command",
       group: "อื่น ๆ",
       kind: "รันคำสั่งบนเครื่อง",
@@ -570,6 +649,7 @@ describe("variables and reusable steps", () => {
       gone: "dev: ยังไม่มีค่า",
       item: "ค่ามาจากเทสต์หรือตารางข้อมูลทดสอบ",
       lastDownload: "ค่ามาจาก step ก่อนหน้า",
+      "unique.id": "สร้างใหม่ทุกครั้งที่รัน จึงไม่ซ้ำกัน",
       "pool.phone.number": "แถวว่างจากข้อมูลใช้ครั้งเดียว phone",
     };
     const names = Object.keys(expected);

@@ -39,6 +39,12 @@ Look at the picture of the failure first. If the thing is on the page, press **O
 
 </Steps>
 
+## A click seems to do nothing
+
+Some websites open a browser message box first, such as a question before deleting. If the test has no answer for it, Probevia clicks Cancel. Add the step **Answer a message box** from the **Click or type** button, then drag it to the place before the click.
+
+If the website opens the next page in a new tab, add the step **Change or close a tab** after the click.
+
 ## Tests that pass sometimes
 
 - **The page is slow:** set a longer time in **Wait at most** on the step that fails.
