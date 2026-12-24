@@ -273,6 +273,21 @@ describe("watching", () => {
     });
   });
 
+  it("says nothing when the app only reads the results", async () => {
+    const { client, events } = await engine();
+    const path = await shop({ "probevia-results/notes.txt": "" });
+    const read = () =>
+      client.call("project.overview", { path, from: new Date().toISOString() });
+    await read();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await client.call("project.watch", { path });
+    for (let times = 0; times < 3; times += 1) {
+      await read();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    expect(events).toEqual([]);
+  });
+
   it("stops when told, and accepts a folder that is gone", async () => {
     const { client, events } = await engine();
     const path = await shop();
