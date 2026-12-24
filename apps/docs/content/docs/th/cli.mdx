@@ -1,0 +1,89 @@
+---
+title: CLI
+description: ติดตั้ง probevia สร้างโปรเจกต์ รัน และอ่านผลใน terminal
+---
+
+คำสั่ง `probevia` ใช้ test file ชุดเดียวกับแอป และใช้ได้โดยไม่ต้องมีแอป
+
+## ติดตั้ง
+
+Windows ใน PowerShell
+
+```powershell
+irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
+```
+
+macOS หรือ Linux
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
+```
+
+สคริปต์ไม่ต้องใช้สิทธิ์ผู้ดูแลเครื่อง ดาวน์โหลด Node.js ให้ถ้ายังไม่มี build Probevia จาก GitHub และเพิ่ม `probevia` ใน PATH ลง Chromium เฉพาะเมื่อไม่มีทั้ง Chrome และ Edge รันซ้ำเพื่ออัปเดตได้
+
+เปิด terminal ใหม่แล้วตรวจ
+
+```sh
+probevia --version
+```
+
+แอปบน Windows มีคำสั่ง `probevia` มาด้วยแล้ว ไม่ต้องใช้สคริปต์ ตอนนี้ Probevia ยังไม่อยู่บน npm
+
+## สร้างโปรเจกต์
+
+```sh
+probevia init my-tests --url https://demo.playwright.dev
+```
+
+โฟลเดอร์ `my-tests` จะมีไฟล์เหล่านี้
+
+```text
+my-tests/
+├── probevia.config.yaml     เว็บ environment และการตั้งค่า
+├── tests/smoke.probe.yaml   test ที่เปิดหน้าแรก
+├── flows/login.flow.yaml    ขั้นตอนใช้ซ้ำ
+├── data/keywords.csv        ข้อมูลทดสอบ
+└── .env.example             ค่าลับที่ต้องใส่
+```
+
+## รัน
+
+```sh
+probevia run
+probevia run tests/smoke.probe.yaml --headed
+probevia run --tag smoke --env staging
+probevia run --grep "ค้นหา" --retries 2
+```
+
+ถ้าไม่ใส่ `--headed` จะไม่มีหน้าต่าง browser ขึ้น test ใช้ Chrome ในเครื่องก่อน ถ้าไม่มีใช้ Edge แล้วจึงใช้ Chromium ที่ Probevia ดาวน์โหลด
+
+ถ้าจะใช้ browser อื่น ให้ลงก่อน
+
+```sh
+probevia install-browsers all
+probevia run --browser all
+```
+
+`webkit` เป็นรุ่นที่ Playwright สร้าง ใกล้เคียง Safari แต่ไม่ใช่ Safari
+
+## ผลการรัน
+
+บรรทัดสุดท้ายของการรันคือ path ของ `report.html` แต่ละรอบมีโฟลเดอร์ของตัวเองใน `probevia-results/` ข้างในมี report, `results.json`, `junit.xml`, ภาพ วิดีโอ และ network
+
+| ตัวเลือก | สิ่งที่แสดงใน terminal |
+| --- | --- |
+| `--reporter pretty` | ทุก step เป็นค่าเริ่มต้น |
+| `--reporter dot` | หนึ่งตัวอักษรต่อ test และรายละเอียดเฉพาะที่พัง |
+| `--reporter json` | เนื้อหาเดียวกับ `results.json` ออกทาง stdout |
+
+## Exit code
+
+| ค่า | ความหมาย |
+| --- | --- |
+| 0 | ผ่านทุก test |
+| 1 | มี test พัง |
+| 2 | config, test file หรือคำสั่งผิด หรือไม่มี test ที่ตรงกับที่เลือก |
+| 3 | ไม่ได้รัน |
+| 4 | ข้อมูลใช้ครั้งเดียวไม่พอ |
+
+คำสั่งและตัวเลือกทั้งหมดอยู่ใน[รายการคำสั่ง](commands)

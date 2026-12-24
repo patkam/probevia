@@ -19,3 +19,10 @@ probevia-results/
 
 .claude/
 app-pictures
+
+.next
+next-env.d.ts
+apps/web/out
+apps/web/.releases.json
+apps/docs/out
+apps/docs/src/reference/reference.json

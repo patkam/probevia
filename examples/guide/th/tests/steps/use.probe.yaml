@@ -1,0 +1,5 @@
+name: ตัวอย่าง step use
+tags: [step]
+steps:
+  - use: login
+    with: { email: qa@example.com }

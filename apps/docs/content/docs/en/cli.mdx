@@ -1,0 +1,89 @@
+---
+title: The CLI
+description: Install probevia, create a project, run it and read the results in the terminal
+---
+
+The command `probevia` runs the same test files as the app. You can use it without the app.
+
+## Install
+
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
+```
+
+macOS or Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
+```
+
+The script needs no administrator rights. It downloads Node.js if you have none, builds Probevia from GitHub and adds `probevia` to your PATH. It installs Chromium only if you have neither Chrome nor Edge. Run it again to update.
+
+Open a new terminal and check:
+
+```sh
+probevia --version
+```
+
+The Windows app brings `probevia` with it, so you do not need the script there. Probevia is not on npm yet.
+
+## Create a project
+
+```sh
+probevia init my-tests --url https://demo.playwright.dev
+```
+
+The folder `my-tests` gets these files:
+
+```text
+my-tests/
+├── probevia.config.yaml     websites, environments and settings
+├── tests/smoke.probe.yaml   a test that opens the home page
+├── flows/login.flow.yaml    reusable steps
+├── data/keywords.csv        test data
+└── .env.example             the secrets you need
+```
+
+## Run
+
+```sh
+probevia run
+probevia run tests/smoke.probe.yaml --headed
+probevia run --tag smoke --env staging
+probevia run --grep "search" --retries 2
+```
+
+Without `--headed` no browser window appears. Tests run in Chrome if you have it, then Edge, then the Chromium that Probevia downloaded.
+
+To use other browsers, install them first:
+
+```sh
+probevia install-browsers all
+probevia run --browser all
+```
+
+`webkit` is a build by Playwright. It is close to Safari but is not Safari itself.
+
+## Results
+
+The last line of a run is the path of `report.html`. Every run has a folder of its own in `probevia-results/` with the report, `results.json`, `junit.xml`, pictures, video and network traffic.
+
+| Option | Output in the terminal |
+| --- | --- |
+| `--reporter pretty` | Every step. This is the default |
+| `--reporter dot` | One character per test, and details of failures |
+| `--reporter json` | The same content as `results.json`, on stdout |
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Every test passed |
+| 1 | A test failed |
+| 2 | A mistake in the config, a test file or the command, or no test matched |
+| 3 | The tests did not run |
+| 4 | A data pool does not have enough rows |
+
+Every command and option is in the [command reference](commands).

@@ -1,0 +1,5 @@
+name: ตัวอย่าง step shell
+tags: [step]
+steps:
+  - shell: { run: "node --version", saveAs: nodeVersion }
+    timeout: 20s

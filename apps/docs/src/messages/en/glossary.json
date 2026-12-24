@@ -1,0 +1,112 @@
+{
+  "test": {
+    "name": "Test",
+    "words": [],
+    "meaning": "A list of steps that Probevia does on a website for you, to tell whether the site still works"
+  },
+  "step": {
+    "name": "Step",
+    "words": [],
+    "meaning": "One action in a test, such as clicking a button, typing text or checking a result"
+  },
+  "project": {
+    "name": "Project",
+    "words": [],
+    "meaning": "A folder on your computer that holds the tests, settings and results for one or more websites"
+  },
+  "element": {
+    "name": "Element",
+    "words": ["element", "elements"],
+    "meaning": "One thing on a web page, such as a button, a link, a field or some text"
+  },
+  "locator": {
+    "name": "Locator",
+    "words": ["locator", "locators"],
+    "meaning": "How Probevia finds an element, such as the button named Search. A name that people see usually changes less than the structure of the page"
+  },
+  "inspector": {
+    "name": "Inspector",
+    "words": ["inspector"],
+    "meaning": "The panel where you point at an element on the site and see its name, its text and how to find it"
+  },
+  "environment": {
+    "name": "Environment",
+    "words": ["environment", "environments"],
+    "meaning": "The same website in another place, such as dev, UAT or staging. Each one can have its own URL and variable values"
+  },
+  "variable": {
+    "name": "Variable",
+    "words": ["variable", "variables"],
+    "meaning": "A name that stands for a value, such as ${keyword}. Change the value once and every step that uses the name follows"
+  },
+  "csv": {
+    "name": "CSV",
+    "words": ["csv"],
+    "meaning": "A plain text table. Excel and Google Sheets can open and save it"
+  },
+  "data-pool": {
+    "name": "Data pool",
+    "words": ["data pool", "data pools", "pool", "pools"],
+    "meaning": "A table where each row can be used once, such as coupons or new accounts. Probevia reserves a row and remembers which ones are used"
+  },
+  "reusable-steps": {
+    "name": "Reusable steps",
+    "words": ["reusable steps"],
+    "meaning": "Steps that several tests share, such as logging in. Change them once and every test gets the change"
+  },
+  "run": {
+    "name": "Run",
+    "words": [],
+    "meaning": "One round in which Probevia opens a browser and does every step of the tests"
+  },
+  "report": {
+    "name": "Report",
+    "words": ["report", "reports"],
+    "meaning": "A web page that sums up a run. It opens without Probevia, so you can send it to others"
+  },
+  "network": {
+    "name": "Network",
+    "words": ["network"],
+    "meaning": "The requests that the page sent to the server and the answers it got. It helps tell whether the server caused a failure"
+  },
+  "har": {
+    "name": "HAR",
+    "words": ["har"],
+    "meaning": "A file with all the network traffic of a run. Send it to a developer to look into"
+  },
+  "storage": {
+    "name": "Storage",
+    "words": ["storage"],
+    "meaning": "Where a website keeps values in the browser, such as the chosen language or the cart number"
+  },
+  "cookie": {
+    "name": "Cookie",
+    "words": ["cookie", "cookies"],
+    "meaning": "A small value that a website keeps in the browser, often to remember that you are logged in"
+  },
+  "browser": {
+    "name": "Browser",
+    "words": [],
+    "meaning": "A program that opens websites, such as Chrome, Edge and Firefox"
+  },
+  "url": {
+    "name": "URL",
+    "words": ["url", "urls"],
+    "meaning": "The address of a web page, such as https://shop.example.com/cart"
+  },
+  "tag": {
+    "name": "Tag",
+    "words": ["tag", "tags"],
+    "meaning": "A label on a test, such as smoke, for filtering the list of tests"
+  },
+  "flaky": {
+    "name": "Flaky test",
+    "words": ["flaky", "flaky test", "flaky tests"],
+    "meaning": "A test that switches between passing and failing although the site did not change, often because it does not wait long enough or the data changes"
+  },
+  "shell": {
+    "name": "Shell command",
+    "words": ["shell"],
+    "meaning": "A command that runs on your computer, not on the website, so read it before you run it"
+  }
+}

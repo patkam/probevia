@@ -1,0 +1,22 @@
+version: 1
+name: Demo shop
+targets:
+  shop-web:
+    baseUrl: http://127.0.0.1:4173
+defaultEnv: uat
+environments:
+  uat:
+    variables:
+      keyword: headphones
+  staging:
+    targets:
+      shop-web:
+        baseUrl: http://localhost:4173
+    variables:
+      keyword: speaker
+settings:
+  timeout: 5s
+  retries: 1
+pools:
+  account:
+    warnAt: 2

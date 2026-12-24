@@ -1,0 +1,10 @@
+name: Log in
+params:
+  email:
+keepSession: true
+steps:
+  - goto: /en/login
+  - type: { into: { label: Email }, text: "${email}" }
+  - type: { into: { label: Password }, text: "${env.QA_PASSWORD}" }
+  - click: { role: button, name: Log in }
+  - expect: { role: heading, name: My account, visible: true }

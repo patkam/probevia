@@ -1,0 +1,5 @@
+name: ตัวอย่าง step goto
+tags: [step]
+steps:
+  - goto: /
+  - goto: /cart

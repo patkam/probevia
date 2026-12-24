@@ -112,7 +112,7 @@ param([switch]$Uninstall)
     $previousCi = $env:CI
     try {
       $env:CI = '1'
-      Invoke-Logged $pnpm @('--dir', $source, 'install', '--frozen-lockfile', '--store-dir', $store) $log
+      Invoke-Logged $pnpm @('--dir', $source, 'install', '--frozen-lockfile', '--filter', 'probevia-monorepo', '--filter', 'probevia...', '--store-dir', $store) $log
       Invoke-Logged $pnpm @('--dir', $source, '--filter', 'probevia...', 'run', 'build') $log
       Invoke-Logged $pnpm @('--dir', $source, '--filter', 'probevia', 'deploy', '--prod', '--legacy', '--store-dir', $store, $app) $log
     } finally {

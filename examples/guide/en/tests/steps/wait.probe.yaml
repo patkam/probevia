@@ -1,0 +1,7 @@
+name: Example of the wait step
+tags: [step]
+steps:
+  - goto: /en/search?q=A1
+  - wait: { for: { testId: product-card } }
+  - wait: { for: { css: "#welcome" }, state: hidden }
+  - wait: 200ms

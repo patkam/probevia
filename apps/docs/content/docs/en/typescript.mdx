@@ -1,0 +1,36 @@
+---
+title: Tests in TypeScript
+description: For tests that need loops, conditions or an API call to prepare data
+---
+
+Files that end in `.probe.ts` live in `tests/` next to the YAML ones and run with the same `probevia run`. There is no build step.
+
+## Example
+
+<Example file="tests/prices.probe.ts" />
+
+- `p` has a method for each kind of step in the [step reference](steps). The first argument is the value of the step, the second one holds the rest, such as `p.click({ text: "Send" }, { timeout: "5s" })`.
+- `p.variables`, `p.env`, `p.browser` and `p.baseUrl` hold the data of the run. Text such as `${name}` is not replaced here, so use `p.variables.name`.
+- `p.pool.account.email` takes a row from a data pool.
+
+## Before and after each test
+
+```ts
+import { afterEach, beforeEach, test } from "@probevia/test";
+
+beforeEach(async (p) => {
+  await p.use("login", { with: { email: "qa@example.com" } });
+});
+
+afterEach(async (p) => {
+  await p.goto("/cart/clear");
+});
+```
+
+## Good to know
+
+- Probevia strips types with Node.js, so `enum`, `namespace` and parameter properties do not work.
+- Types are not checked during a run. Let your editor or `tsc` do that.
+- Code outside `test` runs each time the file is loaded. Prepare data inside `test`.
+- The app shows TypeScript tests and runs them, but cannot edit them.
+- `@probevia/test` is not on npm yet. Tests run without it, but your editor cannot complete names outside the Probevia repository.

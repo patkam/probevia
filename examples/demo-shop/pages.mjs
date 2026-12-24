@@ -28,6 +28,7 @@ function layout({ language, path, query = "" }, title, content) {
   </form>
   <nav>
     <a href="${prefix}/cart">${text.cart}</a>
+    <a href="${prefix}/contact">${text.contact}</a>
     <a href="${prefixOf(other.language)}${escapeHtml(path)}">${other.label}</a>
   </nav>
 </header>
@@ -116,12 +117,30 @@ function accountPage(view) {
   );
 }
 
+export function contactPage(view, sent = "") {
+  const text = texts[view.language];
+  const options = text.topics.map((topic) => `<option>${topic}</option>`);
+  return layout(
+    view,
+    text.contact,
+    `<h2>${text.contact}</h2>
+<p data-testid="sent">${escapeHtml(sent)}</p>
+<form method="post" action="${prefixOf(view.language)}/contact" enctype="multipart/form-data">
+  <label>${text.topic} <select name="topic">${options.join("")}</select></label>
+  <label>${text.message} <input name="message"></label>
+  <label>${text.attachment} <input name="attachment" type="file"></label>
+  <button>${text.send}</button>
+</form>`,
+  );
+}
+
 const pages = new Map([
   ["/", homePage],
   ["/search", searchPage],
   ["/cart", cartPage],
   ["/login", (view) => loginPage(view)],
   ["/account", accountPage],
+  ["/contact", (view) => contactPage(view)],
 ]);
 
 export function renderPage(view) {

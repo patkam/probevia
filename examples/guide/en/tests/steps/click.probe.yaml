@@ -1,0 +1,10 @@
+name: Example of the click step
+tags: [step]
+steps:
+  - goto: /en/products/usb-c
+  - click: { role: button, name: Add to cart }
+  - click:
+      text: Cart
+      exact: true
+      fallback:
+        - css: nav a:first-child

@@ -1,0 +1,7 @@
+name: Example of the screenshot step
+tags: [step]
+steps:
+  - goto: /en
+  - screenshot: Demo shop
+  - screenshot: { name: full page, area: fullPage }
+  - screenshot: { name: header, area: element, element: { css: header } }

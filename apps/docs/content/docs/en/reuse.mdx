@@ -1,0 +1,60 @@
+---
+title: Reusable steps
+description: Keep steps that you do often, such as logging in, in one place and use them in many tests
+---
+
+If ten tests have to log in first, record that part once. When the login page changes, you change one place and all ten tests follow.
+
+## Record the steps
+
+<Steps>
+
+<Step screen="flows" alt="The Reusable steps page with a login of five steps and the tests that use it">
+
+Go to **Reusable steps**, press **Record new steps** and carry on as when you [record a test](record). End with a check that the login worked, such as seeing the heading "My account".
+
+</Step>
+
+</Steps>
+
+## Use them in a test
+
+<Steps>
+
+<Step screen="add-step" alt="The buttons for adding a step, one of them for reusable steps">
+
+Open a test, press **Reusable steps**, choose the ones you want and drag them up to be the first step.
+
+</Step>
+
+</Steps>
+
+## Let each test send its own values
+
+<Steps>
+
+<Step screen="flows" alt="The login uses the variable email in the email field">
+
+Press **Edit steps** and put a name in place of the real value, such as `${email}`. Every test that uses these steps now has a field for `email`. If you set a default, tests that send nothing use it.
+
+</Step>
+
+</Steps>
+
+## Log in once per run
+
+<Steps>
+
+<Step screen="flows" alt="The option to keep the sign-in for the whole run is ticked">
+
+Tick **Keep the sign-in for the whole run**. The first test logs in, and the others use its cookies, so a run with many tests is faster.
+
+</Step>
+
+</Steps>
+
+Every test still does the last check of these steps. If the login has expired, the app logs in again, once.
+
+## Change or delete them
+
+Before you change anything, look at the names under **Tests that use these steps**, because all of them will follow. You cannot delete steps that a test still uses. Take them out of those tests first.

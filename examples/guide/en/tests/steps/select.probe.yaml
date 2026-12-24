@@ -1,0 +1,5 @@
+name: Example of the select step
+tags: [step]
+steps:
+  - goto: /en/contact
+  - select: { from: { label: Topic }, option: Returns }

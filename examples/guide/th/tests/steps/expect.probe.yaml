@@ -1,0 +1,11 @@
+name: ตัวอย่าง step expect
+tags: [step]
+steps:
+  - goto: /search?q=%E0%B8%AB%E0%B8%B9%E0%B8%9F%E0%B8%B1%E0%B8%87
+  - expect: { text: ผลการค้นหา }
+  - expect: { testId: product-card, count: 2 }
+  - expect: { testId: product-card, count: { min: 1, max: 5 } }
+  - expect: { css: ".card:first-child .name", text: { contains: A1 } }
+  - expect: { testId: search-input, value: หูฟัง }
+  - expect: { css: "#welcome", hidden: true }
+  - expect: { url: { contains: /search } }

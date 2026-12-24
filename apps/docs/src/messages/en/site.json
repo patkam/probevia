@@ -1,0 +1,61 @@
+{
+  "nav": {
+    "menu": "Menu",
+    "language": "Language",
+    "homeLabel": "Probevia home",
+    "skip": "Skip to content",
+    "home": "Home",
+    "docs": "Docs",
+    "download": "Download",
+    "changelog": "Changelog",
+    "overview": "Docs overview",
+    "pages": "Docs pages"
+  },
+  "footer": {
+    "tagline": "Open-source web testing for QA, developers and AI",
+    "license": "Free under the MIT license",
+    "product": "Probevia",
+    "community": "GitHub",
+    "source": "Source code",
+    "issues": "Report an issue"
+  },
+  "copy": {
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "missing": {
+    "title": "Page not found",
+    "help": "The page may have moved, or the address may be wrong.",
+    "home": "Go to the home page"
+  },
+  "sections": {
+    "qa": "Use the app (for QA)",
+    "dev": "For developers"
+  },
+  "overview": {
+    "title": "Probevia docs",
+    "description": "Start by recording your first test in the app, or go to the commands, files and AI setup",
+    "qa": "Everything happens in the app. No code needed",
+    "dev": "Terminal commands, test files, CI and MCP"
+  },
+  "page": {
+    "minutes": "{count} min read",
+    "edit": "Edit this page on GitHub",
+    "neighbours": "Previous and next page",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "search": {
+    "search": "Search the docs",
+    "none": "No page matches. Try another word",
+    "failed": "The search data did not load. Try again"
+  },
+  "reference": {
+    "required": "Required",
+    "choices": "One of:"
+  },
+  "practice": {
+    "title": "Demo shop for practice",
+    "notice": "This page is for practising with Probevia. Nothing here is for sale"
+  }
+}

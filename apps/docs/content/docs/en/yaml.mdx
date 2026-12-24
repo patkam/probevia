@@ -1,0 +1,66 @@
+---
+title: Tests in YAML
+description: What a test file looks like, how it finds elements, and how it uses variables, tables and pools
+---
+
+One test is one file with a name that ends in `.probe.yaml`. The app and the CLI read and write the same files, so you can switch between them.
+
+## One test
+
+<Example file="tests/search.probe.yaml" />
+
+Only `name` and `steps` are required. The [step reference](steps) has every kind of step, each with an example, and every field of the file.
+
+## Settings of the project
+
+`probevia.config.yaml` sits at the root of the project. It holds the websites, the environments and their variables.
+
+<Example file="probevia.config.yaml" />
+
+`probevia run --env staging` uses the values of `staging`. All fields are in the [config reference](config).
+
+## Locators
+
+Choose one of `role` (with `name`), `text`, `label`, `placeholder`, `testId` or `css`. Prefer names that people see, and use `css` last.
+
+```yaml
+- click:
+    role: button
+    name: Search
+    fallback:
+      - testId: search-button
+      - css: header button
+```
+
+Probevia tries the ones in `fallback` in order when the main one finds nothing, and the result says which one it used.
+
+## Variables
+
+- `${name}` comes from the row of test data, then `variables` of the test, then those of the environment.
+- `${env.NAME}` comes from an environment variable of the computer, `.env.<env>` or `.env`. Use it for passwords. Results show `••••` instead.
+- `${pool.account.email}` takes a row from a data pool.
+- `$${name}` is the text `${name}` itself.
+
+## Once per row
+
+Set `data` to a CSV or Excel file. The first row holds the column names.
+
+<Example file="tests/keywords.probe.yaml" />
+
+<Example file="data/keywords.csv" />
+
+## Reusable steps
+
+Files in `flows/` hold steps that several tests share. `keepSession` logs in once per run.
+
+<Example file="flows/login.flow.yaml" />
+
+<Example file="tests/account.probe.yaml" />
+
+## Single-use data
+
+Each test gets a free row of `pools/<env>/account.csv`. The state is in `probevia-results/history.db` on each computer.
+
+<Example file="tests/single-use.probe.yaml" />
+
+Use `probevia pool list` to see how many rows are left.

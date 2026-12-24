@@ -57,7 +57,10 @@ function browserOption(): Option {
   );
 }
 
-function buildProgram(context: CliContext, finish: (code: number) => void) {
+export function buildProgram(
+  context: CliContext,
+  finish: (code: number) => void,
+) {
   const program = new Command("probevia")
     .description("ทดสอบเว็บแบบอัตโนมัติ")
     .version(version)

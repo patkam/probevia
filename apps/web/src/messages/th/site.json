@@ -1,0 +1,239 @@
+{
+  "nav": {
+    "home": "หน้าแรก",
+    "docs": "Docs",
+    "download": "Download",
+    "changelog": "Changelog",
+    "menu": "เมนู",
+    "language": "ภาษา",
+    "homeLabel": "Probevia หน้าแรก",
+    "skip": "ข้ามไปที่เนื้อหา"
+  },
+  "footer": {
+    "tagline": "เครื่องมือทดสอบเว็บแบบ open source สำหรับ QA นักพัฒนา และ AI",
+    "license": "แจกฟรีภายใต้ MIT license",
+    "product": "Probevia",
+    "learn": "เรียนรู้",
+    "community": "GitHub",
+    "quickStart": "อัดเทสต์แรก",
+    "cli": "ใช้ CLI",
+    "mcp": "ใช้กับ Claude",
+    "source": "Source code",
+    "issues": "แจ้งปัญหา",
+    "allReleases": "ทุกรุ่น"
+  },
+  "home": {
+    "title": "Probevia ทดสอบเว็บโดยไม่ต้องเขียนโค้ด",
+    "description": "คลิกบนเว็บตามปกติ Probevia จดทุกขั้นเป็นเทสต์ที่รันซ้ำได้ ฟรี open source และทำงานในเครื่องของคุณ",
+    "heading": "ทดสอบเว็บได้ โดยไม่ต้องเขียนโค้ด",
+    "lead": "คลิกบนเว็บตามปกติ Probevia จะจดทุกขั้นเป็นเทสต์ที่รันซ้ำได้ ถ้ามีอะไรพัง คุณจะเห็นภาพ วิดีโอ และเหตุผลเป็นภาษาคน",
+    "start": "อัดเทสต์แรก",
+    "note": "ฟรีและ open source ไม่ต้องสมัครบัญชี แอปใช้บน Windows ส่วน CLI ใช้ได้ทั้ง Windows และ macOS",
+    "waysHeading": "สามทางเข้า บนเทสต์ชุดเดียวกัน",
+    "waysLead": "QA อัดเทสต์ในแอป นักพัฒนาเปิดไฟล์เดียวกันใน git และ AI สั่งรันได้ ทุกทางใช้ engine ตัวเดียวกัน",
+    "ways": {
+      "app": {
+        "who": "สำหรับ QA",
+        "title": "แอปที่ไม่ต้องเขียนโค้ด",
+        "text": "อัดเทสต์จากการคลิก ชี้ element เพื่อตรวจค่า แก้ step เป็นภาษาคน แล้วกดรันดูผลพร้อมวิดีโอ",
+        "link": "อัดเทสต์แรก"
+      },
+      "cli": {
+        "who": "สำหรับนักพัฒนา",
+        "title": "CLI กับไฟล์ YAML",
+        "text": "เทสต์ที่ QA อัดเก็บเป็น YAML ใส่ git ได้ รันด้วยคำสั่งเดียว แล้วส่ง JUnit XML ให้ CI ของทีม",
+        "link": "ติดตั้งและใช้ CLI"
+      },
+      "mcp": {
+        "who": "สำหรับ AI",
+        "title": "MCP server",
+        "text": "ให้ Claude หรือ AI ตัวอื่นรันเทสต์ อ่านผล และร่างเทสต์ใหม่ให้คนตรวจ เปิดได้เฉพาะเว็บที่คุณอนุญาต",
+        "link": "ตั้งค่า Claude"
+      }
+    },
+    "wayApp": "อัดเทสต์ → 5 step\nInspector → ตรวจข้อความ",
+    "wayCli": "$ probevia run --tag smoke\n✓ ค้นหาสินค้า",
+    "wayMcp": "“รันเทสต์ค้นหาสินค้า\nแล้วบอกว่าพังเพราะอะไร”",
+    "videoHeading": "อัด รัน แล้วดูผล",
+    "videoLead": "วิดีโอนี้อัดจากแอปจริงกับร้านตัวอย่าง ซ้ายคือแอป ขวาคือเว็บที่ทดสอบ",
+    "videoLabel": "วิดีโอการอัดและรันเทสต์ค้นหาสินค้าในแอป Probevia ไม่มีเสียง",
+    "failHeading": "เทสต์พังเมื่อไร คุณเห็นว่าพังตรงไหน",
+    "failLead": "ผลการรันบอก step ที่พัง สิ่งที่คาดไว้ สิ่งที่เจอจริง และหน้าเว็บตอนนั้น ไม่ต้องเปิด log อ่านเอง",
+    "failImage": "หน้าผลการรันในแอป เทสต์ค้นหาสินค้าพัง พร้อมสิ่งที่คาดไว้ สิ่งที่เจอ และภาพหน้าเว็บตอนพัง",
+    "features": {
+      "recorder": {
+        "title": "อัดเทสต์",
+        "text": "คลิก พิมพ์ และเลือกบนเว็บตามปกติ ทุกอย่างกลายเป็น step ที่อ่านออก"
+      },
+      "inspector": {
+        "title": "Inspector",
+        "text": "ชี้ element บนหน้าเว็บ แล้วเลือกว่าจะตรวจข้อความ ค่า หรือการมองเห็น"
+      },
+      "reuse": {
+        "title": "ขั้นตอนใช้ซ้ำ",
+        "text": "อัดการเข้าสู่ระบบครั้งเดียว แล้วให้ทุกเทสต์เรียกใช้"
+      },
+      "pools": {
+        "title": "ข้อมูลใช้ครั้งเดียว",
+        "text": "เก็บ coupon หรือเบอร์โทรที่ใช้ซ้ำไม่ได้ Probevia หยิบแถวที่ยังไม่ใช้ให้เอง"
+      },
+      "network": {
+        "title": "Network และ Storage",
+        "text": "ดู request ของแต่ละ step บันทึก HAR และดู cookie กับ localStorage หลังแต่ละ step"
+      },
+      "dashboard": {
+        "title": "ภาพรวม",
+        "text": "อัตราผ่าน เทสต์ที่พัง และสิ่งที่ควรดูก่อน ในหน้าเดียว"
+      }
+    },
+    "localHeading": "ทุกอย่างอยู่ในเครื่องของคุณ",
+    "local": {
+      "machine": {
+        "title": "รันบนเครื่องคุณ",
+        "text": "ไม่ต้องมี server หรือ cloud ทดสอบเว็บในวงแลนได้แม้ไม่ต่ออินเทอร์เน็ต"
+      },
+      "browser": {
+        "title": "ใช้ Chrome หรือ Edge ที่มีอยู่",
+        "text": "ไม่ต้องดาวน์โหลด browser เพิ่ม ถ้าต้องการ Firefox หรือ WebKit ดาวน์โหลดได้ในหน้าตั้งค่า"
+      },
+      "files": {
+        "title": "เทสต์เป็นไฟล์ YAML",
+        "text": "อ่านออก เก็บใน git ได้ และย้ายไปเครื่องอื่นได้ทั้งโฟลเดอร์"
+      },
+      "account": {
+        "title": "ไม่ต้องสมัครบัญชี",
+        "text": "เปิดแอปแล้วใช้ได้เลย Probevia ไม่ส่งข้อมูลของคุณออกนอกเครื่อง"
+      }
+    },
+    "roadHeading": "จะไปทางไหนต่อ",
+    "road": {
+      "v1": {
+        "when": "v1 ตอนนี้",
+        "title": "ทดสอบเว็บ",
+        "text": "แอปสำหรับ QA, CLI และ MCP server เริ่มจาก Windows แอปบน macOS กำลังตามมา"
+      },
+      "v2": {
+        "when": "v2",
+        "title": "ทดสอบแอป desktop",
+        "text": "ทดสอบแอป Windows และ macOS ด้วย step แบบเดียวกับเว็บ"
+      },
+      "v3": {
+        "when": "v3",
+        "title": "Probevia Cloud",
+        "text": "ทีมดูผลทุกรอบในที่เดียว และแบ่งเทสต์ให้หลายเครื่องช่วยกันรัน"
+      }
+    },
+    "endHeading": "ลองอัดเทสต์แรกของคุณวันนี้",
+    "endLead": "ใช้ Chrome หรือ Edge ที่มีอยู่แล้วในเครื่อง",
+    "docs": "อ่าน Docs"
+  },
+  "demo": {
+    "description": "ตัวอย่างการทำงาน: Probevia อัด 5 step ของการค้นหาสินค้าจาก browser แล้วรันจนผ่านทุก step",
+    "project": "shop-web-qa",
+    "test": "ค้นหาสินค้า",
+    "menu": {
+      "dashboard": "ภาพรวม",
+      "tests": "เทสต์ทั้งหมด",
+      "flows": "ขั้นตอนใช้ซ้ำ",
+      "pools": "ข้อมูลใช้ครั้งเดียว",
+      "runs": "ผลการรัน",
+      "settings": "ตั้งค่า"
+    },
+    "recording": "กำลังอัด",
+    "running": "กำลังรัน",
+    "passed": "ผ่านทั้งหมด",
+    "again": "เล่นอีกครั้ง",
+    "summary": "5 / 5 step ผ่าน",
+    "steps": {
+      "open": {
+        "action": "เปิดหน้า",
+        "target": "shop.example.com"
+      },
+      "click": {
+        "action": "คลิก",
+        "target": "ช่อง ค้นหาสินค้า"
+      },
+      "type": {
+        "action": "พิมพ์",
+        "target": "หูฟัง"
+      },
+      "press": {
+        "action": "กดปุ่ม",
+        "target": "Enter"
+      },
+      "check": {
+        "action": "ตรวจว่าเห็นข้อความ",
+        "target": "ผลการค้นหา"
+      }
+    }
+  },
+  "systems": {
+    "windows": "Download สำหรับ Windows",
+    "mac": "Download สำหรับ macOS",
+    "other": "Download"
+  },
+  "download": {
+    "title": "Download Probevia",
+    "description": "ดาวน์โหลดแอป Probevia สำหรับ Windows และ macOS หรือติดตั้ง CLI ด้วยคำสั่งเดียว",
+    "lead": "แอปสำหรับ QA ใช้ฟรี ติดตั้งแล้วเปิดใช้ได้เลย ไม่ต้องสมัครบัญชี",
+    "latest": "รุ่นล่าสุดคือ {version} ออกเมื่อ {date}",
+    "whatsNew": "ดูว่ามีอะไรใหม่",
+    "noRelease": "Probevia ยังไม่ออกรุ่นแรก ไฟล์ติดตั้งจะขึ้นในหน้านี้ทันทีที่ออก",
+    "yours": "ตรงกับเครื่องของคุณ",
+    "get": "Download",
+    "getNamed": "Download {name}",
+    "windows": "Windows",
+    "windowsNeeds": {
+      "system": "Windows 10 หรือ 11 แบบ x64",
+      "browser": "Chrome หรือ Edge ถ้าไม่มีทั้งคู่ ดาวน์โหลด Chromium ได้ในแอป"
+    },
+    "mac": "macOS",
+    "macNeeds": {
+      "system": "macOS 14 (Sonoma) ขึ้นไป",
+      "browser": "Chrome หรือ Edge ถ้าไม่มีทั้งคู่ ดาวน์โหลด Chromium ได้ในแอป"
+    },
+    "files": {
+      "msi": "ตัวติดตั้ง (.msi)",
+      "dmgArm": "Apple silicon (.dmg)",
+      "dmgIntel": "Intel (.dmg)"
+    },
+    "size": "{size} MB",
+    "noWindows": "ยังไม่มีไฟล์ติดตั้งในหน้า Releases ระหว่างนี้ลองรุ่นทดลองจาก GitHub ได้ ต้องมีบัญชี GitHub เลือกผลล่าสุดที่ผ่าน แล้วดาวน์โหลดไฟล์ชื่อ msi",
+    "tryBuild": "ดูรุ่นทดลองบน GitHub",
+    "noMac": "แอปสำหรับ macOS ยังไม่พร้อมให้ดาวน์โหลด ระหว่างนี้ใช้ CLI บน Mac ได้",
+    "macCli": "ติดตั้ง CLI บน macOS",
+    "unsigned": "Windows จะเตือนตอนเปิดไฟล์ เพราะไฟล์ยังไม่ได้ sign ให้กด More info แล้วกด Run anyway",
+    "older": "ดูทุกรุ่นบน GitHub",
+    "devHeading": "สำหรับนักพัฒนา",
+    "devLead": "ติดตั้ง CLI ด้วยคำสั่งเดียว ไม่ต้องลงแอป ไม่ต้องใช้สิทธิ์ผู้ดูแลเครื่อง และใช้ได้แม้ยังไม่มี Node.js",
+    "cliWindows": "CLI บน Windows (PowerShell)",
+    "cliMac": "CLI บน macOS",
+    "mcpHeading": "MCP server",
+    "mcpLead": "มากับแอปและ CLI อยู่แล้ว ใส่คำสั่งนี้เพื่อเพิ่มใน Claude Code โดยเปลี่ยน path เป็นโฟลเดอร์โปรเจกต์ของคุณ",
+    "mcpWindows": "Claude Code บน Windows",
+    "mcpMac": "Claude Code บน macOS",
+    "afterHeading": "ติดตั้งเสร็จแล้วทำอะไรต่อ",
+    "afterLead": "ทำตามคู่มือทีละขั้น จนได้เทสต์แรกที่ผ่าน",
+    "quickStart": "อัดเทสต์แรก",
+    "mcpGuide": "ตั้งค่า Claude"
+  },
+  "changelog": {
+    "title": "Changelog",
+    "description": "สิ่งที่เปลี่ยนใน Probevia แต่ละรุ่น",
+    "lead": "สิ่งที่เปลี่ยนในแต่ละรุ่น จาก release notes บน GitHub",
+    "newest": "ล่าสุด",
+    "onGithub": "ดูบน GitHub",
+    "none": "ยังไม่มีรุ่นที่ออก",
+    "noneHelp": "เมื่อรุ่นแรกออก รายการสิ่งที่เปลี่ยนจะขึ้นที่นี่ ระหว่างนี้ดูงานล่าสุดได้บน GitHub",
+    "commits": "ดูงานล่าสุดบน GitHub"
+  },
+  "copy": {
+    "copy": "คัดลอก",
+    "copied": "คัดลอกแล้ว"
+  },
+  "missing": {
+    "title": "ไม่พบหน้านี้",
+    "help": "หน้านี้อาจถูกย้ายหรือที่อยู่ไม่ถูกต้อง",
+    "home": "กลับหน้าแรก"
+  }
+}

@@ -1,0 +1,68 @@
+---
+title: Single-use data
+description: Give each test a coupon, phone number or account that was never used, without keeping a list yourself
+---
+
+This is for data that gets used up, such as coupons, phone numbers for new sign-ups or UAT accounts. The app picks a free row and remembers which rows are used.
+
+## Add data
+
+<Steps>
+
+<Step screen="pools" alt="The Data pools page with a pool called account. One of its four rows is used">
+
+Go to **Data pools**, choose an environment and press **Import CSV**. Paste from Excel or choose a file. The first row holds the column names, such as `email`.
+
+</Step>
+
+</Steps>
+
+## Use it in a test
+
+<Steps>
+
+<Step screen="pools" alt="The reference for the email column with a Copy button">
+
+Choose a column and press **Copy**. You get a text like `${pool.account.email}`.
+
+</Step>
+
+<Step screen="editor" alt="The form for editing a step, on the right of the test">
+
+Open a test, choose the step that types something and paste it as the value. All columns in one test always come from the same row.
+
+</Step>
+
+<Step screen="run-all" alt="Results of a run that show the email from the reserved row">
+
+Run the test. The result tells which row it used, and the next run gets the next row.
+
+</Step>
+
+</Steps>
+
+## What the status of a row means
+
+| Status | Meaning |
+| --- | --- |
+| Available | Never used |
+| Reserved | A test that is running holds this row |
+| Used | The step with this value has run, even if the test failed later |
+
+If a test fails before the step that uses the value, the row becomes available again on its own.
+
+## When data runs low
+
+<Steps>
+
+<Step screen="dashboard" alt="The dashboard warns that the pool account is empty">
+
+The **Dashboard** warns you when few rows are left. You choose how few on the **Data pools** page. If there are not enough rows, the app says so and does not start the run.
+
+</Step>
+
+</Steps>
+
+## Sharing with a team
+
+Each computer remembers on its own which rows are used. Two people with the same file can get the same row, so give each person a file of their own.

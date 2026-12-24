@@ -1,0 +1,70 @@
+---
+title: Test data
+description: Run one test with many rows from CSV or Excel, and use variables for each environment
+---
+
+Do not record the same test again and again. Record it once and change only the data.
+
+## Run once per row
+
+Make a table in Excel or Google Sheets. The first row holds the column names, such as `keyword` and `first`. Save it as CSV or Excel in the `data` folder of your project.
+
+<Steps>
+
+<Step screen="data" alt="A test with a table of three rows. The typing step uses the column name keyword">
+
+Open the test and choose the file in the **Test data** section, under the steps. In the value of a step, put the column name in place of the real word, such as `${keyword}`.
+
+</Step>
+
+<Step screen="run-all" alt="Results of a run, one for each row of the table">
+
+Run the test. Every row has a result of its own, so you see at once which row failed.
+
+</Step>
+
+</Steps>
+
+You can change the values in the table right here. The app saves them to the file at once, and other tests that use the same file get the new values too.
+
+## Different values in different places
+
+UAT and staging often have their own URL and data. Set them once, then choose when you run.
+
+<Steps>
+
+<Step screen="settings" alt="Settings with the environments uat and staging, each with the variable keyword">
+
+Go to **Settings** and find **Environments**. Enter the URL of each place and add variables, such as `keyword`.
+
+</Step>
+
+<Step screen="editor" alt="A test with a list of environments next to the run button">
+
+Put `${keyword}` in the value of a step, then choose an environment from the list next to the run button.
+
+</Step>
+
+</Steps>
+
+If the table and the environment use the same name, the test takes the value from the table.
+
+## Passwords and other secrets
+
+Do not put real passwords in steps or tables. The app keeps them separately, on your computer.
+
+<Steps>
+
+<Step screen="settings" alt="The settings of a project">
+
+In **Settings**, every secret that your tests use has an **Enter value** button. You enter it once, and results show it as `••••`.
+
+</Step>
+
+</Steps>
+
+Secrets do not travel with the project when you share it. Everyone on the team enters their own.
+
+## Data that cannot be used twice
+
+For coupons, or phone numbers that can sign up only once, use a [data pool](data-pool) instead of this table.

@@ -1,0 +1,8 @@
+name: Log in with a single-use account
+tags: [member]
+steps:
+  - goto: /en/login
+  - type: { into: { label: Email }, text: "${pool.account.email}" }
+  - type: { into: { label: Password }, text: "${env.QA_PASSWORD}" }
+  - click: { role: button, name: Log in }
+  - expect: { testId: email, text: "${pool.account.email}" }

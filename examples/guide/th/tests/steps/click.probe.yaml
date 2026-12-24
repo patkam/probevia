@@ -1,0 +1,10 @@
+name: ตัวอย่าง step click
+tags: [step]
+steps:
+  - goto: /products/usb-c
+  - click: { role: button, name: ใส่ตะกร้า }
+  - click:
+      text: ตะกร้า
+      exact: true
+      fallback:
+        - css: nav a:first-child

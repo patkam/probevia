@@ -1,0 +1,87 @@
+---
+title: Results and sharing
+description: Read why a test failed, fix the step and send the evidence to a developer
+---
+
+## Run many tests together
+
+<Steps>
+
+<Step screen="tests" alt="The Tests page with a Run all button at the top">
+
+On the **Tests** page, choose an environment and press **Run all**. This runs every test, even while the list is filtered. If you sorted tests into suites, press **Run this suite** to run only that one.
+
+</Step>
+
+<Step screen="run-all" alt="A run of six tests, all of them passed">
+
+Watch the progress while it runs. Press a test on the left to see its steps. When the run is done, press **See details**.
+
+</Step>
+
+</Steps>
+
+## Find out why a test failed
+
+<Steps>
+
+<Step screen="failed-run" alt="A run with one failed test. A red frame tells the reason">
+
+The app opens the failed test for you. The red frame tells which step failed, what it expected and what it found.
+
+</Step>
+
+<Step screen="result-failed" alt="The details with a picture of the page when it failed">
+
+Look at the picture of that moment below. Change the tab to see the video, the network traffic or the storage of that step.
+
+</Step>
+
+</Steps>
+
+**Likely cause** is a guess from the kind of problem. Look at the picture before you decide.
+
+## Is the test wrong, or the website?
+
+- **The website:** the page in the picture is not as it should be, such as a wrong total. Send the evidence to a developer, as the next section describes.
+- **The test:** the page is fine, but a button or a text has changed. Press **Fix this step**, or **Open Inspector on this page** to point at it again.
+- **It comes and goes:** the test passes when you run it again. See [Tests that pass sometimes](troubleshooting).
+
+## Send it to a developer
+
+<Steps>
+
+<Step screen="result-failed" alt="The buttons Save HAR, Open report and Export HTML report">
+
+Press **Export HTML report** to get a single .zip file. The person who gets it unpacks it and opens it in a browser. They do not need Probevia.
+
+</Step>
+
+</Steps>
+
+- **Only a picture or the video:** use the download buttons above the picture.
+- **A problem on the server:** press **Save HAR** and send the HAR file to a developer.
+
+<Note>
+
+Reports and HAR files hold data from the site you tested, such as user names and answers from the server. Look through them before you send them outside your team.
+
+</Note>
+
+## Look back
+
+<Steps>
+
+<Step screen="runs" alt="All runs, with filters for result, environment and date">
+
+**Runs** keeps the last 50 runs. Filter by result, environment and date.
+
+</Step>
+
+<Step screen="dashboard" alt="The dashboard with the pass rate, failing tests and results per day">
+
+The **Dashboard** shows the pass rate and the tests to look at first. It is a good place to start the day.
+
+</Step>
+
+</Steps>

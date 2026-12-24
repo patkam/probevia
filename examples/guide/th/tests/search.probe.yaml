@@ -1,0 +1,10 @@
+name: ค้นหาสินค้า
+tags: [smoke, search]
+target: shop-web
+steps:
+  - goto: /
+  - click: { placeholder: ค้นหาสินค้า }
+  - type: { into: { placeholder: ค้นหาสินค้า }, text: "${keyword}" }
+  - press: Enter
+  - expect: { role: heading, name: ผลการค้นหา, visible: true }
+  - screenshot: ผลการค้นหา

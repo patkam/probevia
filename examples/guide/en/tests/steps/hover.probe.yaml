@@ -1,0 +1,5 @@
+name: Example of the hover step
+tags: [step]
+steps:
+  - goto: /en/products/a1
+  - hover: { role: button, name: Add to cart }

@@ -1,0 +1,7 @@
+name: ตัวอย่าง step upload
+tags: [step]
+steps:
+  - goto: /contact
+  - upload: { into: { label: ไฟล์แนบ }, files: assets/note.txt }
+  - click: { role: button, name: ส่งข้อความ }
+  - expect: { text: ได้รับข้อความแล้ว }

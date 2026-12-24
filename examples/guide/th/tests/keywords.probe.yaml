@@ -1,0 +1,8 @@
+name: ค้นหาทุกคำในตาราง
+tags: [search]
+data: data/keywords.csv
+steps:
+  - goto: /
+  - type: { into: { placeholder: ค้นหาสินค้า }, text: "${keyword}" }
+  - press: Enter
+  - expect: { css: ".card:first-child .name", text: "${first}" }

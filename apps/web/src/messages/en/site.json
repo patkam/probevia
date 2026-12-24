@@ -1,0 +1,239 @@
+{
+  "nav": {
+    "home": "Home",
+    "docs": "Docs",
+    "download": "Download",
+    "changelog": "Changelog",
+    "menu": "Menu",
+    "language": "Language",
+    "homeLabel": "Probevia home",
+    "skip": "Skip to content"
+  },
+  "footer": {
+    "tagline": "Open-source web testing for QA, developers and AI",
+    "license": "Free under the MIT license",
+    "product": "Probevia",
+    "learn": "Learn",
+    "community": "GitHub",
+    "quickStart": "Record a first test",
+    "cli": "Use the CLI",
+    "mcp": "Use with Claude",
+    "source": "Source code",
+    "issues": "Report an issue",
+    "allReleases": "All versions"
+  },
+  "home": {
+    "title": "Probevia: test your website without writing code",
+    "description": "Click through your site as usual and Probevia writes each step down as a test you can run again. Free, open source and on your own computer.",
+    "heading": "Test your website without writing code",
+    "lead": "Click through your site as usual and Probevia writes each step down as a test you can run again. When something breaks, you see a picture, a video and the reason in plain words.",
+    "start": "Record your first test",
+    "note": "Free and open source, with no account. The app runs on Windows. The CLI runs on Windows and macOS.",
+    "waysHeading": "Three ways in, one set of tests",
+    "waysLead": "QA records tests in the app, developers open the same files in git, and AI can run them. All three use the same engine.",
+    "ways": {
+      "app": {
+        "who": "For QA",
+        "title": "The no-code app",
+        "text": "Record a test by clicking, point at an element to check it, edit steps in plain words, then run and watch the video.",
+        "link": "Record a first test"
+      },
+      "cli": {
+        "who": "For developers",
+        "title": "CLI and YAML files",
+        "text": "Recorded tests are YAML files you can keep in git. Run them with one command and hand JUnit XML to your CI.",
+        "link": "Install and use the CLI"
+      },
+      "mcp": {
+        "who": "For AI",
+        "title": "MCP server",
+        "text": "Let Claude or another AI run tests, read results and draft new tests for a person to review, only on sites you allow.",
+        "link": "Set up Claude"
+      }
+    },
+    "wayApp": "Recorder → 5 steps\nInspector → check the text",
+    "wayCli": "$ probevia run --tag smoke\n✓ Product search",
+    "wayMcp": "“Run the product search test\nand tell me why it failed”",
+    "videoHeading": "Record, run, see the result",
+    "videoLead": "This video is the real app with a demo shop. The app is on the left, the tested site on the right.",
+    "videoLabel": "Video of recording and running a product search test in the Probevia app, without sound",
+    "failHeading": "When a test fails, you see where",
+    "failLead": "The result shows the step that failed, what was expected, what was found and the page at that moment. No log digging.",
+    "failImage": "Result page in the app. The product search test failed, with what was expected, what was found and a picture of the page",
+    "features": {
+      "recorder": {
+        "title": "Recorder",
+        "text": "Click, type and choose on your site as usual. Every action becomes a step you can read."
+      },
+      "inspector": {
+        "title": "Inspector",
+        "text": "Point at an element on the page, then choose to check its text, its value or that it is visible."
+      },
+      "reuse": {
+        "title": "Reusable steps",
+        "text": "Record signing in once and use it in every test."
+      },
+      "pools": {
+        "title": "Data pools",
+        "text": "Keep coupons or phone numbers that work only once. Probevia picks an unused row for you."
+      },
+      "network": {
+        "title": "Network and Storage",
+        "text": "See the requests of each step, save a HAR file, and check cookies and localStorage after each step."
+      },
+      "dashboard": {
+        "title": "Dashboard",
+        "text": "Pass rate, failing tests and what to look at first, on one page."
+      }
+    },
+    "localHeading": "Everything stays on your computer",
+    "local": {
+      "machine": {
+        "title": "Runs on your computer",
+        "text": "No server or cloud. You can test sites on your own network without the internet."
+      },
+      "browser": {
+        "title": "Uses your Chrome or Edge",
+        "text": "No extra browser to download. If you want Firefox or WebKit, get it in Settings."
+      },
+      "files": {
+        "title": "Tests are YAML files",
+        "text": "Easy to read, easy to keep in git, and one folder to move to another computer."
+      },
+      "account": {
+        "title": "No account",
+        "text": "Open the app and start. Probevia sends none of your data anywhere."
+      }
+    },
+    "roadHeading": "Where it goes next",
+    "road": {
+      "v1": {
+        "when": "v1, now",
+        "title": "Web testing",
+        "text": "The QA app, the CLI and the MCP server. Windows first, with the macOS app to follow."
+      },
+      "v2": {
+        "when": "v2",
+        "title": "Desktop app testing",
+        "text": "Test Windows and macOS apps with the same kind of steps as the web."
+      },
+      "v3": {
+        "when": "v3",
+        "title": "Probevia Cloud",
+        "text": "Your team sees every run in one place, and several computers share the tests of one run."
+      }
+    },
+    "endHeading": "Record your first test today",
+    "endLead": "It uses the Chrome or Edge you already have.",
+    "docs": "Read the docs"
+  },
+  "demo": {
+    "description": "Example: Probevia records 5 steps of a product search from the browser, then runs them until every step has passed",
+    "project": "shop-web-qa",
+    "test": "Product search",
+    "menu": {
+      "dashboard": "Dashboard",
+      "tests": "Tests",
+      "flows": "Reusable steps",
+      "pools": "Data pools",
+      "runs": "Runs",
+      "settings": "Settings"
+    },
+    "recording": "Recording",
+    "running": "Running",
+    "passed": "All passed",
+    "again": "Play again",
+    "summary": "5 / 5 steps passed",
+    "steps": {
+      "open": {
+        "action": "Open",
+        "target": "shop.example.com"
+      },
+      "click": {
+        "action": "Click",
+        "target": "the field Search products"
+      },
+      "type": {
+        "action": "Type",
+        "target": "headphones"
+      },
+      "press": {
+        "action": "Press",
+        "target": "Enter"
+      },
+      "check": {
+        "action": "Check the text",
+        "target": "Search results"
+      }
+    }
+  },
+  "systems": {
+    "windows": "Download for Windows",
+    "mac": "Download for macOS",
+    "other": "Download"
+  },
+  "download": {
+    "title": "Download Probevia",
+    "description": "Download the Probevia app for Windows and macOS, or install the CLI with one command",
+    "lead": "The QA app is free. Install it, open it and start, with no account.",
+    "latest": "The latest version is {version}, released on {date}",
+    "whatsNew": "See what is new",
+    "noRelease": "Probevia has no release yet. The installers will show up here as soon as the first one is out.",
+    "yours": "Matches your computer",
+    "get": "Download",
+    "getNamed": "Download {name}",
+    "windows": "Windows",
+    "windowsNeeds": {
+      "system": "Windows 10 or 11, x64",
+      "browser": "Chrome or Edge. If you have neither, the app can download Chromium"
+    },
+    "mac": "macOS",
+    "macNeeds": {
+      "system": "macOS 14 (Sonoma) or later",
+      "browser": "Chrome or Edge. If you have neither, the app can download Chromium"
+    },
+    "files": {
+      "msi": "Installer (.msi)",
+      "dmgArm": "Apple silicon (.dmg)",
+      "dmgIntel": "Intel (.dmg)"
+    },
+    "size": "{size} MB",
+    "noWindows": "There is no installer on the Releases page yet. Until then you can try a test build from GitHub. You need a GitHub account. Open the latest run that passed and download the file named msi.",
+    "tryBuild": "See test builds on GitHub",
+    "noMac": "The macOS app is not ready to download yet. Until then, you can use the CLI on a Mac.",
+    "macCli": "Install the CLI on macOS",
+    "unsigned": "Windows warns you when you open the file, because it is not signed yet. Choose More info, then Run anyway.",
+    "older": "See every version on GitHub",
+    "devHeading": "For developers",
+    "devLead": "Install the CLI with one command. It needs no app and no administrator rights, and works even if you do not have Node.js.",
+    "cliWindows": "CLI on Windows (PowerShell)",
+    "cliMac": "CLI on macOS",
+    "mcpHeading": "MCP server",
+    "mcpLead": "It comes with the app and the CLI. Run this command to add it to Claude Code, with the path of your own project folder.",
+    "mcpWindows": "Claude Code on Windows",
+    "mcpMac": "Claude Code on macOS",
+    "afterHeading": "After you install",
+    "afterLead": "Follow the guide step by step until your first test passes.",
+    "quickStart": "Record a first test",
+    "mcpGuide": "Set up Claude"
+  },
+  "changelog": {
+    "title": "Changelog",
+    "description": "What changed in each version of Probevia",
+    "lead": "What changed in each version, from the release notes on GitHub",
+    "newest": "Latest",
+    "onGithub": "See it on GitHub",
+    "none": "No version is out yet",
+    "noneHelp": "When the first version is out, its changes will be listed here. Until then, you can follow the work on GitHub.",
+    "commits": "See the latest work on GitHub"
+  },
+  "copy": {
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "missing": {
+    "title": "Page not found",
+    "help": "The page may have moved, or the address may be wrong.",
+    "home": "Go to the home page"
+  }
+}

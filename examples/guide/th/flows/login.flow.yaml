@@ -1,0 +1,10 @@
+name: เข้าสู่ระบบ
+params:
+  email:
+keepSession: true
+steps:
+  - goto: /login
+  - type: { into: { label: อีเมล }, text: "${email}" }
+  - type: { into: { label: รหัสผ่าน }, text: "${env.QA_PASSWORD}" }
+  - click: { role: button, name: เข้าสู่ระบบ }
+  - expect: { role: heading, name: บัญชีของฉัน, visible: true }
