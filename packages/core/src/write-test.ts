@@ -5,7 +5,7 @@ import { stringify } from "yaml";
 import { safeFileName } from "./file-names.js";
 
 export const testsFolder = "tests";
-const testSuffix = ".probe.yaml";
+export const testSuffix = ".probe.yaml";
 
 const keyOrder = Object.keys(testFileSchema.shape);
 

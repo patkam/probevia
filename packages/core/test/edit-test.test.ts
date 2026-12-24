@@ -1,8 +1,10 @@
-import { access, readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import {
+  deleteTest,
   displayPath,
+  duplicateTest,
   markReviewed,
   moveTest,
   renameTest,
@@ -53,6 +55,53 @@ it("keeps the file when the new name is empty or the test is code", async () => 
   expect(await readFile(join(dir, path), "utf8")).toBe(text);
   const [code] = await failure(() => renameTest(dir, "tests/a.probe.ts", "b"));
   expect(code?.message).toContain("TypeScript");
+});
+
+it("duplicates a test beside it under a new name and keeps the rest", async () => {
+  const path = "tests/cart/a.probe.yaml";
+  const text = `# why\nname: a # first\ntags: [b]\n${steps}`;
+  const dir = await project({ [path]: text });
+  const files = [];
+  for (const name of [" ซื้อ/ของ ", "ซื้อ/ของ"]) {
+    files.push(displayPath(await duplicateTest(dir, path, name), dir));
+  }
+  expect(files).toEqual([
+    "tests/cart/ซื้อ-ของ.probe.yaml",
+    "tests/cart/ซื้อ-ของ-2.probe.yaml",
+  ]);
+  expect(await readFile(join(dir, files[1] as string), "utf8")).toBe(
+    text.replace("name: a", "name: ซื้อ/ของ"),
+  );
+  expect(await readFile(join(dir, path), "utf8")).toBe(text);
+});
+
+it("does not duplicate code or a test without a name", async () => {
+  const dir = await project({
+    "tests/a.probe.yaml": `name: a\n${steps}`,
+    "tests/a.probe.ts": "",
+  });
+  await failure(() => duplicateTest(dir, "tests/a.probe.yaml", " "));
+  const [code] = await failure(() =>
+    duplicateTest(dir, "tests/a.probe.ts", "b"),
+  );
+  expect(code?.message).toContain("TypeScript");
+  expect(await readdir(join(dir, "tests"))).toHaveLength(2);
+});
+
+it("deletes only test files inside the tests folder", async () => {
+  const dir = await project({
+    "tests/a.probe.yaml": `name: a\n${steps}`,
+    "tests/b.probe.ts": "",
+    "tests/notes.txt": "",
+    "c.probe.yaml": "",
+  });
+  await deleteTest(dir, "tests/a.probe.yaml");
+  await deleteTest(dir, "tests/b.probe.ts");
+  const [other] = await failure(() => deleteTest(dir, "tests/notes.txt"));
+  expect(other?.message).toContain("notes.txt");
+  await failure(() => deleteTest(dir, "c.probe.yaml"));
+  await access(join(dir, "c.probe.yaml"));
+  expect(await readdir(join(dir, "tests"))).toEqual(["notes.txt"]);
 });
 
 it("adds tags after a name at the end of the file", async () => {

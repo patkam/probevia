@@ -4,7 +4,9 @@ import {
   type Driver,
   defaultSettings,
   deleteFlow,
+  deleteTest,
   displayPath,
+  duplicateTest,
   type EnvironmentVariables,
   listDataFiles,
   markReviewed,
@@ -132,6 +134,16 @@ export function createHandlers(
     "tests.list": ({ path }) => inTurn(() => listTests(path, defaultBrowser())),
     "tests.rename": async ({ path, file, name }) => {
       await inTurn(() => renameTest(path, file, name));
+      return null;
+    },
+    "tests.duplicate": async ({ path, file, name }) => ({
+      file: displayPath(
+        await inTurn(() => duplicateTest(path, file, name)),
+        path,
+      ),
+    }),
+    "tests.delete": async ({ path, file }) => {
+      await inTurn(() => deleteTest(path, file));
       return null;
     },
     "tests.setTags": async ({ path, file, tags }) => {

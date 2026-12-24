@@ -289,6 +289,9 @@ export const english: Readonly<Record<string, string>> = {
   '"{0}" อยู่นอกโฟลเดอร์ tests/': '"{0}" is outside the tests/ folder',
   "แก้ชื่อของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น":
     "The name of a TypeScript test can be changed only in its file",
+  "ทำสำเนา test ที่เขียนเป็น TypeScript ในแอปไม่ได้ ให้คัดลอกไฟล์แล้วแก้ชื่อในไฟล์":
+    "A TypeScript test cannot be duplicated in the app. Copy the file and change the name in it",
+  '"{0}" ไม่ใช่ test file': '"{0}" is not a test file',
   "แก้ tag ของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น":
     "The tags of a TypeScript test can be changed only in its file",
   'มีไฟล์ {0} อยู่ในชุด "{1}" แล้ว': 'The suite "{1}" already has a file named {0}',
