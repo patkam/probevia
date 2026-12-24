@@ -102,6 +102,7 @@ export async function engine(
         processEnv: {},
         isBrowserInstalled: () => false,
         downloadBrowser: async () => true,
+        cli: ["/app/node", "/app/cli.mjs"],
         ...options,
       },
       send,

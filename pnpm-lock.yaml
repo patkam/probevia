@@ -321,6 +321,9 @@ importers:
       '@probevia/driver-web':
         specifier: workspace:*
         version: link:../../packages/driver-web
+      '@probevia/mcp':
+        specifier: workspace:*
+        version: link:../../packages/mcp
       '@probevia/messages':
         specifier: workspace:*
         version: link:../../packages/messages
@@ -349,6 +352,9 @@ importers:
       playwright-core:
         specifier: 1.63.0
         version: 1.63.0
+      probevia:
+        specifier: workspace:*
+        version: link:../../packages/cli
     optionalDependencies:
       ffmpeg-static:
         specifier: ^5.3.0

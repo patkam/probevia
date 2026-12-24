@@ -59,7 +59,8 @@ export const settingsSchema = z.strictObject({
     .describe("จำนวนการ run ล่าสุดที่เก็บไว้ ที่เก่ากว่านั้นถูกลบ"),
 });
 
-const allowedDomain = /^(\*\.)?(\[[\da-f:.]+\]|[^\s/:*?#@[\]]+)(:\d+)?$/i;
+export const allowedDomain =
+  /^(\*\.)?(\[[\da-f:.]+\]|[^\s/:*?#@[\]]+)(:\d+)?$/i;
 
 const targetsSchema = z.record(
   nonEmptyString,
@@ -97,6 +98,10 @@ export const configSchema = z.strictObject({
     .describe("การตั้งค่าของข้อมูลใช้ครั้งเดียวใน pools/"),
   mcp: z
     .strictObject({
+      enabled: z
+        .boolean()
+        .optional()
+        .describe("false คือ MCP server ไม่ทำตามคำสั่งของ AI ไม่ใส่คือ true"),
       allowlist: z
         .array(
           z

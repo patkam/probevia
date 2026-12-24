@@ -85,6 +85,9 @@ export interface PreparedPart {
   completions: ReadonlyMap<number, StepCompletion>;
   keptSession?: KeptSession;
   script?: PreparedScript;
+  fileSteps?: number[];
+  fileStepCount?: number;
+  revise?(step: Step, fileStep: number): ExpandedStep[];
 }
 
 export interface PreparedTest extends PreparedPart {
@@ -272,6 +275,17 @@ function prepareTest(
         ),
       ),
       ...(keptSession ? { keptSession } : {}),
+      fileSteps: steps.map(({ fileStep = 0 }) => fileStep),
+      fileStepCount: test[field]?.length ?? 0,
+      revise: (step, fileStep) => {
+        const place = source.positionOf([field, fileStep]);
+        const from = new CallSource({ file, ...place });
+        const revised = expand(from, [step], { field: "steps" });
+        if (revised.diagnostics.length > 0) {
+          throw new ProbeviaError(revised.diagnostics);
+        }
+        return revised.steps.map((item) => ({ ...item, fileStep }));
+      },
     };
   };
   const scriptOf = (script: ProbeBody): PreparedPart => ({

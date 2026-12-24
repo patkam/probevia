@@ -9,6 +9,7 @@ import type { DownloadFolder } from "./download-folder.js";
 import type {
   Driver,
   DriverSession,
+  SessionOptions,
   SessionRecording,
   SessionState,
 } from "./driver.js";
@@ -21,6 +22,7 @@ import { createProbe } from "./probe.js";
 import type { TestPools } from "./run-pools.js";
 import type { RunOptions, StepResult } from "./run-results.js";
 import { looksSecret } from "./secrets.js";
+import type { StepDebugger } from "./step-debugger.js";
 import { StepError } from "./step-error.js";
 import { type FinishedStep, StepRecorder } from "./step-recorder.js";
 import { StorageDiff } from "./storage-diff.js";
@@ -132,6 +134,7 @@ export class TestAttempt {
       if (!this.#isStopping()) this.#stopped = undefined;
       await this.#runPart(part, "afterEach");
     }
+    if (!this.#failure) await this.#options.options.debug?.allPassed();
     await this.#recorder.flush();
     clearTimeout(this.#nextPreview);
     await this.#previewing;
@@ -163,11 +166,13 @@ export class TestAttempt {
   }
 
   async #runPart(
-    { steps, positions, completions, keptSession, script }: PreparedPart,
+    part: PreparedPart,
     phase: HookName | undefined,
   ): Promise<void> {
     if (this.#cannotOpen) return;
     this.#phase = phase;
+    const { steps, positions, completions, keptSession, script } = part;
+    const { debug } = this.#options.options;
     try {
       if (!script) {
         const expanded = steps.map((step, index): ExpandedStep => {
@@ -177,7 +182,8 @@ export class TestAttempt {
             ...completions.get(index),
           };
         });
-        await this.#runSteps(expanded, keptSession);
+        if (debug) await this.#debugSteps(expanded, part, debug);
+        else await this.#runSteps(expanded, keptSession);
       } else if (!this.#stopped) {
         await this.#runScript(script);
       }
@@ -258,6 +264,45 @@ export class TestAttempt {
       if (kept && !this.#stopped && index + 1 === kept.stepCount) {
         await this.#saveState(kept);
       }
+    }
+  }
+
+  async #debugSteps(
+    steps: readonly ExpandedStep[],
+    { fileSteps = [], fileStepCount = 0 }: PreparedPart,
+    debug: StepDebugger,
+  ): Promise<void> {
+    if (!this.#isStopping()) await this.#openFresh();
+    for (let index = 0; index < fileStepCount; index += 1) {
+      const place = { phase: this.#phase ?? "steps", index } as const;
+      const planned = () =>
+        debug.changeOf(place) ??
+        steps.filter((_, position) => fileSteps[position] === index);
+      let group = planned();
+      let at = 0;
+      let error: string | undefined;
+      while (at < group.length) {
+        const { step, origin } = group[at] as ExpandedStep;
+        await debug.beforeStep({
+          ...place,
+          step,
+          calls: origin.calls,
+          isFirst: at === 0,
+          ...(error === undefined ? {} : { error }),
+        });
+        if (at === 0) group = planned();
+        const next = group[at];
+        if (next && !this.#isStopping()) {
+          this.#stepCount += 1;
+          ({ error } = await this.#perform(next, this.#stepCount));
+          if (error === undefined) at += 1;
+        }
+        if (this.#isStopping()) {
+          this.#fail({ message: stoppedMessage });
+          return;
+        }
+      }
+      if (group.length > 0) debug.stepPassed(place);
     }
   }
 
@@ -521,7 +566,8 @@ export class TestAttempt {
     const { test, project, driver, options, recordingDir } = this.#options;
     const { capture, network } = project.config.settings;
     this.#opened += 1;
-    return driver.open({
+    const { debug } = options;
+    const sessionOptions: SessionOptions = {
       config: project.config,
       testFile: test.file,
       browser: test.browser,
@@ -536,7 +582,10 @@ export class TestAttempt {
         video: capture.video !== "off",
         network,
       },
-    });
+    };
+    return debug
+      ? debug.open(driver, sessionOptions)
+      : driver.open(sessionOptions);
   }
 
   async #close(): Promise<Failure | undefined> {

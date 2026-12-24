@@ -76,6 +76,7 @@ settings:
 
 ```yaml
 mcp:
+  enabled: true
   allowlist:
     - shop.example.com
     - localhost:3000
@@ -83,5 +84,6 @@ mcp:
   allowAddTargets: false
 ```
 
+- **`enabled`:** `false` ให้ MCP server ไม่ทำตามคำสั่งของ AI ใน project นี้ ค่าเริ่มต้นคือ `true` แก้แล้วมีผลกับคำสั่งถัดไปทันที
 - **`allowlist`:** โดเมนที่ AI เปิดได้ ไม่ใส่จะเป็นโดเมนของเว็บเป้าหมายใน environment ที่ใช้ ถ้าใส่จะใช้เฉพาะรายการนี้ ไม่ใส่ port คือทุก port ส่วน `*.` คือ subdomain ทั้งหมดแต่ไม่รวมโดเมนหลัก
 - **`allowAddTargets`:** `true` ให้เว็บที่ AI เพิ่มด้วย `add_target` เปิดได้ทันที ค่าเริ่มต้นคือ `false`

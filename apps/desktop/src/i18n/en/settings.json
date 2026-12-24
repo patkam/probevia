@@ -74,5 +74,23 @@
   "downloading": "Downloading {{browser}}",
   "downloadStarting": "Starting the download",
   "downloadProgress": "File {{file}} · {{percent}}% of {{megabytes}} MB",
-  "downloadFailed": "The download failed. Check your internet connection and try again."
+  "downloadFailed": "The download failed. Check your internet connection and try again.",
+  "mcp": {
+    "title": "MCP server for AI",
+    "on": "On",
+    "help": "Lets Claude or another AI open your site, run tests and draft new ones for you to review. It works on this computer and logs every command",
+    "offHelp": "It is off. A connected AI can do nothing until you turn it on",
+    "setup": "Copy this into the settings of Claude Desktop",
+    "setupHelp": "In Claude Desktop, open Settings > Developer > Edit Config, paste this into the file, then quit the program completely and open it again. If the file already has mcpServers, add only the probevia part",
+    "copy": "Copy text",
+    "allowlist": "The AI can open only the domains in this list",
+    "noDomains": "No domains yet. The AI cannot open any site",
+    "add": "Add",
+    "domain": "Domain the AI may open",
+    "domainHint": "For example staging.example.com",
+    "openLog": "Open the MCP log",
+    "noLog": "There is no log yet, because no AI has done anything"
+  },
+  "badDomain": "Use a domain such as shop.example.com, *.staging.example.com or localhost:3000",
+  "domainTaken": "This domain is already in the list"
 }

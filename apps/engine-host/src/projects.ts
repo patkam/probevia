@@ -30,6 +30,7 @@ import {
 } from "@probevia/protocol";
 import type { Browser, ProjectConfig } from "@probevia/schema";
 import { toProblem } from "./failures.js";
+import { readMcp } from "./mcp.js";
 
 async function exists(path: string): Promise<boolean> {
   return stat(path).then(
@@ -187,6 +188,7 @@ export async function readSettings(
   path: string,
   processEnv: EnvironmentVariables,
   defaultBrowser: Browser,
+  cli: readonly string[],
 ): Promise<ProjectSettings> {
   const config = await readConfig(configOf(path));
   const { environments = {}, defaultEnv } = config;
@@ -215,6 +217,7 @@ export async function readSettings(
     capture: { ...defaultSettings.capture, ...config.settings?.capture },
     network,
     resultsDir,
+    mcp: await readMcp(path, config, processEnv, cli),
     secrets: await readSecretStatus(
       path,
       names.length > 0 ? names : [""],

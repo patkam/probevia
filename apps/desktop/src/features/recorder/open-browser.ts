@@ -13,8 +13,14 @@ type OpenParams = Omit<
   "path" | "environment" | "labels" | "record"
 >;
 
-export function useOpenBrowser(path: string) {
+export function useElementLabels(): ParamsOf<"record.start">["labels"] {
   const { t } = useTranslation("inspector");
+  return Object.fromEntries(
+    elementKinds.map((kind) => [kind, t(`kind.${kind}`)]),
+  ) as ParamsOf<"record.start">["labels"];
+}
+
+export function useOpenBrowser(path: string) {
   const { saved } = useAppState();
   const call = useCall();
   const attempt = useAttempt();
@@ -22,9 +28,7 @@ export function useOpenBrowser(path: string) {
   const { start } = useRecording();
   const { data: project } = useProjectQuery("project.summary", { path });
   const environment = chosenEnvironment(saved, project);
-  const labels = Object.fromEntries(
-    elementKinds.map((kind) => [kind, t(`kind.${kind}`)]),
-  ) as ParamsOf<"record.start">["labels"];
+  const labels = useElementLabels();
 
   return (name: string, params: OpenParams, purpose: RecordingPurpose) =>
     attempt(() =>

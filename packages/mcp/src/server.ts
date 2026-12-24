@@ -76,6 +76,7 @@ export function createServer(options: McpOptions): ProbeviaServer {
     let ok = true;
     let text: string;
     try {
+      await workspace.checkEnabled();
       const tool = tools.find((candidate) => candidate.name === name);
       text = await callTool(tool, name, input, call);
     } catch (error) {

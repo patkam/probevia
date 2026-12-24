@@ -58,6 +58,7 @@ it("adds pasted rows to the pool and its file", async () => {
   await writeFile(calls.csv, "code\nC-900\n");
   await user.click(await button("เลือกไฟล์ CSV"));
   await screen.findByText("เหลือ 102 จาก 102");
+  await waitFor(() => expect(screen.queryByLabelText(/^วาง CSV/)).toBeNull());
   calls.csv = undefined;
   await user.click(await button("นำเข้า CSV"));
   await user.click(await button("เลือกไฟล์ CSV"));
