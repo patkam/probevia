@@ -59,6 +59,12 @@ it("runs a command of the shell and saves what it printed", async () => {
   });
 }, 20_000);
 
+it("keeps Thai text that the shell itself prints", async () => {
+  const { saved, error } = await shell({ run: "echo สวัสดี", saveAs: "said" });
+  expect(error).toBeUndefined();
+  expect(saved).toEqual({ said: "สวัสดี" });
+}, 20_000);
+
 it("fails on another exit code, with the end of the output", async () => {
   const files = {
     "bad.mjs":

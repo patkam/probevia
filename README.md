@@ -10,7 +10,9 @@ There are three ways in, all on the same engine and the same test files:
 | --------------- | -------------------------------------------------------------------------- | ----------- |
 | Developers      | The CLI: `probevia run` with YAML or TypeScript tests                      | Works today |
 | AI agents       | [MCP server](docs/mcp.md): runs tests and drafts new ones for you to check | Works today |
-| QA without code | A desktop app that records tests, for Windows and macOS                    | Being built |
+| QA without code | A desktop app that records tests, for Windows and macOS                    | On Windows  |
+
+![The step editor of the desktop app](docs/images/app-en.png)
 
 ![Report of a run in which one of three tests failed](docs/images/report-en.png)
 
