@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  playwright-core@1.63.0: 44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6
+  playwright-core@1.63.0: 1f38da213a2c8c06170c4b9991ecb8bf32f79e4657c263c7e4dfe819624cbef4
 
 importers:
 
@@ -311,7 +311,7 @@ importers:
         version: 31.3.0
       playwright-core:
         specifier: 1.63.0
-        version: 1.63.0(patch_hash=44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6)
+        version: 1.63.0(patch_hash=1f38da213a2c8c06170c4b9991ecb8bf32f79e4657c263c7e4dfe819624cbef4)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -442,7 +442,7 @@ importers:
         version: 0.28.2
       playwright-core:
         specifier: 1.63.0
-        version: 1.63.0(patch_hash=44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6)
+        version: 1.63.0(patch_hash=1f38da213a2c8c06170c4b9991ecb8bf32f79e4657c263c7e4dfe819624cbef4)
       probevia:
         specifier: workspace:*
         version: link:../../packages/cli
@@ -600,7 +600,7 @@ importers:
         version: link:../schema
       playwright-core:
         specifier: 1.63.0
-        version: 1.63.0(patch_hash=44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6)
+        version: 1.63.0(patch_hash=1f38da213a2c8c06170c4b9991ecb8bf32f79e4657c263c7e4dfe819624cbef4)
 
   packages/fonts: {}
 
@@ -696,7 +696,7 @@ importers:
         version: 1.95.0(@types/react@19.3.4)(react@19.3.1)
       playwright-core:
         specifier: 1.63.0
-        version: 1.63.0(patch_hash=44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6)
+        version: 1.63.0(patch_hash=1f38da213a2c8c06170c4b9991ecb8bf32f79e4657c263c7e4dfe819624cbef4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -7589,7 +7589,7 @@ snapshots:
       mlly: 1.8.2
       pathe: 2.0.3
 
-  playwright-core@1.63.0(patch_hash=44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6): {}
+  playwright-core@1.63.0(patch_hash=1f38da213a2c8c06170c4b9991ecb8bf32f79e4657c263c7e4dfe819624cbef4): {}
 
   possible-typed-array-names@1.1.0: {}
 
