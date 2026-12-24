@@ -1,43 +1,61 @@
 import { execFileSync } from "node:child_process";
 import { waitFor } from "./processes.mjs";
 
-const script = `
-on run {wanted, press}
+const textsOf = `
+on textsOf(item_)
+  set texts to {}
+  tell application "System Events"
+    try
+      set end of texts to (name of item_) as text
+    end try
+    try
+      set end of texts to (description of item_) as text
+    end try
+    try
+      set end of texts to (value of item_) as text
+    end try
+  end tell
+  return texts
+end textsOf
+
+on itemsOnPage()
   tell application "System Events"
     tell (first process whose bundle identifier is "dev.probevia.desktop")
-      set found to false
-      repeat with item_ in (entire contents of window 1)
-        try
-          set texts to {name of item_, description of item_, value of item_}
-          if texts contains wanted then
-            set found to true
-            if press is "press" and role of item_ is "AXButton" then
-              click item_
-              return "pressed"
-            end if
-          end if
-        end try
-      end repeat
-      if press is "look" and found then return "found"
-      return "missing"
+      return entire contents of window 1
     end tell
   end tell
+end itemsOnPage
+
+on roleOf(item_)
+  tell application "System Events" to return (role of item_) as text
+end roleOf
+`;
+
+const script = `
+${textsOf}
+on run {action, wanted}
+  repeat with item_ in itemsOnPage()
+    if textsOf(item_) contains wanted then
+      if action is "look" then return "found"
+      if roleOf(item_) is "AXButton" then
+        tell application "System Events" to click item_
+        return "pressed"
+      end if
+    end if
+  end repeat
+  return "missing"
 end run
 `;
 
 const listing = `
-tell application "System Events"
-  tell (first process whose bundle identifier is "dev.probevia.desktop")
-    set lines_ to {}
-    repeat with item_ in (entire contents of window 1)
-      try
-        set end of lines_ to (role of item_) & " | " & (name of item_) & " | " & (description of item_)
-      end try
-    end repeat
-    set AppleScript's text item delimiters to linefeed
-    return lines_ as text
-  end tell
-end tell
+${textsOf}
+set lines_ to {}
+repeat with item_ in itemsOnPage()
+  set AppleScript's text item delimiters to " | "
+  set end of lines_ to roleOf(item_) & ": " & (textsOf(item_) as text)
+end repeat
+set AppleScript's text item delimiters to linefeed
+return lines_ as text
 `;
 
 function ask(...args) {
@@ -57,7 +75,7 @@ async function until(wanted, action, answer, timeoutMs) {
   await waitFor(
     `${action} "${wanted}"`,
     () => {
-      last = ask(wanted, action);
+      last = ask(action, wanted);
       return last === answer;
     },
     timeoutMs,
