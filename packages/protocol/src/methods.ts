@@ -131,6 +131,12 @@ export const methodParams = {
     file: nonEmptyString,
     name: nonEmptyString,
   }),
+  "tests.duplicate": z.strictObject({
+    path,
+    file: nonEmptyString,
+    name: nonEmptyString,
+  }),
+  "tests.delete": z.strictObject({ path, file: nonEmptyString }),
   "tests.setTags": z.strictObject({
     path,
     file: nonEmptyString,
@@ -319,6 +325,8 @@ export interface MethodResults {
   "project.overview": ProjectOverview;
   "tests.list": TestList;
   "tests.rename": null;
+  "tests.duplicate": { file: string };
+  "tests.delete": null;
   "tests.setTags": null;
   "tests.move": { file: string };
   "test.open": OpenedTest;

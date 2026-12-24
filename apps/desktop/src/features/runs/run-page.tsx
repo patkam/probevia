@@ -19,6 +19,7 @@ import { Button } from "../../components/ui/button.js";
 import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { classNames } from "../../components/ui/class-names.js";
 import { PageHeader } from "../../components/ui/page-header.js";
+import { RunFailedButton } from "../tests/run-failed-button.js";
 import { StepText } from "../tests/step-text.js";
 import { useOpenReport } from "./run-table.js";
 import { type StepState, StepStatus } from "./step-status.js";
@@ -201,6 +202,7 @@ function RunDetails({ run }: { run: LiveRun }) {
         )}
         {finished && (
           <>
+            <RunFailedButton path={run.path} ofRun={run} />
             <Button onClick={() => openReport(finished.reportFile)}>
               {t("openReport")}
             </Button>

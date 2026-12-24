@@ -71,5 +71,20 @@
   "rowsInExcel": "Rows of an .xlsx file are added and removed in Excel",
   "removeRow": "Remove row {{number}}",
   "removeRowConfirm": "Remove this row",
-  "removeRowHelp": "The row is removed from {{file}} right away. Other tests that use the same file lose it too"
+  "removeRowHelp": "The row is removed from {{file}} right away. Other tests that use the same file lose it too",
+  "runFailed_one": "Run failed test ({{count}})",
+  "runFailed_other": "Run failed tests ({{count}})",
+  "duplicate": "Duplicate",
+  "duplicateNamed": "Duplicate {{name}}",
+  "duplicateName": "Name of the copy",
+  "duplicateHelp": "The copy is a new file in the same suite. You can change it without affecting the original.",
+  "duplicateConfirm": "Create copy",
+  "copyOf": "{{name}} (copy)",
+  "copyOfNumbered": "{{name}} (copy {{number}})",
+  "typescriptCopy": "To duplicate a TypeScript test, copy its file yourself",
+  "delete": "Delete test",
+  "deleteNamed": "Delete {{name}}",
+  "deleteHelp": "{{file}} will be deleted from this computer. The app cannot bring it back. Past results stay.",
+  "deleteOthers": "These tests are in the same file and will be deleted too",
+  "deleteConfirm": "Delete"
 }

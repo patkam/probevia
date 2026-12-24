@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readFile, stat, writeFile } from "node:fs/promises";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, it } from "vitest";
@@ -105,6 +105,69 @@ it("renames a test from the list and from its page", async () => {
   expect(text).toBe(
     files["tests/find.probe.yaml"].replace("Find a product", "ค้นหาสินค้า 2"),
   );
+});
+
+it("duplicates a test and opens the copy", async () => {
+  const path = await shop(files);
+  const { user } = await openApp({ projects: [path] });
+  expect(
+    await screen.findByRole("button", { name: "ทำสำเนา เขียนโค้ด" }),
+  ).toHaveProperty("disabled", true);
+  await user.click(await button("ทำสำเนา ใส่ตะกร้า"));
+  const name = screen.getByLabelText<HTMLInputElement>("ชื่อของสำเนา");
+  expect(name.value).toBe("ใส่ตะกร้า (สำเนา)");
+  await user.clear(name);
+  await screen.findByText("ต้องมีชื่อเทสต์");
+  await user.type(name, "{Enter}ใส่ตะกร้า (สำเนา){Enter}");
+  await screen.findByRole("heading", { name: "ใส่ตะกร้า (สำเนา)" });
+  const file = "tests/cart/ใส่ตะกร้า (สำเนา).probe.yaml";
+  await screen.findByText(file);
+  expect(await readFile(join(path, file), "utf8")).toBe(
+    files["tests/cart/add.probe.yaml"].replace("ใส่ตะกร้า", "ใส่ตะกร้า (สำเนา)"),
+  );
+  await user.click(nav("เทสต์ทั้งหมด"));
+  await user.click(await button("ทำสำเนา ใส่ตะกร้า"));
+  await screen.findByDisplayValue("ใส่ตะกร้า (สำเนา 2)");
+  await user.click(await button("ยกเลิก"));
+  expect(names()).toHaveLength(5);
+});
+
+it("deletes a test with its unsaved steps after asking", async () => {
+  const path = await shop(files);
+  const { user } = await openApp({ projects: [path] });
+  await user.click(await button("ลบ Find a product"));
+  await user.click(await button("ยกเลิก"));
+  await user.click(await button("ลบ Find a product"));
+  await screen.findByText(/tests\/find\.probe\.yaml/);
+  await user.click(await button("ลบเลย"));
+  await waitFor(() => expect(names()).toHaveLength(3));
+  expect(await readdir(join(path, "tests"))).not.toContain("find.probe.yaml");
+
+  await user.click(await button("ใส่ตะกร้า"));
+  await user.click(await button("ลบ step 1"));
+  await screen.findByText("ยังไม่บันทึก");
+  await user.click(await button("ลบ ใส่ตะกร้า"));
+  await user.click(await button("ลบเลย"));
+  await waitFor(() => expect(names()).toHaveLength(2));
+  await writeFile(
+    join(path, "tests/cart/add.probe.yaml"),
+    files["tests/cart/add.probe.yaml"],
+  );
+  await button("เปิด ใส่ตะกร้า");
+  expect(screen.queryByText("ยังไม่บันทึก")).toBeNull();
+});
+
+it("names the other tests of a TypeScript file before deleting it", async () => {
+  const path = await shop({
+    "tests/two.probe.ts":
+      'import { test } from "@probevia/test";\ntest("one", async () => {});\ntest("two", async () => {});\n',
+  });
+  const { user } = await openApp({ projects: [path], language: "en" });
+  await user.click(await button("Delete one"));
+  const dialog = within(await screen.findByRole("dialog"));
+  dialog.getByText("two");
+  await user.click(await button("Delete"));
+  await waitFor(() => expect(screen.queryByText("two")).toBeNull());
 });
 
 it("shows the steps of a test and warns about shell commands", async () => {

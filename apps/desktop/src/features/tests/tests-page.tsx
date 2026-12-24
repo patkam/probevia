@@ -21,6 +21,8 @@ import { useStartRun } from "../runs/start-run.js";
 import { EditTestDialog } from "./edit-test-dialog.js";
 import { filterTests, sortedUnique, type TestFilters } from "./filter-tests.js";
 import { RunAllButton } from "./run-all-button.js";
+import { RunFailedButton } from "./run-failed-button.js";
+import { TestActions } from "./test-actions.js";
 
 const everything = "*";
 const noFilters: TestFilters = { search: "" };
@@ -127,6 +129,7 @@ function TestRow({
           >
             <Pencil size={14} aria-hidden />
           </Button>
+          <TestActions path={path} test={test} unsaved={unsaved} size="small" />
         </span>
       </Cell>
     </tr>
@@ -277,6 +280,7 @@ export function TestsPage({ path }: { path: string }) {
     <>
       <PageHeader title={t("layout:tests")} above={path}>
         <EnvironmentSelect path={path} />
+        <RunFailedButton path={path} />
         <RunAllButton path={path} />
       </PageHeader>
       {error && <FailureText error={error} />}

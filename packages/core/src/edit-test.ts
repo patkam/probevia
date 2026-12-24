@@ -1,13 +1,21 @@
-import { mkdir, rename, stat } from "node:fs/promises";
-import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { mkdir, rename, rm, stat } from "node:fs/promises";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import type { DataSource } from "@probevia/schema";
 import { stringify } from "yaml";
 import { ProbeviaError } from "./diagnostics.js";
-import { isTypeScriptTest } from "./discover.js";
+import { isTestFile, isTypeScriptTest } from "./discover.js";
 import { safeFileName } from "./file-names.js";
 import { readText, replaceFile } from "./replace-file.js";
 import { parseTest } from "./test-loader.js";
-import { testsFolder } from "./write-test.js";
+import { testSuffix, testsFolder, writeNewFile } from "./write-test.js";
 import {
   deleteYamlLine,
   insertYamlAfter,
@@ -30,12 +38,18 @@ export function suiteOf(root: string, file: string): string {
   return parts.slice(0, -1).join("/");
 }
 
-async function editYamlTest(
+interface EditedTest {
+  file: string;
+  text: string;
+  updated: string;
+}
+
+async function editedYamlTest(
   root: string,
   path: string,
   refusal: string,
   edit: (text: string) => string,
-): Promise<void> {
+): Promise<EditedTest> {
   const file = insideTests(root, path);
   if (isTypeScriptTest(file)) {
     throw new ProbeviaError({ file, message: refusal });
@@ -44,6 +58,13 @@ async function editYamlTest(
   parseTest(file, text);
   const updated = edit(text);
   parseTest(file, updated);
+  return { file, text, updated };
+}
+
+async function editYamlTest(
+  ...edit: Parameters<typeof editedYamlTest>
+): Promise<void> {
+  const { file, text, updated } = await editedYamlTest(...edit);
   if (updated !== text) await replaceFile(file, updated);
 }
 
@@ -67,6 +88,28 @@ export async function renameTest(
     "แก้ชื่อของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น",
     (text) => setYamlValue(text, ["name"], name.trim()),
   );
+}
+
+export async function duplicateTest(
+  root: string,
+  path: string,
+  name: string,
+): Promise<string> {
+  const { file, updated } = await editedYamlTest(
+    root,
+    path,
+    "ทำสำเนา test ที่เขียนเป็น TypeScript ในแอปไม่ได้ ให้คัดลอกไฟล์แล้วแก้ชื่อในไฟล์",
+    (text) => setYamlValue(text, ["name"], name.trim()),
+  );
+  return writeNewFile(dirname(file), name, testSuffix, updated);
+}
+
+export async function deleteTest(root: string, path: string): Promise<void> {
+  const file = insideTests(root, path);
+  if (!isTestFile(file)) {
+    throw new ProbeviaError({ message: `"${path}" ไม่ใช่ test file` });
+  }
+  await rm(file);
 }
 
 export async function setTestTags(

@@ -70,5 +70,19 @@
   "rowsInExcel": "เพิ่มและลบแถวของไฟล์ .xlsx ได้ใน Excel",
   "removeRow": "ลบแถวที่ {{number}}",
   "removeRowConfirm": "ลบแถวนี้",
-  "removeRowHelp": "แถวนี้จะหายจากไฟล์ {{file}} ทันที เทสต์อื่นที่ใช้ไฟล์เดียวกันจะไม่มีแถวนี้ด้วย"
+  "removeRowHelp": "แถวนี้จะหายจากไฟล์ {{file}} ทันที เทสต์อื่นที่ใช้ไฟล์เดียวกันจะไม่มีแถวนี้ด้วย",
+  "runFailed_other": "รันที่พัง ({{count}})",
+  "duplicate": "ทำสำเนา",
+  "duplicateNamed": "ทำสำเนา {{name}}",
+  "duplicateName": "ชื่อของสำเนา",
+  "duplicateHelp": "สำเนาเป็นไฟล์ใหม่ในชุดเดียวกัน แก้ได้โดยไม่กระทบเทสต์เดิม",
+  "duplicateConfirm": "สร้างสำเนา",
+  "copyOf": "{{name}} (สำเนา)",
+  "copyOfNumbered": "{{name}} (สำเนา {{number}})",
+  "typescriptCopy": "ทำสำเนาเทสต์ TypeScript ได้โดยคัดลอกไฟล์เอง",
+  "delete": "ลบเทสต์",
+  "deleteNamed": "ลบ {{name}}",
+  "deleteHelp": "ไฟล์ {{file}} จะถูกลบออกจากเครื่อง กู้คืนจากในแอปไม่ได้ ส่วนผลการรันที่ผ่านมายังอยู่",
+  "deleteOthers": "เทสต์เหล่านี้อยู่ในไฟล์เดียวกัน จะถูกลบด้วย",
+  "deleteConfirm": "ลบเลย"
 }
