@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { followRun, stepsOf } from "../src/app/current-run.js";
 import { useFormat } from "../src/app/format.js";
+import { oneAtATime } from "../src/app/one-at-a-time.js";
 import type { Platform } from "../src/app/platform.js";
 import {
   baseName,
@@ -152,4 +153,27 @@ it("follows a run from its events", () => {
   expect(
     followRun(undefined, { type: "testStarted", runId: "1", test: 0 }),
   ).toBe(undefined);
+});
+
+it("finishes a refresh before the next, however often the project changes", async () => {
+  const refreshes: PromiseWithResolvers<void>[] = [];
+  const started: string[] = [];
+  const refresh = oneAtATime((path: string) => {
+    started.push(path);
+    const next = Promise.withResolvers<void>();
+    refreshes.push(next);
+    return next.promise;
+  });
+  const done = refresh("/a");
+  await refresh("/a");
+  await refresh("/a");
+  void refresh("/b");
+  expect(started).toEqual(["/a", "/b"]);
+  refreshes[0]?.resolve();
+  await vi.waitFor(() => expect(started).toEqual(["/a", "/b", "/a"]));
+  refreshes[2]?.resolve();
+  await done;
+  expect(started).toHaveLength(3);
+  void refresh("/a");
+  expect(started).toHaveLength(4);
 });
