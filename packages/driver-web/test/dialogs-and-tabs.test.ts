@@ -1,9 +1,16 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { type DriverSession, defaultSettings } from "@probevia/core";
+import {
+  type DriverSession,
+  defaultSettings,
+  type SessionOptions,
+} from "@probevia/core";
 import type { Step } from "@probevia/schema";
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { chromium, firefox, webkit } from "playwright-core";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { webDriver } from "../src/index.js";
+import { StepRunner } from "../src/steps.js";
+import { Tabs } from "../src/tabs.js";
 import {
   newBrowserStepMs,
   newBrowserTestMs,
@@ -211,6 +218,36 @@ it(
       "ไม่มีแท็บที่ 2 ตอนนี้เปิดอยู่ 1 แท็บ",
     );
     await expect(run({ tab: "close" })).rejects.toThrow("เหลือแท็บเดียว");
+  },
+  newBrowserTestMs,
+);
+
+it(
+  "accepts a key that closes the tab before the browser says so",
+  async () => {
+    const browser = await { chromium, firefox, webkit }[testedBrowser].launch();
+    const context = await browser.newContext();
+    const first = await context.newPage();
+    const tabs = new Tabs(first);
+    const page = await context.newPage();
+    tabs.visit(page);
+    vi.spyOn(page.keyboard, "press").mockImplementation(async () => {
+      setTimeout(() => page.close(), 50);
+      throw new Error("Protocol error (Input.dispatchKeyEvent): Page closed");
+    });
+    await new StepRunner(tabs, {} as SessionOptions).execute(
+      { press: "Escape" },
+      {
+        timeoutMs: 5000,
+        signal: AbortSignal.timeout(5000),
+        usedFallback: () => {},
+        attachScreenshot: async () => {},
+        saveValue: () => {},
+        saveDownload: async () => {},
+      },
+    );
+    expect(tabs.open).toEqual([first]);
+    await browser.close();
   },
   newBrowserTestMs,
 );

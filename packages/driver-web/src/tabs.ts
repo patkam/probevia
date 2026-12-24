@@ -1,7 +1,11 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { StepError } from "@probevia/core";
 import type { StepActions } from "@probevia/schema";
 import type { Page } from "playwright-core";
 import type { StepClock } from "./poll.js";
+
+const closeEventTimeoutMs = 1000;
+const closeEventIntervalMs = 20;
 
 export class Tabs {
   #pages: Page[];
@@ -21,6 +25,15 @@ export class Tabs {
   get current(): Page {
     const last = this.#visited.findLast((page) => !page.isClosed());
     return last ?? this.open[0] ?? (this.#visited.at(-1) as Page);
+  }
+
+  async wentOnWithout(page: Page, error: unknown): Promise<boolean> {
+    const waitUntil = performance.now() + closeEventTimeoutMs;
+    const saysClosed = /closed/i.test(String(error));
+    while (saysClosed && !page.isClosed() && performance.now() < waitUntil) {
+      await sleep(closeEventIntervalMs);
+    }
+    return page.isClosed() && this.open.length > 0;
   }
 
   visit(page: Page): void {
