@@ -23,6 +23,15 @@ const platform: Platform = {
   setTitle: async (title) => {
     document.title = title;
   },
+  appVersion: async () => ({ version: "0.1.0", canUpdate: true }),
+  findUpdate: async () => {
+    const version = params.get("update");
+    return version === null ? null : { version, notes: params.get("notes") };
+  },
+  installUpdate: async (onProgress) => {
+    onProgress({ received: 42, total: 100 });
+    await new Promise(() => {});
+  },
 };
 
 void startApp(platform, document.getElementById("root") as HTMLElement);

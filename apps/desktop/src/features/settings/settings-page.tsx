@@ -26,6 +26,7 @@ import {
   type Save,
   type SectionProps,
 } from "./parts.js";
+import { UpdatesCard } from "./updates-card.js";
 
 function RunningSection({ settings, save }: SectionProps) {
   const { t } = useTranslation("settings");
@@ -259,6 +260,7 @@ function ProjectSections({
       <div className="flex flex-wrap items-start gap-3.5">
         <div className="flex min-w-0 flex-[1_1_400px] flex-col gap-3.5">
           <LanguageCard />
+          <UpdatesCard />
           <WebsitesSection settings={data} save={save} />
           <CaptureSection settings={data} save={save} />
           <RunningSection settings={data} save={save} />
@@ -286,6 +288,7 @@ export function SettingsPage({
       {path === undefined ? (
         <>
           <LanguageCard />
+          <UpdatesCard />
           <BrowsersCard />
         </>
       ) : (

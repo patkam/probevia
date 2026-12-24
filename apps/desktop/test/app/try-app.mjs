@@ -2,16 +2,9 @@ import { spawn } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
-import { chromium } from "playwright-core";
 import { checkMcp } from "./mcp.mjs";
-import {
-  closeWindow,
-  descendantsOf,
-  listProcesses,
-  waitFor,
-  waitUntilGone,
-} from "./processes.mjs";
+import { closeAndCheck, openApp, showWhereItStopped } from "./opened-app.mjs";
+import { closeWindow } from "./processes.mjs";
 
 const modes = ["--once", "--reopen"];
 const mode = process.argv.find((argument) => modes.includes(argument));
@@ -19,9 +12,6 @@ const [command, ...args] = process.argv
   .slice(2)
   .filter((argument) => argument !== mode);
 const identifier = "dev.probevia.desktop";
-const appName = /^probevia-deskto(p|p\.exe)?$/i;
-const debugPort = 9333;
-const canDrive = process.platform === "win32";
 const root = resolve(import.meta.dirname, "../../../..");
 const pictures = resolve("app-pictures");
 
@@ -62,47 +52,6 @@ async function checkBundledMcp(project) {
     args: [cli, "mcp", "--project", project],
   };
   await checkMcp(JSON.stringify({ mcpServers: { probevia } }));
-}
-
-async function openApp() {
-  const started = spawn(command, args, {
-    stdio: "inherit",
-    shell: canDrive && !command.endsWith(".exe"),
-    env: {
-      ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}`,
-    },
-  });
-  started.on("error", (error) => {
-    throw error;
-  });
-  const app = await waitFor(
-    "the app to open",
-    () => listProcesses().find(({ name }) => appName.test(name)),
-    15 * 60_000,
-  );
-  await waitFor("the engine", () =>
-    descendantsOf(app.pid).find(({ name }) => name.startsWith("probevia-node")),
-  );
-  if (!canDrive) {
-    await sleep(3000);
-    return { app };
-  }
-  const browser = await waitFor("the page", () =>
-    chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`).catch(() => null),
-  );
-  const page = browser.contexts()[0].pages()[0];
-  await page.getByText("Engine ready").waitFor();
-  return { app, browser, page };
-}
-
-async function closeAndCheck({ app, browser }, close) {
-  const family = [app, ...descendantsOf(app.pid)];
-  console.log(`running: ${family.map(({ name }) => name).join(", ")}`);
-  await browser?.close();
-  close(app.pid);
-  await waitUntilGone(family);
-  console.log("closed, nothing left running");
 }
 
 async function openResult(page) {
@@ -157,13 +106,6 @@ async function startAllTests(page) {
   await page.getByRole("img", { name: "Passed" }).first().waitFor();
 }
 
-async function showWhereItStopped(browser) {
-  const page = browser?.contexts()[0]?.pages()[0];
-  if (!page) return;
-  await page.screenshot({ path: join(pictures, "stopped.png") });
-  console.error(`the page when it stopped:\n${await page.innerText("body")}`);
-}
-
 async function runInOldProject(page) {
   await page.getByText("Passed 1 of 1 times").waitFor();
   await page.getByRole("button", { name: "Tests", exact: true }).click();
@@ -180,7 +122,7 @@ const shop = spawn(process.execPath, [
 ]);
 let opened;
 try {
-  const first = await openApp();
+  const first = await openApp(command, args);
   opened = first.browser;
   if (mode === "--reopen") await runInOldProject(first.page);
   else if (first.page) {
@@ -190,13 +132,13 @@ try {
   await closeAndCheck(first, closeWindow);
   if (mode === undefined && !args.includes("dev")) {
     if (process.platform === "darwin") await checkBundledMcp(project);
-    const second = await openApp();
+    const second = await openApp(command, args);
     opened = second.browser;
     if (second.page) await startAllTests(second.page);
     await closeAndCheck(second, (pid) => process.kill(pid, "SIGKILL"));
   }
 } catch (error) {
-  await showWhereItStopped(opened).catch(() => undefined);
+  await showWhereItStopped(opened, pictures).catch(() => undefined);
   throw error;
 } finally {
   shop.kill();

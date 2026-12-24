@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { classNames } from "../components/ui/class-names.js";
 import { ProjectMenu } from "../features/projects/project-menu.js";
+import { UpdateButton } from "../features/updates/update-notice.js";
 import { useAppState } from "./app-state.js";
 import { Logo } from "./logo.js";
 import { type Screen, useNavigation } from "./navigation.js";
@@ -70,6 +71,7 @@ export function Sidebar() {
           );
         })}
       </div>
+      <UpdateButton className="mt-auto justify-center" />
     </nav>
   );
 }
