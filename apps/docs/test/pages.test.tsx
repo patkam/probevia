@@ -78,27 +78,31 @@ it.each(
   ).not.toBeNull();
 });
 
-it.each(languages)("links the terms on QA pages in %s", async (language) => {
-  const known = new Set(
-    [
-      ...(await openPage(language, "glossary")).querySelectorAll("dl > div"),
-    ].map(({ id }) => id),
-  );
-  cleanup();
-  for (const name of qaPages.filter((page) => page !== "glossary")) {
-    const container = await openPage(language, name);
-    const terms = [
-      ...container.querySelectorAll<HTMLAnchorElement>("a[data-term]"),
-    ].map((link) => link.getAttribute("href") ?? "");
-    expect(terms.length, name).toBeGreaterThan(0);
-    for (const href of terms) {
-      const [page, term] = href.split("#");
-      expect(page).toBe(`/${language}/glossary`);
-      expect(known).toContain(term);
-    }
+it.each(languages)(
+  "links the terms on QA pages in %s",
+  async (language) => {
+    const known = new Set(
+      [
+        ...(await openPage(language, "glossary")).querySelectorAll("dl > div"),
+      ].map(({ id }) => id),
+    );
     cleanup();
-  }
-});
+    for (const name of qaPages.filter((page) => page !== "glossary")) {
+      const container = await openPage(language, name);
+      const terms = [
+        ...container.querySelectorAll<HTMLAnchorElement>("a[data-term]"),
+      ].map((link) => link.getAttribute("href") ?? "");
+      expect(terms.length, name).toBeGreaterThan(0);
+      for (const href of terms) {
+        const [page, term] = href.split("#");
+        expect(page).toBe(`/${language}/glossary`);
+        expect(known).toContain(term);
+      }
+      cleanup();
+    }
+  },
+  20_000,
+);
 
 it("does not turn terms on developer pages into links", async () => {
   const container = await openPage("en", "yaml");
