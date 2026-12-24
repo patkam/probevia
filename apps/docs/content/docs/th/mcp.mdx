@@ -1,9 +1,9 @@
 ---
 title: MCP สำหรับ AI
-description: ให้ AI อย่าง Claude เปิดเว็บ ร่าง test รัน และอ่านผลให้
+description: ให้ AI เช่น Claude เปิดเว็บ ร่างเทสต์ รัน และสรุปผลให้
 ---
 
-`probevia mcp` เป็น [MCP](https://modelcontextprotocol.io) server ที่ทำงานบนเครื่องของคุณ AI เปิดได้เฉพาะโดเมนที่คุณอนุญาต
+`probevia mcp` เป็น [MCP](https://modelcontextprotocol.io) server ที่ทำงานในเครื่องของคุณ โดย AI เปิดได้เฉพาะโดเมนที่คุณอนุญาต
 
 ## Claude Code
 
@@ -19,11 +19,11 @@ claude mcp add probevia -- probevia mcp --project /Users/me/shop
 claude mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
 ```
 
-ตรวจด้วย `claude mcp list` ต้องขึ้นว่า Connected
+ตรวจการเชื่อมต่อด้วย `claude mcp list` สถานะต้องเป็น Connected
 
 ## Claude Desktop
 
-ถ้าใช้แอป ไปที่ตั้งค่า หาส่วน "MCP server ให้ AI ใช้ Probevia" แล้วกด "คัดลอกข้อความ" ถ้าไม่ใช้แอป เปิด Settings > Developer > Edit Config ใน Claude Desktop แล้วเพิ่มข้อความนี้ บน Windows ให้ใส่ `cmd` ใน `command` และใส่ `/c` กับ `probevia` ไว้หน้าสุดใน `args`
+ถ้าใช้แอป Probevia ให้ไปที่หน้าตั้งค่า หาส่วน "MCP server ให้ AI ใช้ Probevia" แล้วกด "คัดลอกข้อความ" ถ้าไม่ได้ใช้แอป ให้เปิด Settings > Developer > Edit Config ใน Claude Desktop แล้วเพิ่มข้อความด้านล่าง สำหรับ Windows ให้ใส่ `cmd` ใน `command` และใส่ `/c` กับ `probevia` ไว้หน้าสุดใน `args`
 
 ```json
 {
@@ -36,7 +36,7 @@ claude mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
 }
 ```
 
-ปิด Claude Desktop ให้สนิทแล้วเปิดใหม่
+ออกจาก Claude Desktop ทั้งหมด แล้วเปิดใหม่
 
 ## Codex
 
@@ -52,7 +52,7 @@ codex mcp add probevia -- probevia mcp --project /Users/me/shop
 codex mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
 ```
 
-ตรวจด้วย `/mcp` ใน Codex ค่านี้อยู่ใน `~/.codex/config.toml` ซึ่ง Codex CLI, extension ใน IDE และแอป ChatGPT บนเครื่องใช้ร่วมกัน ถ้าขึ้นว่าเปิด server ไม่ทัน ให้เพิ่ม `startup_timeout_sec = 30` ใต้ `[mcp_servers.probevia]` ดู[เอกสารของ Codex](https://learn.chatgpt.com/docs/extend/mcp)
+ตรวจการเชื่อมต่อด้วย `/mcp` ใน Codex การตั้งค่านี้เก็บไว้ใน `~/.codex/config.toml` ซึ่ง Codex CLI, extension ใน IDE และแอป ChatGPT ในเครื่องใช้ร่วมกัน ถ้าเปิด server ไม่ทันเวลา ให้เพิ่ม `startup_timeout_sec = 30` ใต้ `[mcp_servers.probevia]` ดู[เอกสารของ Codex](https://learn.chatgpt.com/docs/extend/mcp)
 
 ## Grok Build
 
@@ -68,7 +68,7 @@ grok mcp add probevia -- probevia mcp --project /Users/me/shop
 grok mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
 ```
 
-ตรวจด้วย `grok mcp doctor probevia` ต้องเจอ 13 tools ดู[เอกสารของ Grok Build](https://docs.grok.com/build/features/mcp-servers)
+ตรวจการเชื่อมต่อด้วย `grok mcp doctor probevia` ต้องพบ 13 tools ดู[เอกสารของ Grok Build](https://docs.grok.com/build/features/mcp-servers)
 
 ## Gemini CLI
 
@@ -84,32 +84,32 @@ gemini mcp add --scope user probevia probevia -- mcp --project /Users/me/shop
 gemini mcp add --scope user probevia cmd -- /c probevia mcp --project C:\Users\me\shop
 ```
 
-ตรวจด้วย `gemini mcp list` ต้องขึ้นว่า Connected ถ้าขึ้นว่า Disabled ให้เปิด `gemini` ในโฟลเดอร์นั้นแล้วเลือกเชื่อถือโฟลเดอร์ก่อน ดู[เอกสารของ Gemini CLI](https://geminicli.com/docs/tools/mcp-server)
+ตรวจการเชื่อมต่อด้วย `gemini mcp list` สถานะต้องเป็น Connected ถ้าเป็น Disabled ให้เปิด `gemini` ในโฟลเดอร์นั้น แล้วเลือกให้เชื่อถือโฟลเดอร์ก่อน ดู[เอกสารของ Gemini CLI](https://geminicli.com/docs/tools/mcp-server)
 
 ## Kiro
 
-ใส่ข้อความ JSON เดียวกับ Claude Desktop ใน `~/.kiro/settings/mcp.json` เพื่อใช้ทุกโฟลเดอร์ หรือใน `.kiro/settings/mcp.json` เพื่อใช้เฉพาะโฟลเดอร์ที่เปิดอยู่ Kiro ต่อ server เองเมื่อบันทึกไฟล์ ดู[เอกสารของ Kiro](https://kiro.dev/docs/mcp/configuration/)
+ใส่ข้อความ JSON เดียวกับ Claude Desktop ใน `~/.kiro/settings/mcp.json` เพื่อใช้ทุกโฟลเดอร์ หรือใน `.kiro/settings/mcp.json` เพื่อใช้เฉพาะโฟลเดอร์ที่เปิดอยู่ Kiro จะเชื่อมต่อ server ให้อัตโนมัติเมื่อบันทึกไฟล์ ดู[เอกสารของ Kiro](https://kiro.dev/docs/mcp/configuration/)
 
 ## AI ตัวอื่น
 
-โปรแกรมที่ตั้งค่าด้วย `mcpServers` ใช้ข้อความ JSON ของ Claude Desktop ได้ ถ้าใช้แอป Probevia โดยไม่มีคำสั่ง `probevia` ให้ใช้ `command` และ `args` จากข้อความที่คัดลอกจากแอป
+โปรแกรมที่ตั้งค่าด้วย `mcpServers` ใช้ข้อความ JSON เดียวกับ Claude Desktop ได้ ถ้าใช้แอป Probevia โดยไม่มีคำสั่ง `probevia` ให้ใช้ `command` และ `args` จากข้อความที่คัดลอกจากแอป
 
-## ลองสั่ง
+## ตัวอย่างคำสั่ง
 
-- "เปิดหน้าแรก ค้นหาคำว่า หูฟัง ถ่ายภาพ แล้วบอกว่าเจออะไรบ้าง"
-- "บันทึกที่ทำเมื่อกี้เป็น test ชื่อ ค้นหาหูฟัง แล้วรัน"
-- "รัน test ทั้งหมด แล้วบอกว่าตัวไหนพังเพราะอะไร"
+- "เปิดหน้าแรก ค้นหาคำว่า หูฟัง ถ่ายภาพ แล้วสรุปว่าพบอะไรบ้าง"
+- "บันทึกขั้นตอนเมื่อกี้เป็นเทสต์ชื่อ ค้นหาหูฟัง แล้วรัน"
+- "รันเทสต์ทั้งหมด แล้วบอกว่าเทสต์ไหนพังเพราะอะไร"
 
-test ที่ AI บันทึกมี `needsReview: true` และยังไม่มีการตรวจผล ให้อ่านแต่ละ step เพิ่ม `expect` แล้วลบ `needsReview` ออก
+เทสต์ที่ AI บันทึกจะมี `needsReview: true` และยังไม่มี step ตรวจผล ให้คุณตรวจแต่ละ step และเพิ่ม `expect` ก่อน แล้วจึงลบ `needsReview` ออก
 
-## AI ทำอะไรได้แค่ไหน
+## ขอบเขตที่ AI ทำได้
 
-- **เปิดได้เฉพาะโดเมนที่อนุญาต** ปกติคือโดเมนของเว็บเป้าหมาย กำหนดเองได้ด้วย `mcp.allowlist` ใน [config](config)
-- **เพิ่มโดเมนให้ตัวเองไม่ได้** ต้องให้คนเพิ่ม
-- **รัน step `shell` ไม่ได้** ต้องให้คนรัน test เหล่านั้น
-- **ทุกคำสั่งถูกจดไว้** ใน `probevia-results/mcp-log/`
-- **ค่าลับถูกแทนด้วย `••••`** ในคำตอบและ log ให้ AI พิมพ์ `${env.QA_PASSWORD}` แทนรหัสผ่านจริง
+- **เปิดได้เฉพาะโดเมนที่อนุญาต** ค่าเริ่มต้นคือโดเมนของเว็บเป้าหมาย และกำหนดเองได้ด้วย `mcp.allowlist` ใน [config](config)
+- **เพิ่มโดเมนให้ตัวเองไม่ได้** คุณต้องเป็นคนเพิ่ม
+- **รัน step `shell` ไม่ได้** คุณต้องรันเทสต์ที่มี step นี้เอง
+- **ทุกคำสั่งถูกบันทึกไว้** ใน `probevia-results/mcp-log/`
+- **ค่าลับถูกแทนด้วย `••••`** ทั้งในผลที่ส่งให้ AI และใน log ให้ AI ใช้ `${env.QA_PASSWORD}` แทนรหัสผ่านจริง
 
-กฎเรื่องโดเมนไม่รวม iframe ไฟล์ที่หน้าเว็บโหลดเอง และโค้ดในไฟล์ `.probe.ts` ที่เรียก API เอง
+ข้อจำกัดเรื่องโดเมนไม่ครอบคลุม iframe ไฟล์ที่หน้าเว็บโหลดเอง และโค้ดในไฟล์ `.probe.ts` ที่เรียก API
 
-tool ทั้งหมดอยู่ใน[รายการ tool](tools)
+ดู tool ทั้งหมดได้ที่[รายการ tool](tools)
