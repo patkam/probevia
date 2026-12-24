@@ -1,5 +1,6 @@
 import type { EngineConnection } from "@probevia/protocol";
 import { createContext, useContext } from "react";
+import type { Theme } from "./saved-state.js";
 
 export interface Platform {
   connectEngine(): Promise<EngineConnection>;
@@ -11,6 +12,7 @@ export interface Platform {
   showInFolder(path: string): Promise<void>;
   openReport(path: string): Promise<void>;
   setTitle(title: string): Promise<void>;
+  setTheme(theme: Theme): Promise<void>;
 }
 
 export const PlatformContext = createContext<Platform | undefined>(undefined);

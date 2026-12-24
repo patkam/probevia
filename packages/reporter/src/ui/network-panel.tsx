@@ -18,7 +18,7 @@ const rowHeight = 28;
 const columns =
   "grid grid-cols-[3.25rem_minmax(6rem,1fr)_3.5rem_4.5rem_3.75rem_3.75rem_2rem] items-center gap-2 px-2.5 text-xs";
 const field =
-  "min-h-7 min-w-0 rounded border border-line bg-white px-2 text-xs text-ink";
+  "min-h-7 min-w-0 rounded border border-line bg-surface px-2 text-xs text-ink";
 const statusGroups: StatusGroup[] = [
   "2xx",
   "3xx",
@@ -64,7 +64,7 @@ function RequestList({
     overscan: 12,
   });
   return (
-    <div className="overflow-hidden rounded border border-line bg-white">
+    <div className="overflow-hidden rounded border border-line bg-surface">
       <div className="overflow-x-auto">
         <div className="min-w-[31rem]">
           <div

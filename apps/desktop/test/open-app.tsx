@@ -120,6 +120,7 @@ export async function openApp(options: OpenOptions = {}) {
   const calls = {
     saved: undefined as unknown,
     title: "",
+    theme: "",
     reports: [] as string[],
     shown: [] as string[],
     folder: undefined as string | undefined,
@@ -172,6 +173,9 @@ export async function openApp(options: OpenOptions = {}) {
         },
         openReport: async (path) => {
           calls.reports.push(path);
+        },
+        setTheme: async (theme) => {
+          calls.theme = theme;
         },
         setTitle: async (title) => {
           calls.title = title;

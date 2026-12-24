@@ -92,7 +92,7 @@ function PoolList({
               onClick={() => onChoose(pool.name)}
               className={classNames(
                 "flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left",
-                pool.name === chosen ? "bg-[#e3ebf7]" : "hover:bg-canvas",
+                pool.name === chosen ? "bg-accent-soft" : "hover:bg-canvas",
               )}
             >
               <span className="font-medium font-mono [overflow-wrap:anywhere]">

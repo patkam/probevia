@@ -1,4 +1,9 @@
-import { LanguageFromLink, languages } from "@probevia/ui";
+import {
+  LanguageFromLink,
+  languages,
+  ThemeFromLink,
+  ThemeScript,
+} from "@probevia/ui";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { docsAddress } from "../../addresses";
@@ -19,9 +24,13 @@ interface LayoutProps {
 export default async function LocaleLayout({ children, params }: LayoutProps) {
   const { locale } = await params;
   return (
-    <html lang={locale}>
+    <html lang={locale} suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body>
         <LanguageFromLink />
+        <ThemeFromLink />
         {children}
       </body>
     </html>

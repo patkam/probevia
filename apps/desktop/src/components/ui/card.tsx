@@ -4,7 +4,7 @@ import { classNames } from "./class-names.js";
 export function Card({ className, ...props }: ComponentProps<"section">) {
   return (
     <section
-      className={classNames("rounded border border-line bg-white", className)}
+      className={classNames("rounded border border-line bg-surface", className)}
       {...props}
     />
   );
@@ -39,8 +39,8 @@ export function Notice({
 }) {
   const colors = {
     warning: "border-warning-line bg-warning-soft",
-    failed: "border-[#f0c4a8] bg-failed-soft",
-    passed: "border-[#b7dfc4] bg-passed-soft",
+    failed: "border-failed-line bg-failed-soft",
+    passed: "border-passed-line bg-passed-soft",
   };
   return (
     <div

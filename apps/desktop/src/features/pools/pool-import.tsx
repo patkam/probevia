@@ -70,7 +70,7 @@ export function PoolImport({
         event.preventDefault();
         void add({ text });
       }}
-      className="flex flex-col gap-1.5 rounded border border-line bg-[#fafafb] p-2.5"
+      className="flex flex-col gap-1.5 rounded border border-line bg-faint p-2.5"
     >
       {!pool && (
         <>

@@ -333,7 +333,7 @@ export function TestsPage({ path }: { path: string }) {
                     colSpan={5}
                     scope="rowgroup"
                     aria-label={suite || t("noSuite")}
-                    className="border-hairline border-b bg-[#fafafb] px-2.5 py-1 text-left font-semibold text-soft text-xs"
+                    className="border-hairline border-b bg-faint px-2.5 py-1 text-left font-semibold text-soft text-xs"
                   >
                     <span className="flex items-center justify-between gap-2">
                       {suite || t("noSuite")}

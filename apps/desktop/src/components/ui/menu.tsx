@@ -13,7 +13,7 @@ export function Menu({ trigger, children, align = "start" }: MenuProps) {
       <Base.Trigger render={trigger} />
       <Base.Portal>
         <Base.Positioner sideOffset={4} align={align} className="z-20">
-          <Base.Popup className="flex max-h-[70vh] min-w-(--anchor-width) flex-col overflow-y-auto rounded border border-control bg-white p-1 shadow-[0_6px_18px_rgba(0,0,0,0.12)] outline-none">
+          <Base.Popup className="flex max-h-[70vh] min-w-(--anchor-width) flex-col overflow-y-auto rounded border border-control bg-surface p-1 shadow-[0_6px_18px_rgba(0,0,0,0.12)] outline-none">
             {children}
           </Base.Popup>
         </Base.Positioner>
@@ -25,7 +25,7 @@ export function Menu({ trigger, children, align = "start" }: MenuProps) {
 export function MenuItem(props: ComponentProps<typeof Base.Item>) {
   return (
     <Base.Item
-      className="flex min-h-7 cursor-pointer items-center gap-2 rounded px-2 outline-none data-highlighted:bg-[#e0e3e8]"
+      className="flex min-h-7 cursor-pointer items-center gap-2 rounded px-2 outline-none data-highlighted:bg-hover-strong"
       {...props}
     />
   );

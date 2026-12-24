@@ -11,7 +11,7 @@ export function StepDownloads({
   const { t } = useTranslation("report");
   if (downloads.length === 0) return null;
   return (
-    <section className="rounded border border-line bg-white px-4 py-3 text-[13px]">
+    <section className="rounded border border-line bg-surface px-4 py-3 text-[13px]">
       <h3 className="font-semibold">{t("downloads")}</h3>
       <ul className="mt-1 flex flex-col gap-1">
         {downloads.map(({ name, path, size }) => (

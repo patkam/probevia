@@ -6,6 +6,10 @@
     "Noto Sans Thai", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --color-canvas: #f6f6f7;
+  --color-surface: #ffffff;
+  --color-track: #e6e8ec;
+  --color-console: #16181d;
+  --color-console-ink: #e6e8ec;
   --color-ink: #16181d;
   --color-soft: #3b414d;
   --color-muted: #5b6270;

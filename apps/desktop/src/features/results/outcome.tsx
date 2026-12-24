@@ -17,7 +17,7 @@ type Problem = NonNullable<StepReport["problem"]>;
 const boxes = {
   passed: { box: "border-passed bg-passed-wash", badge: "bg-passed" },
   failed: { box: "border-failed bg-failed-wash", badge: "bg-failed" },
-  stopped: { box: "border-control bg-white", badge: "bg-soft" },
+  stopped: { box: "border-control bg-surface", badge: "bg-soft" },
 } as const;
 
 function Box({
@@ -41,7 +41,7 @@ function Box({
       <div className="flex flex-wrap items-center gap-2.5">
         <span
           className={classNames(
-            "rounded-[3px] px-1.5 text-white text-xs leading-5",
+            "rounded-[3px] px-1.5 text-surface text-xs leading-5",
             boxes[look].badge,
           )}
         >

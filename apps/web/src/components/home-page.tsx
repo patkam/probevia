@@ -155,11 +155,11 @@ export function HomePage() {
         </ol>
       </Section>
 
-      <section className="bg-primary py-14 text-white">
+      <section className="bg-primary py-14 text-primary-foreground">
         <div className="mx-auto flex max-w-300 flex-wrap items-center justify-between gap-8 px-5">
           <div>
             <h2 className="text-[28px] md:text-4xl">{text("endHeading")}</h2>
-            <p className="mt-2.5 text-[17px] text-white">{text("endLead")}</p>
+            <p className="mt-2.5 text-[17px]">{text("endLead")}</p>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <DownloadButton variant="inverted" />

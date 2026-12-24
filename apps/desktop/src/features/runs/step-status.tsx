@@ -21,7 +21,7 @@ export function StepStatus({ state }: { state: StepState }) {
       />
     ),
     waiting: (
-      <span className="block size-2.5 rounded-full border-2 border-[#c9cdd6]" />
+      <span className="block size-2.5 rounded-full border-2 border-control" />
     ),
   }[state];
   return (

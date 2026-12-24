@@ -28,7 +28,7 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 export const buttonClass =
-  "min-h-6 shrink-0 rounded border border-line bg-white px-2.5 text-xs text-soft hover:bg-canvas";
+  "min-h-6 shrink-0 rounded border border-line bg-surface px-2.5 text-xs text-soft hover:bg-canvas";
 
 export function CopyButton({
   label,

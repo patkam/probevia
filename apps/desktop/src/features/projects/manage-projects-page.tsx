@@ -194,7 +194,7 @@ export function ManageProjectsPage() {
                   aria-pressed={path === shown?.path}
                   title={path}
                   onClick={() => choose(path)}
-                  className="flex w-full flex-col border-hairline border-b px-3 py-2 text-left hover:bg-[#f0f1f3] aria-pressed:bg-accent-soft"
+                  className="flex w-full flex-col border-hairline border-b px-3 py-2 text-left hover:bg-hover aria-pressed:bg-accent-soft"
                 >
                   <span className="max-w-full truncate font-medium">
                     {name}

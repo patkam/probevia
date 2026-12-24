@@ -36,6 +36,14 @@
     scroll-padding-top: 76px;
   }
 
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
   body {
     background: var(--color-background);
     color: var(--color-foreground);

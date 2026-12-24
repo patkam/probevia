@@ -28,5 +28,7 @@ export function tauriPlatform(): Platform {
     showInFolder: (path) => invoke("show_project", { path }),
     openReport: (path) => invoke("open_report", { path }),
     setTitle: (title) => getCurrentWindow().setTitle(title),
+    setTheme: (theme) =>
+      getCurrentWindow().setTheme(theme === "system" ? null : theme),
   };
 }

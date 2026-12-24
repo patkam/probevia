@@ -3,10 +3,10 @@ import { classNames } from "./class-names.js";
 
 const tones = {
   neutral: "bg-hairline text-soft",
-  accent: "bg-accent-soft text-[#234a8c]",
+  accent: "bg-accent-soft text-accent-ink",
   passed: "bg-passed-soft text-passed",
   failed: "bg-failed-soft text-failed",
-  warning: "bg-warning-soft text-[#6b5210]",
+  warning: "bg-warning-soft text-warning",
 } as const;
 
 export type Tone = keyof typeof tones;

@@ -45,7 +45,7 @@ export function MediaBar({
   const [picture] = shown;
   if (count === 0 && !video) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded border border-line bg-white px-2.5 py-1.5 text-xs">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded border border-line bg-surface px-2.5 py-1.5 text-xs">
       <span className="mr-auto text-muted">
         {t("media.pictures", { count })}
         {video && (

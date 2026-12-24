@@ -3,6 +3,8 @@ import {
   type Language,
   LanguageFromLink,
   languages,
+  ThemeFromLink,
+  ThemeScript,
 } from "@probevia/ui";
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
@@ -32,13 +34,17 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   setRequestLocale(language);
   const { demo, systems, copy } = messagesOf(language);
   return (
-    <html lang={language}>
+    <html lang={language} suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body>
         <NextIntlClientProvider
           locale={language}
           messages={{ demo, systems, copy }}
         >
           <LanguageFromLink />
+          <ThemeFromLink />
           {children}
         </NextIntlClientProvider>
       </body>
