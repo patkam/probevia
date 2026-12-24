@@ -140,7 +140,7 @@ step ที่ยังไม่บันทึกและรายการย
 
 ## เปิดจาก source
 
-ต้องมี Node.js และ pnpm ตาม [README](../README.th.md) กับ [Rust](https://rustup.rs) 1.94 ขึ้นไป บน Windows ต้องมี Visual Studio Build Tools ที่เลือก Desktop development with C++ บน macOS ต้องมี Xcode Command Line Tools
+ต้องมี Node.js และ pnpm ตาม [README](../README.th.md) กับ [Rust](https://rustup.rs) 1.94 ขึ้นไป บน Windows ต้องมี Visual Studio Build Tools ที่เลือก Desktop development with C++ บน macOS ต้องเป็น macOS 14 ขึ้นไป และมี Xcode Command Line Tools
 
 ```sh
 pnpm install

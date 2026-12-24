@@ -42,6 +42,7 @@
     ],
     "externalBin": ["target/engine/probevia-node"],
     "resources": { "target/engine/files/": "engine/" },
+    "macOS": { "minimumSystemVersion": "14.0" },
     "windows": {
       "wix": {
         "upgradeCode": "6f0c9d53-2b0e-4b57-9a35-4d1e8f7c62ab",

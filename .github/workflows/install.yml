@@ -73,6 +73,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - name: refuse macOS 13
+        run: |
+          mkdir "$RUNNER_TEMP/macos-13"
+          printf '#!/bin/sh\necho 13.7.8\n' >"$RUNNER_TEMP/macos-13/sw_vers"
+          chmod +x "$RUNNER_TEMP/macos-13/sw_vers"
+          if PATH="$RUNNER_TEMP/macos-13:$PATH" sh install.sh 2>refusal; then exit 1; fi
+          cat refusal
+          grep -q 'macOS 13.7.8' refusal
+          test ! -e ~/.probevia
       - name: install, twice, without Node.js in the PATH
         run: |
           sw_vers
