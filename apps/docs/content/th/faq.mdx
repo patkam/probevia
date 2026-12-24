@@ -1,0 +1,6 @@
+<Faq q="test ผ่านบ้างพังบ้าง">มักเป็นเพราะหน้าเว็บโหลดช้ากว่าปกติ เพิ่มการตรวจว่าแสดงอยู่ก่อน step ที่พัง หรือเพิ่มเวลารอใน Settings ถ้ายังเป็น ดูแท็บ Network ว่ามี request ที่ช้าหรือไม่ test แบบนี้เรียกว่า [flaky test](../glossary/#flaky-test)</Faq>
+<Faq q="หา element ไม่เจอ">ข้อความหรือหน้าตาของปุ่มอาจเปลี่ยน เปิด step นั้น กด **Pick again** แล้วชี้ element ใหม่ Probevia จะเก็บ [locator](../glossary/#locator) ใหม่ให้</Faq>
+<Faq q="browser ไม่เปิดตอนกด Run">ตรวจว่าในเครื่องมี Chrome หรือ Edge และเลือกไว้ใน Settings ถ้าใช้ macOS ให้อนุญาตสิทธิ์ใน System Settings ตามที่แอปถาม</Faq>
+<Faq q="test ที่ต้อง login ใช้เวลานาน">ใช้ [reusable step](../reuse/) สำหรับ login แล้วเปิดจำการ login ไว้ทั้งรอบ</Faq>
+<Faq q="ส่งผลให้นักพัฒนาอย่างไร">ในหน้าผลการ run กด **Download all** จะได้ไฟล์ .zip ที่มีภาพ video และ HAR หรือส่งไฟล์ YAML ของ test ไปให้ run เองด้วย CLI</Faq>
+<Faq q="ข้อมูลของเว็บที่ทดสอบถูกส่งออกไปไหนไหม">ไม่ ทุกอย่างอยู่ในเครื่องคุณ Probevia ไม่มีบัญชีผู้ใช้และไม่ส่งข้อมูลออก</Faq>

@@ -1,0 +1,9 @@
+ขั้นตอนที่ทุก test ต้องทำ เช่น login ให้อัดครั้งเดียวเป็น [reusable step](../glossary/#reusable-step) แล้วเรียกใช้ ถ้าหน้า login เปลี่ยน แก้ที่เดียวทุก test ก็ตามทัน
+
+<Steps>
+<Step title="อัดขั้นตอน">ไปที่ **Reusable steps** กด **Record new** แล้ว login ตามปกติ</Step>
+<Step title="เปลี่ยนค่าที่ต่างกันเป็น variable" fig="reuse">แก้ email และ password ให้เป็น `${email}` และ `${password}`</Step>
+<Step title="เรียกใช้ใน test">ใน test กด **+ Use steps** เลือก “เข้าสู่ระบบ” แล้วใส่ email กับ password ที่จะใช้</Step>
+</Steps>
+
+<Tip>เปิด **จำการ login ไว้ทั้งรอบ** เพื่อให้ login ครั้งเดียวต่อการ run หนึ่งรอบ test ทั้งชุดจะเร็วขึ้นมาก</Tip>

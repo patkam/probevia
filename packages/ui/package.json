@@ -1,0 +1,34 @@
+{
+  "name": "@probevia/ui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shared look and parts of the Probevia website and docs",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./styles.css": "./src/styles.css",
+    "./*": "./src/*.tsx",
+    "./lib/*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --config ../../vitest.config.ts"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-sans-thai": "^5.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

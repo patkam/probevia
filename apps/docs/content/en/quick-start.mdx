@@ -1,0 +1,18 @@
+This page walks you through recording a product search on a shop website and running it until it passes. No code at all.
+
+<Steps>
+<Step title="Install Probevia">Go to <WebLink page="download">Download</WebLink>, pick the Windows or macOS file and install it like any other app. You need Chrome or Edge on your computer.</Step>
+<Step title="Create a project" fig="project">Open the app, choose **Create project**, give it a name and the URL of the site you will test. A [project](../glossary/#project) is the folder that holds all the tests for that site.</Step>
+<Step title="Press Record" fig="record">Go to **Tests**, choose **New test**, then **Record**. Probevia opens Chrome for you.</Step>
+<Step title="Use the site as usual">Click the search box, type “headphones” and press Enter. Each action shows up as a [step](../glossary/#step) in the app right away.</Step>
+<Step title="Say what passing looks like" fig="check">Press **Inspect**, point at “Search results” and choose **Check this text**. Without this [check](../glossary/#assertion) a test always passes.</Step>
+<Step title="Stop, then Run" fig="run">Press **Stop**, name the test and press **Run**. If every step gets a green tick, it passed.</Step>
+</Steps>
+
+<Tip>If the test fails, don’t record again. Open [Read a failed run](../results/) to see why.</Tip>
+
+## What to do next
+
+- [Check more of the page](../check/)
+- [Run one test with many keywords](../data/)
+- [Record login once and reuse it](../reuse/)

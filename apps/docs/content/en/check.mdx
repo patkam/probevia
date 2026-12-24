@@ -1,0 +1,15 @@
+A [check (assertion)](../glossary/#assertion) tells Probevia what the page must show for the test to pass. A test with no checks passes even when the site is broken.
+
+<Steps>
+<Step title="Press Inspect">While recording or editing, press **Inspect** and move the mouse over the page. Each [element](../glossary/#element) gets an outline.</Step>
+<Step title="Choose what to check" fig="check">Click the element and pick from the menu.</Step>
+</Steps>
+
+| Check | Use it when |
+| --- | --- |
+| Has this text | The page must show a word, like “Order placed” |
+| Visible or hidden | A button or message must appear or go away |
+| Field value | An input must hold the right value, like a total |
+| Count | A list must have a number of items |
+
+<Tip>Probevia waits up to 5 seconds for a check to come true before failing it. You can change this in Settings.</Tip>

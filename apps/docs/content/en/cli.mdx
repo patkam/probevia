@@ -1,0 +1,47 @@
+The CLI runs the same tests QA records in the app. It suits developers and CI.
+
+## Install
+
+If you installed the app on Windows, the `probevia` command comes with it. If you only use a terminal or you are on macOS, install it with the script. The script installs Node.js for you if you don’t have it.
+
+Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
+```
+
+macOS
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
+```
+
+<Note>Once Probevia is published on npm, anyone with Node 22 or later can use `npm install -g probevia`.</Note>
+
+## Create a project
+
+```sh
+probevia init my-shop --url https://shop.example.com
+```
+
+This creates `probevia.config.yaml`, a `tests/` folder and one sample test. Without options it asks one question at a time.
+
+## Run
+
+```sh
+probevia run
+probevia run tests/search.probe.yaml
+probevia run --tag smoke --env uat
+```
+
+| Option | What it does |
+| --- | --- |
+| `--tag` | Run only tests with this tag. Use it more than once for more tags |
+| `--grep` | Run only tests whose name has this word |
+| `--env` | Pick an environment from the config |
+| `--browser` | `chrome`, `msedge`, `chromium`, `firefox`, `webkit` or `all` |
+| `--junit` | Also write JUnit XML to this file |
+| `--retries` | How many times to run a failed test again |
+| `--headed` | Show the browser window while running |
+
+Results go to `probevia-results/`. Open `report.html` to see them. If any test fails, the command ends with exit code 1.

@@ -1,0 +1,44 @@
+One test is one `*.probe.yaml` file. The app and the CLI read the same file.
+
+```yaml
+name: Product search
+tags: [smoke]
+env: [dev, staging]
+variables:
+  keyword: headphones
+steps:
+  - goto: /
+  - type: { into: { label: "Search" }, text: "${keyword}" }
+  - click: { role: button, name: "Search" }
+    timeout: 5s
+  - expect: { text: "Search results" }
+```
+
+## Step types
+
+| Step | Example |
+| --- | --- |
+| `goto` | `goto: /contact` |
+| `click` | `click: { role: button, name: "Send" }` |
+| `type` | `type: { into: { label: "Email" }, text: "qa@example.com" }` |
+| `press` | `press: Enter` |
+| `select` | `select: { from: { label: "Topic" }, option: "Question" }` |
+| `hover` | `hover: { text: "Menu" }` |
+| `upload` | `upload: { into: { label: "Attachment" }, files: assets/note.txt }` |
+| `wait` | `wait: 500ms` |
+| `expect` | `expect: { text: "Sent" }` |
+| `screenshot` | `screenshot: After sending` |
+| `download` | `download: report.csv` |
+| `file` | `file: { path: report.csv, expect: { sizeMin: 1 } }` |
+| `shell` | `shell: { run: "npm run seed", saveAs: orderId }` |
+| `use` | `use: login` |
+
+Every step can take a `timeout` such as `500ms`, `5s` or `1m`.
+
+## Variables
+
+- `${name}` comes from a test data row, the test’s `variables` and the environment, in that order.
+- `${env.NAME}` comes from the computer’s environment variables, `.env.<env>` and `.env`.
+- `${pool.coupons.code}` comes from a data pool and works only inside steps.
+
+Every field is described in [docs/test-file.md](https://github.com/patkam/probevia/blob/main/docs/test-file.md) (Thai).

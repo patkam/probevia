@@ -1,0 +1,15 @@
+When a test fails, the run page tells you which step failed and why. Start with the orange box at the top.
+
+<Figure kind="report" />
+
+## Read it in this order
+
+- **The orange box** names the failing step, what was expected and what was found.
+- **Step screenshots** show the page at that moment. Compare with a passing run.
+- **Video** shows the whole run, useful when the page changes too fast for one picture.
+- **Network**: orange requests answered with an error and are often the real cause. Choose **Save HAR** to send a [HAR file](../glossary/#har) to a developer.
+- **Storage** shows localStorage, sessionStorage and cookies after each step.
+
+## Is the site broken, or the test?
+
+If a request returned an error, as in the picture, the site is broken. Send the HAR file to a developer. If the page looks right but the test can’t find an [element](../glossary/#element), see [Common problems](../faq/).

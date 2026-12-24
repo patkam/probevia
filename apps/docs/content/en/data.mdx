@@ -1,0 +1,13 @@
+To try one test with many values, you don’t need to record it many times. Put the data in a table and Probevia runs it once per row.
+
+## Many sets of data
+
+<Steps>
+<Step title="Make a table" fig="data">In the test, open **Test data** and type, or paste straight from Excel. Each column is a [variable](../glossary/#variable) name.</Step>
+<Step title="Use the variable in a step">Change the step that types “headphones” to `${keyword}`.</Step>
+<Step title="Run">The test runs once per row and shows each result separately.</Step>
+</Steps>
+
+## Data pools for single-use data
+
+Some data works only once, such as a coupon code or a UAT account that can’t sign up twice. Keep it in **Data pools**, per [environment](../glossary/#environment), and refer to it in a step as `${pool.coupons.code}`. Probevia picks an unused row on every run and warns you on the Dashboard when a pool runs low. See what a [data pool](../glossary/#data-pool) is.

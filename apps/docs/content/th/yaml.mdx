@@ -1,0 +1,44 @@
+test หนึ่งตัวคือไฟล์ `*.probe.yaml` หนึ่งไฟล์ แอปและ CLI อ่านไฟล์เดียวกัน
+
+```yaml
+name: ค้นหาสินค้า
+tags: [smoke]
+env: [dev, staging]
+variables:
+  keyword: หูฟัง
+steps:
+  - goto: /
+  - type: { into: { label: "ค้นหา" }, text: "${keyword}" }
+  - click: { role: button, name: "ค้นหา" }
+    timeout: 5s
+  - expect: { text: "ผลการค้นหา" }
+```
+
+## Step ที่ใช้ได้
+
+| Step | ตัวอย่าง |
+| --- | --- |
+| `goto` | `goto: /contact` |
+| `click` | `click: { role: button, name: "ส่ง" }` |
+| `type` | `type: { into: { label: "อีเมล" }, text: "qa@example.com" }` |
+| `press` | `press: Enter` |
+| `select` | `select: { from: { label: "หัวข้อ" }, option: "สอบถาม" }` |
+| `hover` | `hover: { text: "เมนู" }` |
+| `upload` | `upload: { into: { label: "ไฟล์แนบ" }, files: assets/note.txt }` |
+| `wait` | `wait: 500ms` |
+| `expect` | `expect: { text: "ส่งแล้ว" }` |
+| `screenshot` | `screenshot: หลังกดส่ง` |
+| `download` | `download: report.csv` |
+| `file` | `file: { path: report.csv, expect: { sizeMin: 1 } }` |
+| `shell` | `shell: { run: "npm run seed", saveAs: orderId }` |
+| `use` | `use: login` |
+
+ทุก step ใส่ `timeout` เช่น `500ms`, `5s` หรือ `1m` ได้
+
+## Variable
+
+- `${name}` มาจากแถวของข้อมูลทดสอบ, `variables` ของ test และของ environment ตามลำดับ
+- `${env.NAME}` มาจาก environment variable ของเครื่อง, `.env.<env>` และ `.env`
+- `${pool.coupons.code}` มาจาก data pool ใช้ได้เฉพาะใน step
+
+รายละเอียดทุก field อยู่ใน [docs/test-file.md](https://github.com/patkam/probevia/blob/main/docs/test-file.md)

@@ -1,0 +1,18 @@
+หน้านี้พาคุณอัด test ที่ค้นหาสินค้าบนเว็บร้านค้า แล้ว run จนผ่าน ไม่ต้องเขียนโค้ดเลย
+
+<Steps>
+<Step title="ติดตั้ง Probevia">ไปที่หน้า <WebLink page="download">Download</WebLink> เลือกไฟล์ของ Windows หรือ macOS แล้วติดตั้งเหมือนโปรแกรมทั่วไป ในเครื่องต้องมี Chrome หรือ Edge อยู่แล้ว</Step>
+<Step title="สร้าง project" fig="project">เปิดแอป กด **สร้าง project** ตั้งชื่อ แล้วใส่ URL ของเว็บที่จะทดสอบ [project](../glossary/#project) คือโฟลเดอร์ที่เก็บ test ทั้งหมดของเว็บนั้น</Step>
+<Step title="กด Record" fig="record">ไปที่ **Tests** กด **New test** แล้วกด **Record** Probevia จะเปิด Chrome ขึ้นมาให้</Step>
+<Step title="ใช้เว็บตามปกติ">คลิกช่องค้นหา พิมพ์ “หูฟัง” แล้วกด Enter ทุกอย่างที่ทำจะขึ้นเป็น [step](../glossary/#step) ในแอปทันที</Step>
+<Step title="บอกว่าแบบไหนคือผ่าน" fig="check">กด **Inspect** แล้วชี้ที่คำว่า “ผลการค้นหา” เลือก **ตรวจว่ามีข้อความนี้** ถ้าไม่มี[การตรวจผล](../glossary/#assertion)นี้ test จะผ่านเสมอ</Step>
+<Step title="กด Stop แล้ว Run" fig="run">กด **Stop** ตั้งชื่อ test แล้วกด **Run** ถ้าทุก step ขึ้นเครื่องหมายสีเขียว แปลว่าผ่าน</Step>
+</Steps>
+
+<Tip>ถ้า test พัง ไม่ต้องอัดใหม่ เปิด [อ่านผลเมื่อ test พัง](../results/) เพื่อดูว่าพังเพราะอะไร</Tip>
+
+## ทำอะไรต่อดี
+
+- [ตรวจผลบนหน้าเว็บ](../check/) ให้ละเอียดขึ้น
+- [run test เดียวกับหลาย keyword](../data/)
+- [อัด login ครั้งเดียวแล้วใช้ซ้ำ](../reuse/)

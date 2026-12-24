@@ -1,0 +1,6 @@
+<Faq q="A test passes sometimes and fails sometimes">The page is usually loading slower than normal. Add a “visible” check before the failing step, or raise the wait time in Settings. If it keeps happening, look at the Network tab for slow requests. This is called a [flaky test](../glossary/#flaky-test).</Faq>
+<Faq q="Element not found">The button’s text or look may have changed. Open that step, choose **Pick again** and point at the element. Probevia saves the new [locator](../glossary/#locator).</Faq>
+<Faq q="The browser doesn’t open on Run">Make sure Chrome or Edge is installed and selected in Settings. On macOS, allow the permission in System Settings when the app asks.</Faq>
+<Faq q="Tests that log in are slow">Use a [reusable step](../reuse/) for login and turn on Keep login for the whole run.</Faq>
+<Faq q="How do I send results to a developer?">On the run page choose **Download all** for a .zip with screenshots, video and HAR, or send the test’s YAML file so they can run it with the CLI.</Faq>
+<Faq q="Is data from the site I test sent anywhere?">No. Everything stays on your computer. Probevia has no accounts and sends nothing out.</Faq>

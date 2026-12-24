@@ -1,0 +1,9 @@
+Steps every test needs, like login, can be recorded once as [reusable steps](../glossary/#reusable-step). When the login page changes, you fix it in one place and every test follows.
+
+<Steps>
+<Step title="Record the steps">Go to **Reusable steps**, choose **Record new** and log in as usual.</Step>
+<Step title="Turn changing values into variables" fig="reuse">Change the email and password to `${email}` and `${password}`.</Step>
+<Step title="Use them in a test">In a test, choose **+ Use steps**, pick “Log in” and fill in the email and password to use.</Step>
+</Steps>
+
+<Tip>Turn on **Keep login for the whole run** so you log in once per run. A full suite gets much faster.</Tip>

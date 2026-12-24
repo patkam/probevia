@@ -1,0 +1,43 @@
+The MCP server lets AI like Claude run tests, read results and draft tests as YAML for a person to review. AI can only open sites on your allowlist.
+
+## Add it to Claude Desktop
+
+Put this in the Claude Desktop config and change the path to your project. Use a full path.
+
+```json
+{
+  "mcpServers": {
+    "probevia": {
+      "command": "probevia",
+      "args": ["mcp", "--project", "/Users/me/shop"]
+    }
+  }
+}
+```
+
+On Windows use `"command": "cmd"` and `"args": ["/c", "probevia", "mcp", "--project", "C:\\Users\\me\\shop"]`.
+
+## Add it to Claude Code
+
+```sh
+claude mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+## Allow sites
+
+Put this in `probevia.config.yaml`. Without it, AI can open the domains of your targets in the chosen environment.
+
+```yaml
+mcp:
+  allowlist:
+    - shop.example.com
+    - uat.shop.example.com
+```
+
+## What AI can do
+
+- List tests and run the ones it picks
+- Read run results, including errors and failed requests
+- Draft new tests as YAML files marked `needsReview: true` for a person to review
+
+<Note>AI cannot allow a domain for itself. A site that AI adds stays closed until a person puts it on the allowlist.</Note>

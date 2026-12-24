@@ -1,0 +1,24 @@
+Probevia ออกแบบให้ run บนเครื่องเป็นหลัก ถ้าทีมมี CI ก็ใส่ต่อได้ เพราะ CLI เขียน JUnit XML ที่ CI เกือบทุกตัวอ่านได้
+
+## GitHub Actions
+
+```yaml
+- name: install Probevia
+  run: |
+    curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
+    echo "$HOME/.probevia/bin" >> "$GITHUB_PATH"
+- name: install the browser
+  run: probevia install-browsers auto --with-deps
+- name: run the tests
+  run: probevia run --junit test-results/junit.xml
+- name: keep the report
+  if: always()
+  uses: actions/upload-artifact@v5
+  with:
+    name: probevia-results
+    path: probevia-results/
+```
+
+GitLab CI และ Jenkins ใช้คำสั่งเดียวกัน ไฟล์ตัวอย่างครบทั้งสามตัวอยู่ใน [examples/ci](https://github.com/patkam/probevia/tree/main/examples/ci)
+
+<Tip>Probevia เปิด browser แบบไม่มีหน้าต่างอยู่แล้ว อย่าใส่ `--headed` บน CI</Tip>

@@ -5,7 +5,14 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "!test/**"],
-      "outputs": ["dist/**"]
+      "outputs": ["dist/**", "out/**", ".next/**", "!.next/cache/**"],
+      "env": [
+        "GITHUB_TOKEN",
+        "PROBEVIA_SAMPLE_RELEASES",
+        "NEXT_PUBLIC_WEB_URL",
+        "NEXT_PUBLIC_DOCS_URL",
+        "VERCEL"
+      ]
     },
     "typecheck": {
       "dependsOn": ["^build"]

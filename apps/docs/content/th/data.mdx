@@ -1,0 +1,13 @@
+ถ้าอยากลอง test เดียวกับหลายค่า ไม่ต้องอัดหลายรอบ ใส่ข้อมูลเป็นตารางแล้ว Probevia จะ run ให้ทีละแถว
+
+## ข้อมูลหลายชุด
+
+<Steps>
+<Step title="สร้างตาราง" fig="data">ใน test กด **Test data** แล้วพิมพ์ หรือวางจาก Excel ได้เลย แต่ละคอลัมน์คือชื่อ [variable](../glossary/#variable)</Step>
+<Step title="ใช้ variable ใน step">แก้ step ที่พิมพ์ “หูฟัง” ให้เป็น `${keyword}`</Step>
+<Step title="Run">test จะ run หนึ่งรอบต่อหนึ่งแถว และแสดงผลแยกกัน</Step>
+</Steps>
+
+## Data pool สำหรับข้อมูลใช้ครั้งเดียว
+
+ข้อมูลบางอย่างใช้ได้ครั้งเดียว เช่น coupon code หรือ account UAT ที่สมัครแล้วสมัครซ้ำไม่ได้ ให้เก็บไว้ใน **Data pools** แยกตาม [environment](../glossary/#environment) แล้วอ้างใน step ด้วย `${pool.coupons.code}` Probevia จะหยิบแถวที่ยังไม่ใช้ให้ทุกครั้งที่ run และเตือนใน Dashboard เมื่อใกล้หมด ดูความหมายของ [data pool](../glossary/#data-pool)

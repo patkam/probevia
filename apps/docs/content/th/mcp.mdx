@@ -1,0 +1,43 @@
+MCP server ให้ AI อย่าง Claude run test อ่านผล และร่าง test เป็น YAML ให้คนตรวจก่อนใช้ AI เปิดได้เฉพาะเว็บที่อยู่ใน allowlist
+
+## เพิ่มใน Claude Desktop
+
+ใส่ใน config ของ Claude Desktop โดยเปลี่ยน path เป็นของ project คุณ ต้องเป็น path เต็ม
+
+```json
+{
+  "mcpServers": {
+    "probevia": {
+      "command": "probevia",
+      "args": ["mcp", "--project", "/Users/me/shop"]
+    }
+  }
+}
+```
+
+บน Windows ใช้ `"command": "cmd"` และ `"args": ["/c", "probevia", "mcp", "--project", "C:\\Users\\me\\shop"]`
+
+## เพิ่มใน Claude Code
+
+```sh
+claude mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+## กำหนดเว็บที่อนุญาต
+
+ใส่ใน `probevia.config.yaml` ไม่ใส่จะเป็นโดเมนของเว็บเป้าหมายใน environment ที่ใช้
+
+```yaml
+mcp:
+  allowlist:
+    - shop.example.com
+    - uat.shop.example.com
+```
+
+## สิ่งที่ AI ทำได้
+
+- ดูรายการ test และ run test ที่เลือก
+- อ่านผลการ run รวมถึง error และ request ที่พัง
+- ร่าง test ใหม่เป็นไฟล์ YAML ที่มี `needsReview: true` ให้คนตรวจก่อน
+
+<Note>AI เพิ่มโดเมนให้ตัวเองไม่ได้ เว็บที่ AI เพิ่มเปิดไม่ได้จนกว่าคนจะใส่ใน allowlist</Note>
