@@ -3,6 +3,7 @@ set -eu
 
 node_line=v26
 pnpm_version=12.23.0
+oldest_macos=14
 source_url="https://codeload.github.com/patkam/probevia/tar.gz"
 
 home="${PROBEVIA_HOME:-${HOME:?}/.probevia}"
@@ -47,6 +48,13 @@ platform() {
     *) fail "ยังไม่รองรับเครื่องแบบ $(uname -m)" ;;
   esac
   printf '%s-%s' "$system" "$machine"
+}
+
+check_macos() {
+  [ "$(uname -s)" = Darwin ] || return 0
+  version="$(sw_vers -productVersion)"
+  [ "${version%%.*}" -ge "$oldest_macos" ] ||
+    fail "ต้องใช้ macOS $oldest_macos ขึ้นไป เครื่องนี้เป็น macOS $version"
 }
 
 install_node() {
@@ -157,6 +165,7 @@ main() {
     uninstall
     return
   fi
+  check_macos
   mkdir -p "$home"
   : >"$home/installed-by-script"
   work="$(mktemp -d "$home/work.XXXXXX")"

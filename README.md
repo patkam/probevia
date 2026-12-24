@@ -26,7 +26,7 @@ Windows, in PowerShell:
 irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
 ```
 
-macOS:
+macOS 14 (Sonoma) or later, on Apple silicon or Intel:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh

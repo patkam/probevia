@@ -24,7 +24,7 @@ Windows เปิด PowerShell แล้ว run
 irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
 ```
 
-macOS
+macOS 14 (Sonoma) ขึ้นไป ทั้ง Apple silicon และ Intel
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh

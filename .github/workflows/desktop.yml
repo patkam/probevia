@@ -48,6 +48,9 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: build the app
         run: pnpm tauri build ${{ matrix.build }}
+      - name: the app asks for macOS 14
+        if: runner.os == 'macOS'
+        run: test "$(plutil -extract LSMinimumSystemVersion raw "${{ matrix.bundle }}/Contents/Info.plist")" = 14.0
       - name: cargo test
         run: cargo test --release --manifest-path apps/desktop/src-tauri/Cargo.toml
       - name: build the CLI

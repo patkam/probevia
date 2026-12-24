@@ -31,11 +31,13 @@ Windows (PowerShell)
 irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
 ```
 
-macOS
+macOS 14 (Sonoma) ขึ้นไป ทั้ง Apple silicon และ Intel
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
 ```
+
+macOS ที่เก่ากว่า 14 ใช้ไม่ได้ เพราะ Playwright 1.63 ไม่มี browser ให้ สคริปต์จะหยุดก่อนติดตั้ง
 
 สคริปต์ของ macOS ใช้บน Linux ได้ด้วย เพิ่ม `--with-deps` ตอนลง browser ถ้าเครื่องยังไม่มี library ที่ browser ต้องใช้
 
