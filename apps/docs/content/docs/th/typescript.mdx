@@ -14,6 +14,16 @@ description: สำหรับเทสต์ที่ต้องใช้ loo
 - `p.unique.id`, `p.unique.number` และ `p.unique.email` เป็นค่าใหม่ทุกครั้งที่รัน
 - `p.pool.account.email` ใช้แถวจากข้อมูลใช้ครั้งเดียว
 
+## autocomplete ใน editor
+
+เทสต์รันได้โดยไม่ต้องติดตั้งอะไรเพิ่ม ถ้าต้องการให้ editor เติมคำและตรวจ step ให้ ติดตั้ง [`@probevia/test`](https://www.npmjs.com/package/@probevia/test) ในโปรเจกต์ ซึ่งต้องมี Node.js ก่อน
+
+```sh
+npm install --save-dev @probevia/test
+```
+
+ใช้เวอร์ชันเดียวกับ Probevia ที่ติดตั้งไว้ เพื่อให้ step ที่ editor แนะนำตรงกับ step ที่รันได้จริง
+
 ## ก่อนและหลังแต่ละเทสต์
 
 ```ts
@@ -34,4 +44,3 @@ afterEach(async (p) => {
 - Probevia ไม่ตรวจ type ตอนรัน ให้ตรวจด้วย editor หรือ `tsc`
 - โค้ดที่อยู่นอก `test` ทำงานทุกครั้งที่โหลดไฟล์ จึงควรเตรียมข้อมูลภายใน `test`
 - แอปแสดงและรันเทสต์ TypeScript ได้ แต่แก้ในแอปไม่ได้
-- `@probevia/test` ยังไม่มีบน npm จึงรันเทสต์ได้ตามปกติ แต่ editor จะไม่มี autocomplete เมื่ออยู่นอก repo ของ Probevia
