@@ -6,6 +6,8 @@ on:
       - install.sh
       - install.ps1
       - examples/quick-start/**
+      - packages/core/src/shell-step.ts
+      - .github/console/**
       - .github/workflows/install.yml
   workflow_dispatch:
 
@@ -51,6 +53,15 @@ jobs:
           Copy-Item $first tests
           probevia run tests/first.probe.yaml --headed
           exit $LASTEXITCODE
+      - name: Thai text and shell steps in a console, from PowerShell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:Path"
+          .github/console/try-console.ps1 -Shell powershell
+      - name: Thai text and shell steps in a console, from cmd
+        if: success() || failure()
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:Path"
+          .github/console/try-console.ps1 -Shell cmd
       - name: uninstall
         run: |
           & ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 install.ps1))) -Uninstall

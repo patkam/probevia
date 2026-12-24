@@ -1,0 +1,7 @@
+name: ข้อความไทยจากคำสั่ง
+steps:
+  - shell: { run: "echo สวัสดี น้ำใจ", saveAs: fromCmd }
+  - shell:
+      run: powershell -NoProfile -Command "Write-Output 'สวัสดี น้ำใจ'"
+      saveAs: fromPowerShell
+    timeout: 60s
