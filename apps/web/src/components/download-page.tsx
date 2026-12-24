@@ -21,7 +21,7 @@ export function DownloadPage({ release }: { release?: Release | undefined }) {
         .filter((file) => file.kind === kind)
         .map((file) => ({
           label: text(`files.${kind}`),
-          details: text("size", { size: (file.size / 1_000_000).toFixed(1) }),
+          details: text("size", { size: (file.size / 1024 ** 2).toFixed(1) }),
           url: file.url,
           action: text("get"),
           actionLabel: text("getNamed", { name: text(`files.${kind}`) }),
