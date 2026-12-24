@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  playwright-core@1.63.0: 44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6
+
 importers:
 
   .:
@@ -308,7 +311,7 @@ importers:
         version: 31.3.0
       playwright-core:
         specifier: 1.63.0
-        version: 1.63.0
+        version: 1.63.0(patch_hash=44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -439,7 +442,7 @@ importers:
         version: 0.28.2
       playwright-core:
         specifier: 1.63.0
-        version: 1.63.0
+        version: 1.63.0(patch_hash=44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6)
       probevia:
         specifier: workspace:*
         version: link:../../packages/cli
@@ -597,7 +600,7 @@ importers:
         version: link:../schema
       playwright-core:
         specifier: 1.63.0
-        version: 1.63.0
+        version: 1.63.0(patch_hash=44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6)
 
   packages/fonts: {}
 
@@ -693,7 +696,7 @@ importers:
         version: 1.95.0(@types/react@19.3.4)(react@19.3.1)
       playwright-core:
         specifier: 1.63.0
-        version: 1.63.0
+        version: 1.63.0(patch_hash=44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -7586,7 +7589,7 @@ snapshots:
       mlly: 1.8.2
       pathe: 2.0.3
 
-  playwright-core@1.63.0: {}
+  playwright-core@1.63.0(patch_hash=44e451c189f269bff22c302e881fec51e13313a6e64f11a0b40f4e04be90d2b6): {}
 
   possible-typed-array-names@1.1.0: {}
 

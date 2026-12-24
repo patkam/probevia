@@ -3,8 +3,10 @@ import {
   type DriverSession,
   parseDuration,
   type SessionOptions,
+  StepError,
   type WatchedSession,
   type WatchOptions,
+  withinTime,
 } from "@probevia/core";
 import type { Browser as BrowserName, Step } from "@probevia/schema";
 import type { Browser, Page } from "playwright-core";
@@ -28,6 +30,8 @@ import {
 import { StepRunner } from "./steps.js";
 import { readStorage } from "./storage.js";
 
+const openTimeoutMs = 30_000;
+const closeTimeoutMs = 5000;
 const loginSettleMs = 2000;
 const navigationSettleMs = 1000;
 const snapshotSettleMs = 2000;
@@ -64,11 +68,19 @@ async function openPage(
 ): Promise<{ page: Page; session: DriverSession }> {
   try {
     const state = isWebSessionState(options.state) ? options.state : undefined;
-    const { page, downloads, finish } = await openRecordedPage(
-      browser,
-      state ? { storageState: state.storage } : {},
-      options.recording,
-    );
+    const { page, downloads, finish } = await withinTime(openTimeoutMs, () =>
+      openRecordedPage(
+        browser,
+        state ? { storageState: state.storage } : {},
+        options.recording,
+      ),
+    ).catch((error: unknown) => {
+      throw error instanceof StepError && error.problem?.kind === "timeout"
+        ? new Error(
+            `${products[options.browser].name} ค้างตอนเปิดหน้าใหม่ รอแล้ว ${openTimeoutMs / 1000} วินาที`,
+          )
+        : error;
+    });
     const guard = options.refuseNavigation
       ? await NavigationGuard.install(page, options.refuseNavigation)
       : undefined;
@@ -118,7 +130,7 @@ async function openPage(
     };
     return { page, session };
   } catch (error) {
-    await browser.close();
+    await withinTime(closeTimeoutMs, () => browser.close()).catch(() => {});
     throw error;
   }
 }

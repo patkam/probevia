@@ -6,11 +6,11 @@ Probevia ทดสอบเว็บแบบอัตโนมัติบน C
 
 มีสามทางเข้าบน engine และ test file ชุดเดียวกัน
 
-| สำหรับ         | ใช้                                                               | สถานะ          |
-| ------------- | ---------------------------------------------------------------- | -------------- |
-| นักพัฒนา        | CLI: `probevia run` กับ test แบบ YAML หรือ TypeScript              | ใช้ได้แล้ว        |
-| AI            | [MCP server](docs/mcp.md) ให้ AI run test และร่าง test ใหม่ให้คนตรวจ | ใช้ได้แล้ว        |
-| QA ที่ไม่เขียนโค้ด | แอปบน Windows และ macOS ที่สร้าง test ด้วยการ record                 | ใช้ได้บน Windows |
+| สำหรับ         | ใช้                                                               | สถานะ   |
+| ------------- | ---------------------------------------------------------------- | ------- |
+| นักพัฒนา        | CLI: `probevia run` กับ test แบบ YAML หรือ TypeScript              | ใช้ได้แล้ว |
+| AI            | [MCP server](docs/mcp.md) ให้ AI run test และร่าง test ใหม่ให้คนตรวจ | ใช้ได้แล้ว |
+| QA ที่ไม่เขียนโค้ด | แอปบน Windows และ macOS ที่สร้าง test ด้วยการ record                 | ใช้ได้แล้ว |
 
 ![หน้าแก้ step ของแอป desktop](docs/images/app-th.png)
 
@@ -32,7 +32,10 @@ curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | s
 
 สคริปต์ไม่ต้องใช้สิทธิ์ผู้ดูแลเครื่อง ถ้าไม่มี Node.js จะดาวน์โหลดให้ แล้ว build Probevia จาก repo นี้ เพิ่มคำสั่ง `probevia` ใน PATH test ใช้ Chrome หรือ Edge ที่มีอยู่แล้ว ถ้าไม่มีทั้งคู่สคริปต์จะลง Chromium ให้ run ซ้ำเพื่ออัปเดต [รายละเอียดและวิธีถอนการติดตั้ง](docs/install.md)
 
-แอปสำหรับ Windows 10 และ 11 เป็นไฟล์ `.msi` ไฟล์เดียวที่มีทุกอย่างครบ รวมคำสั่ง `probevia` ด้วย ตอนนี้ยังไม่มี release ให้ดาวน์โหลดรุ่นล่าสุดจาก artifact ชื่อ `msi` ใน [workflow installer](https://github.com/patkam/probevia/actions/workflows/installer.yml) ซึ่งต้องมีบัญชี GitHub ไฟล์ยังไม่ได้ sign Windows จึงเตือนตอนเปิด ให้กด **More info** แล้วกด **Run anyway** [รายละเอียดของตัวติดตั้ง](docs/install.md#แอปบน-windows)
+แอปเป็นไฟล์เดียวที่มีทุกอย่างครบ ดาวน์โหลดจาก [Releases](https://github.com/patkam/probevia/releases) ถ้ายังไม่มีไฟล์สำหรับเครื่องของคุณ ให้ดาวน์โหลดรุ่นล่าสุดจาก artifact ใน [workflow installer](https://github.com/patkam/probevia/actions/workflows/installer.yml) ซึ่งต้องมีบัญชี GitHub ไฟล์ยังไม่ได้ sign ด้วยใบรับรองแบบเสียเงิน ทั้งสองระบบจึงเตือนตอนเปิดครั้งแรก
+
+- **Windows 10 และ 11:** ไฟล์ `.msi` ซึ่งเพิ่มคำสั่ง `probevia` ให้ด้วย เมื่อ Windows เตือน ให้กด **More info** แล้วกด **Run anyway** [รายละเอียดของแอปบน Windows](docs/install.md#แอปบน-windows)
+- **macOS 14 ขึ้นไป:** `aarch64.dmg` สำหรับ Apple silicon และ `x64.dmg` สำหรับ Intel ลาก Probevia ไปที่ Applications แล้วเปิด เมื่อ macOS ไม่ยอมเปิด ให้ไปที่ System Settings > Privacy & Security แล้วกด **Open Anyway** [รายละเอียดของแอปบน macOS](docs/install.md#แอปบน-macos)
 
 Probevia ยังไม่อยู่บน npm เมื่อเผยแพร่แล้ว คนที่มี Node.js อยู่แล้วจะใช้ `npm i -g probevia` ได้
 

@@ -1,0 +1,13 @@
+diff --git a/lib/coreBundle.js b/lib/coreBundle.js
+index 8ed8bb5de1b12c7c050191123b22a119298826bb..a3f6800efdd35d4bfded8811024095515b0dd004 100644
+--- a/lib/coreBundle.js
++++ b/lib/coreBundle.js
+@@ -46906,7 +46906,7 @@ var init_wkPage = __esm({
+         promises2.push(session2.send("Page.overrideSetting", { setting: "InputTypeMonthEnabled", value: contextOptions.isMobile }));
+         promises2.push(session2.send("Page.overrideSetting", { setting: "InputTypeWeekEnabled", value: contextOptions.isMobile }));
+         promises2.push(session2.send("Page.overrideSetting", { setting: "FixedBackgroundsPaintRelativeToDocument", value: contextOptions.isMobile }));
+-        promises2.push(session2.send("Page.overrideSetting", { setting: "PushAPIEnabled", value: !contextOptions.isMobile }));
++        promises2.push(session2.send("Page.overrideSetting", { setting: "PushAPIEnabled", value: !contextOptions.isMobile }).catch(() => {}));
+         await Promise.all(promises2);
+       }
+       _initializeFrameSessions(frame, promises2) {

@@ -32,7 +32,7 @@
     "heading": "Test your website without writing code",
     "lead": "Click through your site as usual and Probevia writes each step down as a test you can run again. When something breaks, you see a picture, a video and the reason in plain words.",
     "start": "Record your first test",
-    "note": "Free and open source, with no account. The app runs on Windows. The CLI runs on Windows and macOS.",
+    "note": "Free and open source, with no account. The app and the CLI run on Windows and macOS.",
     "waysHeading": "Three ways in, one set of tests",
     "waysLead": "QA records tests in the app, developers open the same files in git, and AI can run them. All three use the same engine.",
     "ways": {
@@ -114,7 +114,7 @@
       "v1": {
         "when": "v1, now",
         "title": "Web testing",
-        "text": "The QA app, the CLI and the MCP server. Windows first, with the macOS app to follow."
+        "text": "The QA app, the CLI and the MCP server. For Windows and macOS."
       },
       "v2": {
         "when": "v2",
@@ -206,6 +206,7 @@
     "tryBuild": "See test builds on GitHub",
     "noMac": "The macOS app is not ready to download yet. Until then, you can use the CLI on a Mac.",
     "macCli": "Install the CLI on macOS",
+    "unsignedMac": "macOS does not open the app the first time, because Apple has not checked it yet. Close the message, go to System Settings > Privacy & Security and choose Open Anyway.",
     "unsigned": "Windows warns you when you open the file, because it is not signed yet. Choose More info, then Run anyway.",
     "older": "See every version on GitHub",
     "devHeading": "For developers",

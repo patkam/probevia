@@ -15,6 +15,7 @@ import { Downloads } from "./downloads.js";
 import { explain } from "./errors.js";
 
 const windowSize = { width: 1280, height: 720 };
+const firstFrameTimeoutMs = 5000;
 const closeTimeoutMs = 15_000;
 
 export interface RecordedPage {
@@ -28,14 +29,16 @@ async function watchFirstFrame(page: Page): Promise<() => number> {
   let startedAt: number | undefined;
   const openedAt = Date.now();
   try {
-    await page.screencast.start({
-      size: windowSize,
-      onFrame: ({ timestamp }) => {
-        if (startedAt !== undefined) return;
-        startedAt = timestamp;
-        page.screencast.stop().catch(() => {});
-      },
-    });
+    await withinTime(firstFrameTimeoutMs, () =>
+      page.screencast.start({
+        size: windowSize,
+        onFrame: ({ timestamp }) => {
+          if (startedAt !== undefined) return;
+          startedAt = timestamp;
+          page.screencast.stop().catch(() => {});
+        },
+      }),
+    );
   } catch {
     return () => openedAt;
   }
