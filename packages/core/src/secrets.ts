@@ -1,11 +1,9 @@
-export const maskText = "••••";
-const secretName =
-  /(token|password|passwd|secret|api[_-]?key|private[_-]?key|รหัสผ่าน|ความลับ)/i;
-const shortestPlainValue = 4;
+import { looksSecret } from "@probevia/schema";
 
-export function looksSecret(name: string): boolean {
-  return secretName.test(name);
-}
+export { looksSecret };
+
+export const maskText = "••••";
+const shortestPlainValue = 4;
 
 export function hideIfSecret(name: string, value: string): string {
   return looksSecret(name) ? maskText : value;

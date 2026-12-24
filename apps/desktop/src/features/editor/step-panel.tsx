@@ -17,7 +17,7 @@ import { Card, Notice } from "../../components/ui/card.js";
 import { Select } from "../../components/ui/select.js";
 import { Thumbnail } from "../inspector/thumbnail.js";
 import { ActionFields, useDurationCheck } from "./action-fields.js";
-import { MissingVariables, TextField } from "./fields.js";
+import { TextField } from "./fields.js";
 import { usePointing } from "./pointing.js";
 import {
   changeKind,
@@ -28,8 +28,8 @@ import {
   stepKinds,
   withTimeout,
 } from "./step-kinds.js";
-import { useMissingVariables } from "./use-missing-variables.js";
 import { lastDownload, latestFile } from "./used-variables.js";
+import { useVariableStates, VariableStates } from "./variable-states.js";
 
 function StepYaml({ step }: { step: Step }) {
   const { t } = useTranslation("editor");
@@ -71,10 +71,12 @@ export function StepPanel({
   const number = stepsIn(draft.steps, phase).indexOf(item) + 1;
   const { data: settings } = useProjectQuery("project.settings", { path });
   const checkDuration = useDurationCheck();
-  const isMissing = useMissingVariables(path, editor.variables, draft, item);
+  const readVariable = useVariableStates(path, editor)(item);
   const { isBusy, isRecording, pointForSelected } = usePointing(path, editor);
   const lacksDownload =
-    "file" in step && step.file.path === latestFile && isMissing(lastDownload);
+    "file" in step &&
+    step.file.path === latestFile &&
+    readVariable(lastDownload)?.kind === "missing";
   const change = (next: Step) => changeStep(id, next);
   return (
     <Card aria-label={t("stepForm")} className="flex flex-col gap-3.5 p-3.5">
@@ -128,7 +130,7 @@ export function StepPanel({
           </div>
         </Notice>
       )}
-      <MissingVariables value={isMissing}>
+      <VariableStates value={readVariable}>
         <ActionFields
           key={`${id}:${kind}`}
           path={path}
@@ -136,7 +138,7 @@ export function StepPanel({
           step={step}
           onChange={change}
         />
-      </MissingVariables>
+      </VariableStates>
       {kind !== "waitTime" && (
         <TextField
           label={t("timeout")}

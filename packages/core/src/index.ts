@@ -36,6 +36,7 @@ export * from "./discover.js";
 export * from "./driver.js";
 export * from "./duration.js";
 export * from "./edit-config.js";
+export * from "./edit-environment.js";
 export * from "./edit-flow.js";
 export {
   type EditedStep,

@@ -193,7 +193,6 @@ export async function readSettings(
 ): Promise<ProjectSettings> {
   const config = await readConfig(configOf(path));
   const { environments = {}, defaultEnv } = config;
-  const names = Object.keys(environments);
   const browser = config.settings?.browser;
   const { timeout, retries, network, resultsDir } = {
     ...defaultSettings,
@@ -219,11 +218,7 @@ export async function readSettings(
     network,
     resultsDir,
     mcp: await readMcp(path, config, processEnv, cli),
-    secrets: await readSecretStatus(
-      path,
-      names.length > 0 ? names : [""],
-      processEnv,
-    ),
+    secrets: await readSecretStatus(path, config, processEnv),
   };
 }
 

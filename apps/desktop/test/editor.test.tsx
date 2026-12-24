@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { parseTest } from "@probevia/core";
+import { parseTest, updateConfig } from "@probevia/core";
 import type { Step } from "@probevia/schema";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
@@ -559,6 +559,51 @@ describe("variables and reusable steps", () => {
     await screen.findByText("ยังไม่มีค่าของ ${token}, ${env.SHOP_KEY}");
     await user.click(await button("เปิดหน้า /${token}"));
     expect(screen.queryByText(/^ยังไม่มีค่าของ/)).toBeNull();
+  });
+
+  it("shows what each variable stands for in the chosen environment", async () => {
+    const expected = {
+      word: "dev: หูฟัง",
+      empty: "dev: ค่าว่าง",
+      pin: "dev: ค่าลับ ใส่ค่าแล้ว",
+      apiKey: "dev: ค่าลับ ใส่ค่าแล้ว",
+      gone: "dev: ยังไม่มีค่า",
+      item: "ค่ามาจากเทสต์หรือตารางข้อมูลทดสอบ",
+      lastDownload: "ค่ามาจาก step ก่อนหน้า",
+      "pool.phone.number": "แถวว่างจากข้อมูลใช้ครั้งเดียว phone",
+    };
+    const names = Object.keys(expected);
+    const url = names.map((name) => `\${${name}}`).join("/");
+    const { path, user } = await openEditor(
+      `name: ซื้อของ\nvariables: { item: รองเท้า }\nsteps:\n  - download: a.csv\n  - goto: "/${url}"\n`,
+      {
+        "pools/dev/phone.csv": "number\n1\n",
+        ".env.dev": "SECRET_PIN=very-secret\n",
+      },
+    );
+    const config = join(path, "probevia.config.yaml");
+    await updateConfig(config, [
+      {
+        path: ["environments", "dev", "variables"],
+        value: { word: "หูฟัง", empty: "", pin: "${env.SECRET_PIN}", x: "typed" },
+      },
+    ]);
+    const written = await readFile(config, "utf8");
+    await writeFile(config, written.replace("x: typed", "apiKey: typed"));
+    const partOf = async (name: string) =>
+      (await screen.findAllByText(`\${${name}}`))[0] as HTMLElement;
+    await user.click((await partOf("word")).closest("button") as HTMLElement);
+    await screen.findByText("dev: หูฟัง");
+    const shown: Record<string, string | null> = {};
+    for (const name of names) {
+      const part = await partOf(name);
+      await user.hover(part);
+      shown[name] = (await screen.findByRole("tooltip")).textContent;
+      await user.unhover(part);
+      await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    }
+    expect(shown).toEqual(expected);
+    expect(document.body.innerHTML).not.toMatch(/very-secret|typed/);
   });
 
   it("knows the columns of a data pool", async () => {

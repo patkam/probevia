@@ -131,9 +131,30 @@ describe("settings", () => {
     const secret = { path, name: "QA_PASSWORD", value: "very-secret" };
     expect(await client.call("secret.save", secret)).toBeNull();
     const settings = await client.call("project.settings", { path });
-    expect(settings.secrets).toEqual([{ name: "QA_PASSWORD", missingIn: [] }]);
+    expect(settings.secrets).toMatchObject([
+      { name: "QA_PASSWORD", ownIn: [], missingIn: [] },
+    ]);
+    await client.call("secret.save", { ...secret, environment: "dev" });
+    const own = await client.call("project.settings", { path });
+    expect(own.secrets).toMatchObject([{ ownIn: ["dev"] }]);
     const broken = client.call("secret.save", { ...secret, value: "a\nb" });
     await expect(broken).rejects.toMatchObject({ reason: "invalidRequest" });
+  });
+
+  it("keeps a secret variable out of the config, also in a copy", async () => {
+    const { client } = await engine();
+    const path = await shop();
+    const variable = { path, environment: "dev", name: "pin", value: "12" };
+    expect(await client.call("variable.saveSecret", variable)).toBeNull();
+    const copy = { path, from: "dev", to: "qa" };
+    expect(await client.call("environment.copy", copy)).toBeNull();
+    const settings = await client.call("project.settings", { path });
+    expect(settings.environments).toMatchObject([
+      { name: "dev", variables: { pin: "${env.SECRET_PIN}" } },
+      { name: "staging", variables: {} },
+      { name: "qa", variables: { pin: "${env.SECRET_PIN}" } },
+    ]);
+    expect(settings.secrets).toMatchObject([{ ownIn: ["dev", "qa"] }]);
   });
 
   it("writes changes that the CLI then reads", async () => {

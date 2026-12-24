@@ -43,6 +43,11 @@ import { Thumbnail } from "../inspector/thumbnail.js";
 import { StepText } from "../tests/step-text.js";
 import { type UseProblem, useCallProblems } from "./flow-calls.js";
 import { withEnabled } from "./step-kinds.js";
+import {
+  type ReadVariable,
+  useVariableStates,
+  VariableStates,
+} from "./variable-states.js";
 
 type RowPart = "up" | "down" | "sentence";
 
@@ -120,6 +125,7 @@ interface RowProps {
   count: number;
   selected: boolean;
   problem: UseProblem | undefined;
+  readVariable: ReadVariable;
   stop: StopMark | undefined;
   onSelect(): void;
   onMove(by: 1 | -1): void;
@@ -134,6 +140,7 @@ function StepRow({
   count,
   selected,
   problem,
+  readVariable,
   stop,
   onSelect,
   onMove,
@@ -178,7 +185,9 @@ function StepRow({
           !enabled && "text-muted line-through",
         )}
       >
-        <StepText step={step} />
+        <VariableStates value={readVariable}>
+          <StepText step={step} />
+        </VariableStates>
         {!isCompleteStep(step) && (
           <span className="ml-1.5 inline-flex items-center gap-1 text-failed text-xs">
             <TriangleAlert size={12} aria-hidden />
@@ -283,6 +292,7 @@ function PhaseSteps({
   const steps = stepsIn(draft.steps, phase);
   const focusNext = useFocusNext();
   const problems = useCallProblems(path, draft);
+  const variablesOf = useVariableStates(path, editor);
   const announcements = useAnnouncements(steps);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -323,6 +333,7 @@ function PhaseSteps({
                   count={steps.length}
                   selected={id === draft.selected}
                   problem={problems.get(item)}
+                  readVariable={variablesOf(item)}
                   stop={
                     draft.flow
                       ? undefined
