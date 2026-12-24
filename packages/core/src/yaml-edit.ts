@@ -27,7 +27,8 @@ export function setYamlValue(
     const written = writeScalar(value);
     if (written !== undefined) {
       const [start, end] = current.range;
-      return `${text.slice(0, start)}${written}${text.slice(end)}`;
+      const tail = /\r?\n$/.exec(text.slice(start, end))?.[0] ?? "";
+      return `${text.slice(0, start)}${written}${tail}${text.slice(end)}`;
     }
   }
   document.setIn(path, document.createNode(value));

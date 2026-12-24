@@ -11,6 +11,7 @@ import {
   moveTest,
   openData,
   removeDataRow,
+  renameTest,
   saveFlow,
   saveSecret,
   saveSecretVariable,
@@ -129,6 +130,10 @@ export function createHandlers(
     "project.runs": listRuns,
     "project.overview": (params) => inTurn(() => readOverview(params)),
     "tests.list": ({ path }) => inTurn(() => listTests(path, defaultBrowser())),
+    "tests.rename": async ({ path, file, name }) => {
+      await inTurn(() => renameTest(path, file, name));
+      return null;
+    },
     "tests.setTags": async ({ path, file, tags }) => {
       await inTurn(() => setTestTags(path, file, tags));
       return null;

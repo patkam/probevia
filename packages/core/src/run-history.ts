@@ -9,6 +9,7 @@ import {
   type TestReport,
 } from "@probevia/schema";
 import { ProbeviaError } from "./diagnostics.js";
+import { isYamlTest } from "./discover.js";
 import { inTransaction, openHistory } from "./history-database.js";
 import { importRuns } from "./import-runs.js";
 import { runFolderName } from "./run-folder.js";
@@ -204,6 +205,12 @@ export interface TestIdentity {
   name: string;
 }
 
+export const identityColumn =
+  "CASE WHEN file LIKE '%.probe.yaml' THEN '' ELSE name END";
+
+export const identityOf = ({ file, name }: TestIdentity): string =>
+  isYamlTest(file) ? "" : name;
+
 export interface TestInRun extends TestIdentity {
   browser: Browser;
   row?: number | undefined;
@@ -215,7 +222,7 @@ export interface TestRun extends LastResult {
 
 export function testHistory(
   resultsDir: string,
-  { file, name, browser, row }: TestInRun,
+  { browser, row, ...test }: TestInRun,
   limit: number,
 ): Promise<TestRun[]> {
   return withHistory(resultsDir, (database) =>
@@ -223,12 +230,12 @@ export function testHistory(
       .prepare(
         `SELECT t.run_id, t.status, t.started_at, t.stopped
          FROM test_results t JOIN runs r ON r.id = t.run_id
-         WHERE t.file = ? AND t.name = ? AND t.browser = ?
+         WHERE t.file = ? AND ${identityColumn} = ? AND t.browser = ?
            AND t.row_number IS ?
          GROUP BY t.run_id
          ORDER BY r.started_at DESC, r.folder DESC LIMIT ?`,
       )
-      .all(file, name, browser, row ?? null, limit)
+      .all(test.file, identityOf(test), browser, row ?? null, limit)
       .map((found) => ({
         runId: String(found.run_id),
         status: found.status as Status,
@@ -250,12 +257,12 @@ export async function listLastResults(
            SELECT t.file, t.name, t.run_id, min(t.status) AS status,
              t.started_at,
              row_number() OVER (
-               PARTITION BY t.file, t.name
+               PARTITION BY t.file, ${identityColumn}
                ORDER BY r.started_at DESC, r.folder DESC
              ) AS age
            FROM test_results t JOIN runs r ON r.id = t.run_id
            WHERE t.stopped = 0
-           GROUP BY t.file, t.name, t.run_id
+           GROUP BY t.file, ${identityColumn}, t.run_id
          ) WHERE age = 1`,
       )
       .all(),
@@ -269,14 +276,15 @@ export async function listLastResults(
   }));
 }
 
-const keyOf = (file: string, name: string) => JSON.stringify([file, name]);
+const keyOf = (test: TestIdentity) =>
+  JSON.stringify([test.file, identityOf(test)]);
 
 export async function lastResults(
   resultsDir: string,
 ): Promise<(file: string, name: string) => LastResult | undefined> {
   const results = await listLastResults(resultsDir);
   const found = new Map(
-    results.map(({ file, name, ...last }) => [keyOf(file, name), last]),
+    results.map(({ file, name, ...last }) => [keyOf({ file, name }), last]),
   );
-  return (file, name) => found.get(keyOf(file, name));
+  return (file, name) => found.get(keyOf({ file, name }));
 }

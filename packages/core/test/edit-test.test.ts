@@ -5,6 +5,7 @@ import {
   displayPath,
   markReviewed,
   moveTest,
+  renameTest,
   setTestData,
   setTestTags,
 } from "../src/index.js";
@@ -29,6 +30,29 @@ it.each([
   await setTestTags(dir, "tests/a.probe.yaml", tags);
   const text = await readFile(join(dir, "tests/a.probe.yaml"), "utf8");
   expect(text).toBe(expected + end);
+});
+
+it.each([
+  ["name: a # first\n", " ซื้อของ ", "name: ซื้อของ # first\n"],
+  ['name: "a"\r\ntags: [b]\r\n', "b: c #1", 'name: "b: c #1"\r\ntags: [b]\r\n'],
+  ["name: a\n", "true", 'name: "true"\n'],
+  ["name: >-\n  a\n  b\n", "c", "name: c\n"],
+])("rewrites only the name of %j", async (header, name, expected) => {
+  const end = header.includes("\r") ? steps.replaceAll("\n", "\r\n") : steps;
+  const path = "tests/a.probe.yaml";
+  const dir = await project({ [path]: header + end });
+  await renameTest(dir, path, name);
+  expect(await readFile(join(dir, path), "utf8")).toBe(expected + end);
+});
+
+it("keeps the file when the new name is empty or the test is code", async () => {
+  const path = "tests/a.probe.yaml";
+  const text = `name: a\n${steps}`;
+  const dir = await project({ [path]: text, "tests/a.probe.ts": "" });
+  await failure(() => renameTest(dir, path, "  "));
+  expect(await readFile(join(dir, path), "utf8")).toBe(text);
+  const [code] = await failure(() => renameTest(dir, "tests/a.probe.ts", "b"));
+  expect(code?.message).toContain("TypeScript");
 });
 
 it("adds tags after a name at the end of the file", async () => {
