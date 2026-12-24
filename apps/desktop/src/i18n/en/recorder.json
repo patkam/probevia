@@ -41,7 +41,7 @@
     "lostElement": "Some actions were not recorded, because the element was gone first. Check that no step is missing.",
     "weakLocator": "Some elements have no name or id to find them by for sure. That step may be missing.",
     "blockedClick": "An element keeps moving or is covered. A run may not be able to click it.",
-    "password": "Probevia does not keep passwords. Put QA_PASSWORD in the .env file before you run."
+    "password": "Probevia does not record the password you typed. Enter QA_PASSWORD before you run."
   },
   "replayStopped": "Not all earlier steps could be played. It stopped at this step",
   "replayStoppedHelp": "Go on by hand in the browser until the point where you want to record.",

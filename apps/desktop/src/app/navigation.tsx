@@ -49,7 +49,7 @@ export type Screen =
   | { name: "runs" }
   | { name: "run" }
   | { name: "result"; runId: string; test?: ShownTest }
-  | { name: "settings" }
+  | { name: "settings"; secret?: string }
   | { name: "projects" };
 
 export const screenOf = (file: string, line?: number): Screen => ({

@@ -72,3 +72,12 @@ export function textOf(
 export function translate(text: string, language: Language): string {
   return language === "th" ? text : textOf(toEngineMessage(text), language);
 }
+
+const noValue = "ไม่พบค่าของ env.{0} ตั้งใน .env หรือ environment variable ของเครื่อง";
+
+export function missingEnvironmentValue({
+  key,
+  params,
+}: EngineMessage): string | undefined {
+  return key === noValue ? params?.[0] : undefined;
+}

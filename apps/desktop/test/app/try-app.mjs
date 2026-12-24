@@ -13,7 +13,11 @@ import {
   waitUntilGone,
 } from "./processes.mjs";
 
-const [command, ...args] = process.argv.slice(2);
+const modes = ["--once", "--reopen"];
+const mode = process.argv.find((argument) => modes.includes(argument));
+const [command, ...args] = process.argv
+  .slice(2)
+  .filter((argument) => argument !== mode);
 const identifier = "dev.probevia.desktop";
 const appName = /^probevia-deskto(p|p\.exe)?$/i;
 const debugPort = 9333;
@@ -153,24 +157,47 @@ async function startAllTests(page) {
   await page.getByRole("img", { name: "Passed" }).first().waitFor();
 }
 
+async function showWhereItStopped(browser) {
+  const page = browser?.contexts()[0]?.pages()[0];
+  if (!page) return;
+  await page.screenshot({ path: join(pictures, "stopped.png") });
+  console.error(`the page when it stopped:\n${await page.innerText("body")}`);
+}
+
+async function runInOldProject(page) {
+  await page.getByText("Passed 1 of 1 times").waitFor();
+  await page.getByRole("button", { name: "Tests", exact: true }).click();
+  await page.getByRole("button", { name: "Run ค้นหาสินค้า" }).first().click();
+  await page.getByText("All passed").waitFor({ timeout: 60_000 });
+  await page.screenshot({ path: join(pictures, "after-update.png") });
+  console.log("the project and its history are still here, and a test passed");
+}
+
 await mkdir(pictures, { recursive: true });
-const project = await prepareProject();
+const project = mode === "--reopen" ? undefined : await prepareProject();
 const shop = spawn(process.execPath, [
   join(root, "examples/demo-shop/server.mjs"),
 ]);
+let opened;
 try {
   const first = await openApp();
-  if (first.page) {
+  opened = first.browser;
+  if (mode === "--reopen") await runInOldProject(first.page);
+  else if (first.page) {
     await runOneTest(first.page);
-    await startAllTests(first.page);
+    if (mode !== "--once") await startAllTests(first.page);
   }
   await closeAndCheck(first, closeWindow);
-  if (!args.includes("dev")) {
+  if (mode === undefined && !args.includes("dev")) {
     if (process.platform === "darwin") await checkBundledMcp(project);
     const second = await openApp();
+    opened = second.browser;
     if (second.page) await startAllTests(second.page);
     await closeAndCheck(second, (pid) => process.kill(pid, "SIGKILL"));
   }
+} catch (error) {
+  await showWhereItStopped(opened).catch(() => undefined);
+  throw error;
 } finally {
   shop.kill();
 }

@@ -69,6 +69,7 @@ export type { RunFolder } from "./run-folder.js";
 export * from "./run-history.js";
 export { type PoolShortage, PoolShortageError } from "./run-pools.js";
 export * from "./run-results.js";
+export { type NewSecret, saveSecret } from "./save-secret.js";
 export * from "./secret-status.js";
 export {
   hideIfSecret,

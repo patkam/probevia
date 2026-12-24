@@ -3,7 +3,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { english, textOf, toEngineMessage, translate } from "../src/index.js";
+import {
+  english,
+  missingEnvironmentValue,
+  textOf,
+  toEngineMessage,
+  translate,
+} from "../src/index.js";
 
 const packages = fileURLToPath(new URL("../../", import.meta.url));
 const thai = /\p{Script=Thai}/u;
@@ -130,4 +136,11 @@ it("translates what follows the name of an element", () => {
   ).toBe(
     'css ".name": Expected it to contain "a: b", but found "c" (waited 1000 ms)',
   );
+});
+
+it("knows which environment value a message says is missing", () => {
+  const text =
+    "ไม่พบค่าของ env.QA_PASSWORD ตั้งใน .env หรือ environment variable ของเครื่อง";
+  expect(missingEnvironmentValue(toEngineMessage(text))).toBe("QA_PASSWORD");
+  expect(missingEnvironmentValue({ text: "other" })).toBeUndefined();
 });

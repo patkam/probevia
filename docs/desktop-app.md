@@ -35,7 +35,7 @@
 
 - ระหว่าง record กดพัก ถ่ายภาพหน้าจอ หรือเพิ่มการตรวจผลได้ ตอนพักใช้เว็บได้โดยไม่มี step ใหม่
 - กดหยุดแล้วแอปสร้างไฟล์ใน `tests/` ภาพเล็กอยู่ใน `.probevia/thumbs/` ถ้าลบภาพ test ยัง run ได้
-- รหัสผ่านไม่ถูกเก็บ step จะใช้ `${env.QA_PASSWORD}` ให้ใส่ค่านี้ใน `.env` ก่อน run
+- รหัสผ่านไม่ถูกเก็บ step จะใช้ `${env.QA_PASSWORD}` ให้กดใส่ค่านี้ในแอปก่อน run
 - ค่าที่ตรงกับค่าลับใน `.env` จะถูกเขียนเป็น `${env.ชื่อ}`
 
 ยัง record ไม่ได้: การลาก ดับเบิลคลิก คลิกขวา เมนูที่เปิดเมื่อเลื่อนเมาส์ไปชี้ การเลือกไฟล์ สิ่งที่ทำในแท็บใหม่ และกล่องข้อความของ browser สามอย่างหลังแอปจะเตือนให้
@@ -130,7 +130,9 @@ step ที่ยังไม่บันทึกและรายการย
 
 ## ค่าลับ
 
-ใส่ใน `.env` หรือ `.env.ชื่อ environment` แอปบอกแค่ว่าใส่ค่าแล้วหรือยัง ไม่แสดงค่า และไม่ยอมบันทึกค่าลับลง config
+กด "ใส่ค่า" ในหน้าตั้งค่า ตอน record หรือในข้อความเตือนเมื่อ run แล้วไม่มีค่า แอปเก็บลง `.env` ซึ่งใช้กับทุก environment และเพิ่มไฟล์นี้ใน `.gitignore` ให้ ถ้า environment ไหนใช้ค่าต่างกัน ให้ใส่ใน `.env.ชื่อ environment` เอง
+
+แอปไม่แสดงค่าที่ใส่แล้ว และไม่ยอมบันทึกค่าลับลง config
 
 ## Test ที่มีคำสั่ง shell
 
@@ -145,4 +147,12 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri build` สร้างตัวติดตั้งใน `apps/desktop/src-tauri/target/release/bundle` ไฟล์ยังไม่ได้ sign Windows จึงอาจเตือนตอนเปิด
+`pnpm tauri build` สร้าง `.msi` บน Windows และ `Probevia.app` บน macOS ใน `apps/desktop/src-tauri/target/release/bundle` ไฟล์ยังไม่ได้ sign ดู[วิธีติดตั้ง](install.md#แอปบน-windows)
+
+## ออกรุ่นใหม่ของตัวติดตั้ง
+
+1. แก้ `version` ใน `apps/desktop/package.json` และ `packages/cli/package.json` ให้ตรงกัน Windows ดูเลขนี้ตอนติดตั้งทับ
+2. เขียน `docs/releases/รุ่น.md` พร้อมขนาดไฟล์และเวลาติดตั้ง ซึ่ง workflow `installer` พิมพ์ไว้ในขั้น "install, update, run tests and uninstall"
+3. push tag เช่น `v0.1.0` workflow ลองติดตั้งแล้วสร้าง release แบบ draft ตรวจแล้วกดเผยแพร่เองใน GitHub
+
+ห้ามเปลี่ยน `upgradeCode` ใน `tauri.conf.json` ไม่อย่างนั้นรุ่นใหม่จะไม่แทนที่รุ่นเก่า

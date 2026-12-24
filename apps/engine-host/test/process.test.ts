@@ -1,7 +1,9 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -80,3 +82,22 @@ it("runs a test in a real browser, and closes it when the app is gone", async ()
   site.closeAllConnections();
   site.close();
 }, 180_000);
+
+it("ships the command line next to the engine", async () => {
+  const cli = fileURLToPath(new URL("../dist/dist/cli.mjs", import.meta.url));
+  const manifest = await readFile(
+    new URL("../../../packages/cli/package.json", import.meta.url),
+    "utf8",
+  );
+  const path = await folder({});
+  const run = (...args: string[]) =>
+    execFileSync(process.execPath, [cli, ...args], {
+      cwd: path,
+      encoding: "utf8",
+    });
+
+  expect(run("--version").trim()).toBe(JSON.parse(manifest).version);
+  run("init", "shop", "--url", "https://shop.example.com", "--yes");
+  const config = join(path, "shop/probevia.config.yaml");
+  expect(await readFile(config, "utf8")).toContain("https://shop.example.com");
+});

@@ -116,9 +116,9 @@ it("never shows or saves a secret", async () => {
   const secrets = (await screen.findByText("QA_PASSWORD")).closest("ul");
   const rows = within(secrets as HTMLElement).getAllByRole("listitem");
   expect(rows.map((row) => row.textContent)).toEqual([
-    "QA_PASSWORDใส่ค่าแล้ว",
-    "QA_TOKENยังไม่ได้ใส่ค่าใน dev",
-    "QA_USERยังไม่ได้ใส่ค่าใน dev, staging",
+    "QA_PASSWORDใส่ค่าแล้วเปลี่ยนค่า",
+    "QA_TOKENยังไม่ได้ใส่ค่าใน devใส่ค่า",
+    "QA_USERยังไม่ได้ใส่ค่าใน dev, stagingใส่ค่า",
   ]);
   expect(document.body.innerHTML).not.toMatch(/very-secret|also-secret/);
   const file = join(path, "probevia.config.yaml");
@@ -305,4 +305,34 @@ it("sets up the MCP server for an AI", async () => {
   await writeFile(log, "");
   await user.click(await button("เปิดดู MCP log"));
   await waitFor(() => expect(calls.shown).toEqual([log]));
+});
+
+it("asks for a missing password after a run, then runs", async () => {
+  const path = await shop({
+    "tests/a.probe.yaml":
+      "name: เข้าสู่ระบบ\nsteps:\n  - type: { into: { label: x }, text: '${env.QA_PASSWORD}' }\n",
+  });
+  const { user } = await openApp({ projects: [path] });
+  await user.click(await button("รัน เข้าสู่ระบบ"));
+  await user.click(await button("ใส่ค่า QA_PASSWORD"));
+  await screen.findByRole("heading", { name: "ใส่ค่า QA_PASSWORD" });
+  const save = screen.getByRole<HTMLButtonElement>("button", {
+    name: "บันทึก",
+  });
+  expect(save.disabled).toBe(true);
+  const value =
+    await screen.findByLabelText<HTMLInputElement>("ค่าของ QA_PASSWORD");
+  expect(value.type).toBe("password");
+  await user.type(value, "very-secret{Enter}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await screen.findByText("ใส่ค่าแล้ว");
+  expect(document.body.innerHTML).not.toContain("very-secret");
+  expect(await readFile(join(path, ".env"), "utf8")).toBe(
+    "QA_PASSWORD='very-secret'\n",
+  );
+  await user.click(await button("ใส่ค่า QA_PASSWORD"));
+  await user.click(await button("ยกเลิก"));
+  await user.click(nav("เทสต์ทั้งหมด"));
+  await user.click(await button("รัน เข้าสู่ระบบ"));
+  await screen.findByText("ผ่านทั้งหมด");
 });

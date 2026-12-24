@@ -39,7 +39,7 @@
     "lostElement": "บางการกระทำอัดไม่ทัน เพราะ element หายไปก่อน ดูว่า step ครบหรือไม่",
     "weakLocator": "บาง element ไม่มีชื่อหรือ id ที่ใช้หาได้แน่นอน step นั้นอาจไม่ถูกอัด",
     "blockedClick": "มี element ที่ขยับตลอดหรือถูกบัง ตอนรันจริงอาจกดไม่ได้",
-    "password": "Probevia ไม่เก็บรหัสผ่าน ใส่ QA_PASSWORD ในไฟล์ .env ก่อนรัน"
+    "password": "Probevia ไม่อัดรหัสผ่านที่พิมพ์ ใส่ค่า QA_PASSWORD ก่อนรัน"
   },
   "replayStopped": "เล่น step เดิมได้ไม่ครบ หยุดที่ step นี้",
   "replayStoppedHelp": "ทำต่อเองใน browser จนถึงจุดที่ต้องการอัดต่อ",

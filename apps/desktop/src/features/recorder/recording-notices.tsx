@@ -1,14 +1,20 @@
 import { textOf } from "@probevia/messages";
 import type { Recording } from "@probevia/protocol";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../../app/language.js";
+import { Button } from "../../components/ui/button.js";
 import { Notice } from "../../components/ui/card.js";
+import { SecretDialog } from "../settings/secret-dialog.js";
 import { StepText } from "../tests/step-text.js";
 
+const recordedPassword = "QA_PASSWORD";
+
 export function RecordingNotices({ recording }: { recording: Recording }) {
-  const { t } = useTranslation("recorder");
+  const { t } = useTranslation(["recorder", "settings"]);
   const language = useLanguage();
-  const { problems, replayStopped } = recording;
+  const { path, problems, replayStopped } = recording;
+  const [asking, setAsking] = useState(false);
   return (
     <>
       {replayStopped && (
@@ -31,6 +37,22 @@ export function RecordingNotices({ recording }: { recording: Recording }) {
               <li key={problem}>{t(`problem.${problem}`)}</li>
             ))}
           </ul>
+          {problems.includes("password") && (
+            <Button
+              size="small"
+              className="self-start"
+              onClick={() => setAsking(true)}
+            >
+              {t("settings:setSecret", { name: recordedPassword })}
+            </Button>
+          )}
+          {asking && (
+            <SecretDialog
+              path={path}
+              name={recordedPassword}
+              onClose={() => setAsking(false)}
+            />
+          )}
         </Notice>
       )}
     </>

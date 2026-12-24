@@ -6,6 +6,7 @@ import glob from "fast-glob";
 import { type Document, parseDocument, visit } from "yaml";
 import { configFileName, parseConfig } from "./config.js";
 import { ProbeviaError } from "./diagnostics.js";
+import { ignorePrivateFiles } from "./private-files.js";
 
 export const projectTemplates = ["web"] as const;
 
@@ -28,7 +29,6 @@ export interface CreateProjectResult {
 }
 
 const templatesFolder = fileURLToPath(new URL("../templates", import.meta.url));
-const ignoredPaths = [".env", ".env.*", "!.env.example", "probevia-results/"];
 
 const valuesOf = (options: CreateProjectOptions): Record<string, string> => ({
   projectName: options.name,
@@ -117,16 +117,6 @@ async function exists(file: string): Promise<boolean> {
   );
 }
 
-async function updateGitignore(file: string): Promise<boolean> {
-  const current = (await exists(file)) ? await readFile(file, "utf8") : "";
-  const lines = current.split(/\r?\n/).map((line) => line.trim());
-  const missing = ignoredPaths.filter((path) => !lines.includes(path));
-  if (missing.length === 0) return false;
-  const separator = current === "" || current.endsWith("\n") ? "" : "\n";
-  await writeFile(file, `${current}${separator}${missing.join("\n")}\n`);
-  return true;
-}
-
 export async function createProject(
   options: CreateProjectOptions,
 ): Promise<CreateProjectResult> {
@@ -155,7 +145,7 @@ export async function createProject(
     await writeFile(file, content);
     result.created.push(path);
   }
-  const ignoreUpdated = await updateGitignore(join(dir, ".gitignore"));
+  const ignoreUpdated = await ignorePrivateFiles(dir);
   result[ignoreUpdated ? "created" : "kept"].push(".gitignore");
   return result;
 }

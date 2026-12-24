@@ -1,4 +1,4 @@
-import { textOf } from "@probevia/messages";
+import { missingEnvironmentValue, textOf } from "@probevia/messages";
 import { EngineError, type Problem } from "@probevia/protocol";
 import {
   createContext,
@@ -59,7 +59,7 @@ type Attempt = (action: () => Promise<unknown>) => Promise<boolean>;
 const AttemptContext = createContext<Attempt | undefined>(undefined);
 
 export function FailureProvider({ children }: { children: ReactNode }) {
-  const { t } = useTranslation(["errors", "common", "pools"]);
+  const { t } = useTranslation(["errors", "common", "pools", "settings"]);
   const [failure, setFailure] = useState<{ error: unknown }>();
   const attempt = useCallback<Attempt>(async (action) => {
     try {
@@ -75,6 +75,12 @@ export function FailureProvider({ children }: { children: ReactNode }) {
   const poolShort =
     failure?.error instanceof EngineError &&
     failure.error.reason === "poolShort";
+  const secret =
+    failure?.error instanceof EngineError
+      ? failure.error.problems
+          .map(({ message }) => missingEnvironmentValue(message))
+          .find((name) => name !== undefined)
+      : undefined;
   return (
     <AttemptContext value={attempt}>
       {children}
@@ -92,6 +98,16 @@ export function FailureProvider({ children }: { children: ReactNode }) {
                   }}
                 >
                   {t("pools:addData")}
+                </Button>
+              )}
+              {secret !== undefined && (
+                <Button
+                  onClick={() => {
+                    close();
+                    go({ name: "settings", secret });
+                  }}
+                >
+                  {t("settings:setSecret", { name: secret })}
                 </Button>
               )}
               <Button look="primary" onClick={close}>

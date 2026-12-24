@@ -3,6 +3,7 @@ export {
   type EngineMessage,
   type Language,
   languages,
+  missingEnvironmentValue,
   textOf,
   toEngineMessage,
   translate,
