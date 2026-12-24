@@ -20,6 +20,7 @@ export interface ShellContext {
 }
 
 const shell = process.platform === "darwin" ? "/bin/zsh" : true;
+const utf8Output = process.platform === "win32" ? ">nul chcp 65001 & " : "";
 const politeStopMs = 2000;
 const lastOutputMs = 500;
 const quotedLines = 10;
@@ -48,7 +49,7 @@ export async function runShellStep(
   const { root, env, signal, timeoutMs, recordOutput, saveValue } = context;
   const folder = resolve(root, cwd);
   await checkFolder(folder);
-  const command = execa(run, {
+  const command = execa(`${utf8Output}${run}`, {
     shell,
     cwd: folder,
     env: { ...env },

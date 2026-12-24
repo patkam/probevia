@@ -219,6 +219,7 @@ WebKit บน Linux เปิดไฟล์ข้อความ เช่น C
 | `saveAs`         | เก็บข้อความทั้งหมดใน stdout ที่ตัดช่องว่างหัวท้ายแล้วเป็น variable ถ้าไม่มีข้อความ step พัง |
 
 - ใช้ cmd บน Windows, zsh บน macOS และ sh บน Linux ถ้าอยากใช้ PowerShell ให้เขียน `run: powershell -Command "..."`
+- บน Windows step ตั้ง code page เป็น UTF-8 (65001) ให้คำสั่งก่อน ข้อความไทยที่คำสั่งพิมพ์จึงอ่านออกใน report
 - คำสั่งได้ environment variable ของเครื่องและค่าจาก `.env`
 - step รอจนคำสั่งจบ ถ้าเกิน `timeout` คำสั่งและ process ลูกถูกปิด และปิดด้วยเมื่อหยุด run กลางทาง จึงใช้เปิด server ทิ้งไว้ไม่ได้
 - exit code, stdout และ stderr อยู่ใน report ถ้ายาวเกิน 20,000 ตัวอักษรเก็บเฉพาะช่วงท้าย
