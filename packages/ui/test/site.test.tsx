@@ -62,6 +62,12 @@ it("opens and closes the menu on a small screen", () => {
         home: "Home",
         skip: "Skip",
       }}
+      themeLabels={{
+        label: "Theme",
+        system: "System",
+        light: "Light",
+        dark: "Dark",
+      }}
     />,
   );
   const button = screen.getByRole("button", { name: "Menu" });

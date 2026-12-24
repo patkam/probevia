@@ -58,8 +58,8 @@ export function Sidebar() {
               className={classNames(
                 "flex min-h-7 w-full items-center gap-2 rounded px-2 text-left disabled:opacity-45",
                 active
-                  ? "bg-[#d6dae1] font-semibold"
-                  : "text-[#2b303a] enabled:hover:bg-[#e0e3e8]",
+                  ? "bg-selected font-semibold"
+                  : "text-soft enabled:hover:bg-hover-strong",
               )}
             >
               <Icon size={16} strokeWidth={1.8} aria-hidden />

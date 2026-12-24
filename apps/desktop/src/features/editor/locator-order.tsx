@@ -66,7 +66,7 @@ export function LocatorOrder({
           return (
             <li
               key={keyOf(item)}
-              className="flex items-center gap-1.5 rounded-[3px] border border-line bg-white px-2 py-1"
+              className="flex items-center gap-1.5 rounded-[3px] border border-line bg-surface px-2 py-1"
             >
               <Chip tone={index === 0 ? "accent" : "neutral"}>
                 {t(index === 0 ? "mainLocator" : "spareLocator")}

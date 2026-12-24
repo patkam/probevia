@@ -40,7 +40,7 @@ function Column({ day, top }: { day: Day; top: number }) {
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded border border-line bg-white px-2 py-1 text-xs shadow-[0_4px_12px_rgba(0,0,0,0.12)] group-hover:block group-focus:block"
+        className="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded border border-line bg-surface px-2 py-1 text-xs shadow-[0_4px_12px_rgba(0,0,0,0.12)] group-hover:block group-focus:block"
       >
         {text}
       </span>

@@ -2,11 +2,11 @@ import type { ComponentProps } from "react";
 import { classNames } from "./class-names.js";
 
 const looks = {
-  plain: "border-control bg-white text-ink enabled:hover:bg-[#f0f1f3]",
+  plain: "border-control bg-surface text-ink enabled:hover:bg-hover",
   primary:
-    "border-accent-dark bg-accent text-white enabled:hover:bg-accent-dark",
-  quiet: "border-transparent bg-transparent enabled:hover:bg-[#e0e3e8]",
-  danger: "border-control bg-white text-failed enabled:hover:bg-failed-soft",
+    "border-primary-dark bg-primary text-white enabled:hover:bg-primary-dark",
+  quiet: "border-transparent bg-transparent enabled:hover:bg-hover-strong",
+  danger: "border-control bg-surface text-failed enabled:hover:bg-failed-soft",
 } as const;
 
 const sizes = {

@@ -13,7 +13,7 @@ interface DocsFrameProps {
 }
 
 export function DocsFrame({ language, path, children }: DocsFrameProps) {
-  const { nav, search, footer } = messagesOf(language);
+  const { nav, search, footer, theme } = messagesOf(language);
   const menu = menuOf(language);
   const home = `/${language}`;
   const overview = { label: nav.overview, href: home };
@@ -35,6 +35,7 @@ export function DocsFrame({ language, path, children }: DocsFrameProps) {
           home: nav.homeLabel,
           skip: nav.skip,
         }}
+        themeLabels={theme}
       >
         <a
           href={repository}

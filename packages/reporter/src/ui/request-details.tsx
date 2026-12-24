@@ -55,7 +55,7 @@ function Body({ text }: { text: string }) {
   const shown = readable(text);
   return (
     <>
-      <pre className="max-h-80 overflow-auto rounded bg-ink px-2.5 py-2 font-mono text-xs whitespace-pre-wrap text-[#e6e8ec] wrap-anywhere">
+      <pre className="max-h-80 overflow-auto rounded bg-console px-2.5 py-2 font-mono text-xs whitespace-pre-wrap text-console-ink wrap-anywhere">
         {shown.slice(0, longestShown)}
       </pre>
       {shown.length > longestShown && <Empty>{t("network.cut")}</Empty>}
@@ -166,7 +166,7 @@ export function RequestDetails({
   return (
     <section
       aria-label={t("network.details")}
-      className="flex flex-col gap-2 rounded border border-line bg-white px-3 py-2.5"
+      className="flex flex-col gap-2 rounded border border-line bg-surface px-3 py-2.5"
     >
       <p className="font-mono text-xs wrap-anywhere">
         {request.method} {request.url}

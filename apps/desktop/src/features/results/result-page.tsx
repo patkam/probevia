@@ -139,7 +139,7 @@ function TestChoice({
               type="button"
               aria-pressed={test === shown}
               onClick={() => onChoose(test)}
-              className="flex w-full items-start gap-2 border-hairline border-b px-2.5 py-1.5 text-left hover:bg-[#f0f1f3] aria-pressed:bg-accent-soft"
+              className="flex w-full items-start gap-2 border-hairline border-b px-2.5 py-1.5 text-left hover:bg-hover aria-pressed:bg-accent-soft"
             >
               <StepStatus state={test.stopped ? "skipped" : test.status} />
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">

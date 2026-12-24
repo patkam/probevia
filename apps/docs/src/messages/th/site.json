@@ -11,6 +11,12 @@
     "overview": "ภาพรวมของ Docs",
     "pages": "หน้าใน Docs"
   },
+  "theme": {
+    "label": "โหมดสี",
+    "system": "ตามระบบ",
+    "light": "สว่าง",
+    "dark": "มืด"
+  },
   "footer": {
     "tagline": "เครื่องมือทดสอบเว็บแบบ open source สำหรับ QA นักพัฒนา และ AI",
     "license": "แจกฟรีภายใต้ MIT license",

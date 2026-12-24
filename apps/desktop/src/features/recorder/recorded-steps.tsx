@@ -56,7 +56,7 @@ export function RecordedSteps({
   const { t } = useTranslation("recorder");
   return (
     <Card className="overflow-hidden">
-      <h2 className="border-line border-b bg-[#f4f5f6] px-3.5 py-1.5 text-muted text-xs">
+      <h2 className="border-line border-b bg-head px-3.5 py-1.5 text-muted text-xs">
         {t("steps")}
       </h2>
       {steps.length === 0 ? (

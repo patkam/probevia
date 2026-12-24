@@ -198,7 +198,7 @@ function RecordingBar({
   };
 
   return (
-    <Card className="flex flex-wrap items-center gap-2.5 border-[#f3c9b1] bg-[#fff8f3] px-4 py-3">
+    <Card className="flex flex-wrap items-center gap-2.5 border-failed-line bg-failed-wash px-4 py-3">
       <span
         aria-hidden
         className={classNames(

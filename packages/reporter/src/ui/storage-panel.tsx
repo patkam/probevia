@@ -94,7 +94,7 @@ export function StoragePanel({
           <section
             key={type}
             aria-label={title}
-            className="overflow-hidden rounded border border-line bg-white"
+            className="overflow-hidden rounded border border-line bg-surface"
           >
             <h3 className="flex justify-between border-b border-line bg-canvas px-2.5 py-1.5 text-xs">
               <span className="font-semibold">{title}</span>

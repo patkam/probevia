@@ -26,7 +26,7 @@ export function Select<Value extends string>({
       <Base.Trigger
         aria-label={label}
         className={classNames(
-          "flex min-h-7 min-w-0 cursor-pointer items-center justify-between gap-2 rounded border border-control bg-white px-2 text-left hover:bg-[#f0f1f3]",
+          "flex min-h-7 min-w-0 cursor-pointer items-center justify-between gap-2 rounded border border-control bg-surface px-2 text-left hover:bg-hover",
           className,
         )}
       >
@@ -39,12 +39,12 @@ export function Select<Value extends string>({
           alignItemWithTrigger={false}
           className="z-50"
         >
-          <Base.Popup className="max-h-[60vh] min-w-(--anchor-width) overflow-y-auto rounded border border-control bg-white p-1 shadow-[0_6px_18px_rgba(0,0,0,0.12)] outline-none">
+          <Base.Popup className="max-h-[60vh] min-w-(--anchor-width) overflow-y-auto rounded border border-control bg-surface p-1 shadow-[0_6px_18px_rgba(0,0,0,0.12)] outline-none">
             {options.map((option) => (
               <Base.Item
                 key={option.value}
                 value={option.value}
-                className="flex min-h-7 cursor-pointer items-center justify-between gap-3 rounded px-2 outline-none data-highlighted:bg-[#e0e3e8]"
+                className="flex min-h-7 cursor-pointer items-center justify-between gap-3 rounded px-2 outline-none data-highlighted:bg-hover-strong"
               >
                 <Base.ItemText>{option.label}</Base.ItemText>
                 <Base.ItemIndicator>

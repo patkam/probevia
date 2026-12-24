@@ -6,6 +6,7 @@ import { cn } from "./cn";
 import type { Language } from "./language";
 import { LanguageSwitch } from "./language-switch";
 import { Logo } from "./logo";
+import { type ThemeLabels, ThemeSwitch } from "./theme-switch";
 
 export interface SiteLink {
   label: string;
@@ -19,6 +20,7 @@ interface SiteHeaderProps {
   language: Language;
   path: string;
   labels: { menu: string; language: string; home: string; skip: string };
+  themeLabels: ThemeLabels;
   children?: ReactNode;
 }
 
@@ -28,6 +30,7 @@ export function SiteHeader({
   language,
   path,
   labels,
+  themeLabels,
   children,
 }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
@@ -44,7 +47,7 @@ export function SiteHeader({
         <a
           href={home}
           aria-label={labels.home}
-          className="mr-3 flex items-center gap-2 font-semibold text-foreground text-lg no-underline"
+          className="flex items-center gap-2 font-semibold sm:mr-3 text-foreground text-lg no-underline"
         >
           <Logo />
           <span>Probevia</span>
@@ -77,6 +80,7 @@ export function SiteHeader({
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {children}
+          <ThemeSwitch labels={themeLabels} />
           <LanguageSwitch
             language={language}
             path={path}

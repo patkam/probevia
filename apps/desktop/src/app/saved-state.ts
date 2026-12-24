@@ -2,8 +2,12 @@ import { languages } from "@probevia/messages";
 import { nonEmptyString } from "@probevia/schema";
 import { z } from "zod";
 
+export const themes = ["system", "light", "dark"] as const;
+export type Theme = (typeof themes)[number];
+
 const savedStateSchema = z.object({
   language: z.enum(languages).optional(),
+  theme: z.enum(themes).optional(),
   projects: z.array(z.object({ path: nonEmptyString, name: nonEmptyString })),
   current: nonEmptyString.optional(),
   environments: z.record(z.string(), nonEmptyString),

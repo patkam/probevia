@@ -1,4 +1,4 @@
-import { LinkButton, languages } from "@probevia/ui";
+import { LinkButton, languages, ThemeScript } from "@probevia/ui";
 import type { Metadata } from "next";
 import { messagesOf } from "../messages";
 import "./globals.css";
@@ -7,7 +7,10 @@ export const metadata: Metadata = { title: "Probevia Docs" };
 
 export default function NotFound() {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body>
         <main className="mx-auto grid max-w-150 gap-10 px-5 py-20">
           {languages.map((language) => {

@@ -9,6 +9,12 @@
     "homeLabel": "Probevia หน้าแรก",
     "skip": "ข้ามไปที่เนื้อหา"
   },
+  "theme": {
+    "label": "โหมดสี",
+    "system": "ตามระบบ",
+    "light": "สว่าง",
+    "dark": "มืด"
+  },
   "footer": {
     "tagline": "เครื่องมือทดสอบเว็บแบบ open source สำหรับ QA นักพัฒนา และ AI",
     "license": "แจกฟรีภายใต้ MIT license",

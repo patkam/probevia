@@ -91,7 +91,7 @@ export function App({ results }: { results: Results }) {
               />
             </div>
           )}
-          <ul className="min-h-0 overflow-y-auto rounded border border-line bg-white p-1">
+          <ul className="min-h-0 overflow-y-auto rounded border border-line bg-surface p-1">
             {tests.map((item, index) =>
               filter === "failed" && item.status === "passed" ? null : (
                 <li

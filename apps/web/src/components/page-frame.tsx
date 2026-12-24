@@ -14,6 +14,7 @@ export function PageFrame({ page, children }: PageFrameProps) {
   const language = useLocale() as Language;
   const nav = useTranslations("nav");
   const footer = useTranslations("footer");
+  const theme = useTranslations("theme");
   const path = page === "home" ? `/${language}` : `/${language}/${page}`;
   return (
     <>
@@ -27,6 +28,12 @@ export function PageFrame({ page, children }: PageFrameProps) {
           language: nav("language"),
           home: nav("homeLabel"),
           skip: nav("skip"),
+        }}
+        themeLabels={{
+          label: theme("label"),
+          system: theme("system"),
+          light: theme("light"),
+          dark: theme("dark"),
         }}
       >
         <a

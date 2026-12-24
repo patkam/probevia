@@ -35,7 +35,7 @@ function Player({ path, startMs }: { path: string; startMs?: number }) {
       aria-label={t("views.video")}
       onLoadedMetadata={seek}
       onError={() => setBroken(true)}
-      className="block h-auto w-full rounded border border-line bg-ink"
+      className="block h-auto w-full rounded border border-line bg-console"
     />
   );
 }

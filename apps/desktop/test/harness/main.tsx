@@ -19,6 +19,7 @@ const platform: Platform = {
   pickSaveFile: async (name) => `/tmp/${name}`,
   showInFolder: async () => undefined,
   openReport: async () => undefined,
+  setTheme: async () => undefined,
   setTitle: async (title) => {
     document.title = title;
   },

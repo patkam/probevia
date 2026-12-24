@@ -119,7 +119,7 @@ export function StepTimeline({ steps, ...selection }: StepTimelineProps) {
   const { t } = useTranslation("report");
   const sections = useMemo(() => buildSections(steps), [steps]);
   return (
-    <section className="rounded border border-line bg-white p-3">
+    <section className="rounded border border-line bg-surface p-3">
       {steps.length === 0 && (
         <>
           <Heading>{t("steps")}</Heading>

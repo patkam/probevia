@@ -2,7 +2,7 @@ import { type ComponentProps, useRef, useState } from "react";
 import { classNames } from "./class-names.js";
 
 const inputClass =
-  "min-h-7 w-full min-w-0 select-text rounded border border-control bg-white px-2 text-[13px] text-ink aria-invalid:border-failed disabled:opacity-60";
+  "min-h-7 w-full min-w-0 select-text rounded border border-control bg-surface px-2 text-[13px] text-ink aria-invalid:border-failed disabled:opacity-60";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return (

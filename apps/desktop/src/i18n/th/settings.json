@@ -2,6 +2,12 @@
   "title": "ตั้งค่า",
   "general": "ทั่วไป",
   "language": "ภาษาของแอป",
+  "theme": "โหมดสี",
+  "themeName": {
+    "system": "ตามระบบ",
+    "light": "สว่าง",
+    "dark": "มืด"
+  },
   "websites": "เว็บเป้าหมาย",
   "websitesHelp": "URL ที่ใช้เมื่อ environment ไม่ได้กำหนดเอง",
   "websiteName": "ชื่อเว็บ",

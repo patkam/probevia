@@ -11,9 +11,9 @@ export const buttonVariants = cva(
           "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover",
         outline: "border-border bg-background text-foreground hover:bg-muted",
         inverted:
-          "border-transparent bg-white text-[#1d3f7a] hover:bg-[#e8eefa]",
+          "border-transparent bg-primary-foreground text-primary hover:bg-primary-foreground/90",
         invertedOutline:
-          "border-[#9db6e6] bg-transparent text-white hover:bg-[#3a6bc0]",
+          "border-primary-foreground/60 bg-transparent text-primary-foreground hover:bg-primary-foreground/15",
       },
     },
     defaultVariants: { variant: "default" },
