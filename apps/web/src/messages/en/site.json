@@ -206,6 +206,7 @@
     "tryBuild": "See test builds on GitHub",
     "noMac": "The macOS app is not ready to download yet. Until then, you can use the CLI on a Mac.",
     "macCli": "Install the CLI on macOS",
+    "chooseChip": "Choose the file for the chip of your Mac. Open the Apple menu at the top left of the screen and choose About This Mac. If it says Chip and Apple M1, M2 or newer, take Apple silicon. If it says Processor and Intel, take Intel.",
     "unsignedMac": "macOS does not open the app the first time, because Apple has not checked it yet. Close the message, go to System Settings > Privacy & Security and choose Open Anyway.",
     "unsigned": "Windows warns you when you open the file, because it is not signed yet. Choose More info, then Run anyway.",
     "older": "See every version on GitHub",

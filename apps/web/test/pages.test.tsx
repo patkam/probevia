@@ -185,6 +185,28 @@ it("offers the files of the newest release, yours first", () => {
   expect(document.body.textContent).toContain("2027");
 });
 
+it("says how to choose between the files for a Mac", () => {
+  use("mac");
+  const { download } = messagesOf("en");
+  const { unmount } = show(<DownloadPage release={release} />);
+  expect(screen.queryByText(download.chooseChip)).toBeNull();
+  unmount();
+  const intel = {
+    kind: "dmgIntel" as const,
+    name: "x64.dmg",
+    url: "https://example.test/x64.dmg",
+    size: 80_000_000,
+  };
+  show(
+    <DownloadPage release={{ ...release, files: [...release.files, intel] }} />,
+  );
+  expect(screen.getByText(download.chooseChip)).toBeDefined();
+  const [arm, x64] = ["arm.dmg", "x64.dmg"].map(
+    (name) => document.querySelector(`a[href$="${name}"]`)?.className,
+  );
+  expect(arm).toBe(x64);
+});
+
 it("shows release notes in the language of the page", () => {
   const { unmount } = show(<ChangelogPage releases={[release]} />, "th");
   expect(screen.getByRole("heading", { name: "ใหม่", level: 3 })).toBeDefined();

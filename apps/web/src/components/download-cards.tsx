@@ -17,6 +17,7 @@ export interface DownloadCard {
   system: Exclude<System, "other">;
   title: string;
   needs: readonly string[];
+  choose?: string | undefined;
   files: readonly DownloadFile[];
   help: ReactNode;
 }
@@ -59,7 +60,8 @@ export function DownloadCards({ cards, yours }: DownloadCardsProps) {
                 <li key={need}>{need}</li>
               ))}
             </ul>
-            {card.files.map((file, index) => (
+            {card.choose ? <p className="text-[15px]">{card.choose}</p> : null}
+            {card.files.map((file) => (
               <div key={file.url} className="rounded bg-muted px-3 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p>
@@ -71,7 +73,7 @@ export function DownloadCards({ cards, yours }: DownloadCardsProps) {
                   <LinkButton
                     href={file.url}
                     aria-label={file.actionLabel}
-                    variant={matches && index === 0 ? "default" : "outline"}
+                    variant={matches ? "default" : "outline"}
                   >
                     {file.action}
                   </LinkButton>

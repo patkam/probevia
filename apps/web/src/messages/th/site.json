@@ -206,6 +206,7 @@
     "tryBuild": "ดูเวอร์ชันทดลองบน GitHub",
     "noMac": "แอปสำหรับ macOS ยังไม่พร้อมให้ดาวน์โหลด ระหว่างนี้ใช้ CLI บน macOS ได้",
     "macCli": "ติดตั้ง CLI บน macOS",
+    "chooseChip": "เลือกไฟล์ตามชิปของเครื่อง กดเมนู Apple มุมซ้ายบนของจอ แล้วเลือก About This Mac ถ้าขึ้นว่า Chip และ Apple M1, M2 หรือใหม่กว่า ให้ใช้ Apple silicon ถ้าขึ้นว่า Processor และ Intel ให้ใช้ Intel",
     "unsignedMac": "macOS จะไม่เปิดแอปในครั้งแรก เพราะ Apple ยังไม่ได้ตรวจแอปนี้ ให้ปิดข้อความ แล้วไปที่ System Settings > Privacy & Security กด Open Anyway",
     "unsigned": "Windows จะแสดงคำเตือนเมื่อเปิดไฟล์ เพราะไฟล์ยังไม่มีลายเซ็นดิจิทัล ให้กด More info แล้วกด Run anyway",
     "older": "ดูทุกเวอร์ชันบน GitHub",
