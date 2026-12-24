@@ -4,7 +4,7 @@
 @theme {
   --font-sans:
     "Kanit", "Leelawadee UI", Thonburi, "Noto Sans Thai", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-mono: "SF Mono", Menlo, Consolas, "Leelawadee UI", Thonburi, monospace;
   --color-canvas: #f5f5fd;
   --color-surface: #ffffff;
   --color-track: #e7e7ef;

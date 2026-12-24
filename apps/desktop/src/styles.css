@@ -6,8 +6,7 @@
   --font-sans:
     "Kanit", "Leelawadee UI", Thonburi, "Noto Sans Thai", system-ui, sans-serif;
   --font-mono:
-    ui-monospace, "SF Mono", Menlo, Consolas, "Kanit", "Leelawadee UI",
-    Thonburi, monospace;
+    "SF Mono", Menlo, Consolas, "Kanit", "Leelawadee UI", Thonburi, monospace;
   --color-canvas: light-dark(#f5f5fd, #16161e);
   --color-surface: light-dark(#ffffff, #1f1f27);
   --color-sidebar: light-dark(#ececf4, #1a1a22);

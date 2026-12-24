@@ -4,8 +4,7 @@
 
 @theme {
   --font-sans: "Kanit", "Leelawadee UI", Thonburi, "Noto Sans Thai", sans-serif;
-  --font-mono:
-    "IBM Plex Mono", ui-monospace, Menlo, Consolas, "Kanit", monospace;
+  --font-mono: "IBM Plex Mono", Menlo, Consolas, "Kanit", monospace;
   --color-background: light-dark(#ffffff, #14141c);
   --color-foreground: light-dark(#1e1e27, #e6e7f3);
   --color-muted: light-dark(#f4f4fc, #1d1d25);
