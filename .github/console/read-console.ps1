@@ -20,7 +20,7 @@ public static extern bool ReadConsoleOutputCharacterW(IntPtr console, System.Tex
     if (-not [Probevia.Screen]::ReadConsoleOutputCharacterW($console, $line, $width, $start, [ref]$read)) {
       throw "cannot read the console: $([Runtime.InteropServices.Marshal]::GetLastWin32Error())"
     }
-    $line.ToString().TrimEnd()
+    $line.ToString(0, [Math]::Min($line.Length, $read)).TrimEnd()
   }
   [IO.File]::WriteAllLines($Out, [string[]]$lines)
   exit $exitCode

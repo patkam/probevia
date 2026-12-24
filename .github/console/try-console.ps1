@@ -3,7 +3,9 @@ param([string]$Shell)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
-function Remove-Mark([string]$Text) { $Text -replace '[\p{Mn}\s]', '' }
+function Get-ScreenPattern([string]$Text) {
+  [regex]::Replace($Text, '\p{L}[\p{Mn}\u0E33]+', { param($letter) "(?:$letter|\uFFFD)" })
+}
 
 $test = Resolve-Path (Join-Path $PSScriptRoot 'thai.probe.yaml')
 $source = Get-Content -Encoding UTF8 $test
@@ -24,7 +26,7 @@ $window = Start-Process powershell -PassThru -Wait -WorkingDirectory $project -A
 $screen = Get-Content -Raw -Encoding UTF8 $seen
 Write-Host $screen
 if ($window.ExitCode -ne 0) { throw "probevia run ended with $($window.ExitCode)" }
-if (-not (Remove-Mark $screen).Contains((Remove-Mark $name))) { throw 'the Thai name is not readable in the console' }
+if ($screen -notmatch (Get-ScreenPattern $name)) { throw 'the Thai name is not readable in the console' }
 
 $result = Get-ChildItem (Join-Path $project 'probevia-results') -Recurse -Filter results.json | Select-Object -First 1
 $steps = (Get-Content -Raw -Encoding UTF8 $result.FullName | ConvertFrom-Json).tests[0].steps
