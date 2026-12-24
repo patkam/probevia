@@ -60,7 +60,7 @@ export function RecorderDemo() {
   }, [tick]);
 
   return (
-    <div className="overflow-hidden rounded-[7px] border border-border bg-background text-[13px] leading-normal shadow-[0_18px_40px_-18px_rgba(20,35,60,.35)]">
+    <div className="overflow-hidden rounded-[7px] border border-border bg-background text-[13px] leading-normal shadow-[0_18px_40px_-18px_rgba(35,25,65,.35)]">
       <p className="sr-only">{text("description")}</p>
       <div aria-hidden="true">
         <div className="flex h-8.5 items-center justify-center border-border border-b bg-muted text-muted-foreground">
