@@ -13,21 +13,21 @@
   --font-mono:
     "IBM Plex Mono", ui-monospace, Menlo, Consolas, "IBM Plex Sans Thai",
     monospace;
-  --color-background: light-dark(#ffffff, #11151b);
-  --color-foreground: light-dark(#17202c, #e5e8ed);
-  --color-muted: light-dark(#f3f5f7, #181e26);
-  --color-muted-strong: light-dark(#e9edf2, #202833);
-  --color-muted-foreground: light-dark(#566170, #9ca5b1);
-  --color-border: light-dark(#dfe3e8, #2a313b);
-  --color-primary: #2f5fb3;
-  --color-primary-hover: #264f97;
+  --color-background: light-dark(#ffffff, #14141c);
+  --color-foreground: light-dark(#1e1e27, #e6e7f3);
+  --color-muted: light-dark(#f4f4fc, #1d1d25);
+  --color-muted-strong: light-dark(#ececf3, #26262f);
+  --color-muted-foreground: light-dark(#5f5f69, #a3a3ae);
+  --color-border: light-dark(#e2e2e9, #2f2f38);
+  --color-primary: light-dark(#6741ca, #6f4bd4);
+  --color-primary-hover: light-dark(#5a30b9, #623ac3);
   --color-primary-foreground: #ffffff;
-  --color-accent: light-dark(#e8eefa, #1b2740);
-  --color-accent-foreground: light-dark(#2f5fb3, #86aaf0);
+  --color-accent: light-dark(#eae8ff, #302a4c);
+  --color-accent-foreground: light-dark(#6741ca, #b0a4f8);
   --color-passed: light-dark(#1e7a45, #56c58b);
   --color-failed: light-dark(#a8490a, #f2985a);
   --color-failed-soft: light-dark(#fbeee3, #33220f);
-  --color-code: light-dark(#f5f6f8, #0c1015);
+  --color-code: light-dark(#f5f5fd, #0f0f16);
 }
 
 @layer base {
