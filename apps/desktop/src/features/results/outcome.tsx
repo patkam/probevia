@@ -3,10 +3,13 @@ import { type ReportControls, useRowTitle } from "@probevia/reporter/ui";
 import type { Results, TestReport } from "@probevia/schema";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useUnsavedTests } from "../../app/drafts.js";
+import { useProjectQuery } from "../../app/engine.js";
 import { useLanguage } from "../../app/language.js";
 import { useNavigation } from "../../app/navigation.js";
 import { Button } from "../../components/ui/button.js";
 import { classNames } from "../../components/ui/class-names.js";
+import { mismatchOf, searchedText } from "./mismatch.js";
 
 type StepReport = TestReport["steps"][number];
 type Problem = NonNullable<StepReport["problem"]>;
@@ -81,10 +84,14 @@ function Compared({ problem }: { problem: Problem }) {
 const lineInTest = ({ calls, line }: StepReport) => calls?.[0]?.line ?? line;
 
 function Failure({
+  path,
   test,
+  environment,
   controls,
 }: {
+  path: string;
   test: TestReport;
+  environment: string | undefined;
   controls: ReportControls;
 }) {
   const { t } = useTranslation("results");
@@ -95,7 +102,17 @@ function Failure({
   const index = steps.findIndex(({ status }) => status === "failed");
   const step = steps[index];
   const problem = step?.problem;
+  const { data } = useProjectQuery("tests.list", { path });
+  const isUnsaved = useUnsavedTests(path)(file);
+  const written = data?.tests.find((item) => item.file === file)?.written;
+  const canInspect =
+    step && written === "yaml" && problem?.kind !== "unreachable";
+  const mismatch = step && mismatchOf(step);
   const message = textOf({ text: step?.error ?? error }, language);
+  const searched =
+    problem?.kind === "text" || problem?.kind === "count"
+      ? searchedText(steps.slice(0, index))
+      : undefined;
   const show = (view: Parameters<ReportControls["show"]>[0]) => {
     controls.select(index);
     controls.show(view);
@@ -110,7 +127,9 @@ function Failure({
       }
       title={
         problem
-          ? t(`problem.${problem.kind}`, { actual: problem.actual })
+          ? mismatch
+            ? t(`mismatch.${mismatch.way}`, { text: mismatch.text })
+            : t(`problem.${problem.kind}`, { actual: problem.actual })
           : message
       }
     >
@@ -119,7 +138,9 @@ function Failure({
           <Compared problem={problem} />
           <p className="text-soft">
             <span className="font-semibold">{t("cause")}</span>{" "}
-            {t(`why.${problem.kind}`)}
+            {searched
+              ? t("whySearch", { text: searched })
+              : t(`why.${problem.kind}`)}
           </p>
           <details className="text-soft text-xs">
             <summary className="w-fit cursor-pointer">{t("details")}</summary>
@@ -156,6 +177,24 @@ function Failure({
             {t("checkRow", { number: row.number })}
           </Button>
         )}
+        {canInspect && (
+          <Button
+            size="small"
+            disabled={isUnsaved}
+            title={isUnsaved ? t("saveStepsFirst") : t("inspectHelp")}
+            onClick={() =>
+              go({
+                name: "test",
+                file,
+                line: lineInTest(step),
+                inspect: { environment, stopsBefore: !step.calls },
+                ...(row ? { dataRow: row.number } : {}),
+              })
+            }
+          >
+            {t("inspect")}
+          </Button>
+        )}
         {problem?.kind === "unreachable" && (
           <Button size="small" onClick={() => go({ name: "settings" })}>
             {t("checkUrl")}
@@ -182,11 +221,15 @@ function Failure({
 }
 
 export function Outcome({
+  path,
   test,
+  environment,
   capture,
   controls,
 }: {
+  path: string;
   test: TestReport;
+  environment: string | undefined;
   capture: Results["capture"];
   controls: ReportControls;
 }) {
@@ -195,7 +238,14 @@ export function Outcome({
     return <Box look="stopped" badge={t("stopped")} title={t("stoppedHelp")} />;
   }
   if (test.status === "failed") {
-    return <Failure test={test} controls={controls} />;
+    return (
+      <Failure
+        path={path}
+        test={test}
+        environment={environment}
+        controls={controls}
+      />
+    );
   }
   const attempt = test.attempts?.length;
   return (

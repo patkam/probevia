@@ -46,7 +46,7 @@ export class DebugService {
   }
 
   async start(params: ParamsOf<"debug.start">): Promise<void> {
-    const { path, file, environment, row, breakpoints } = params;
+    const { path, file, environment, row, breakpoints, inspect } = params;
     await this.makeWay();
     const prepared = await prepareRun({
       cwd: path,
@@ -68,6 +68,7 @@ export class DebugService {
       test,
       labels: params.labels as Record<ElementKind, string>,
       breakpoints,
+      ...(inspect === undefined ? {} : { inspect }),
       events: {
         changed: (state) => {
           if (state.status !== "closed") send(state);

@@ -52,6 +52,7 @@ export interface StepDebuggerOptions {
   test: PreparedTest;
   labels: Readonly<Record<ElementKind, string>>;
   breakpoints?: readonly StepPlace[];
+  inspect?: boolean;
   headed?: boolean;
   events: DebugEvents;
 }
@@ -69,10 +70,13 @@ export class StepDebugger {
   #next: NextStep | undefined;
   #session: WatchedSession | undefined;
   #goOn: (() => void) | undefined;
+  #picksNext: boolean;
 
   constructor(options: StepDebuggerOptions) {
     this.#options = options;
     this.setBreakpoints(options.breakpoints ?? []);
+    this.#picksNext = options.inspect ?? false;
+    if (this.#picksNext) this.#until = "breakpoint";
   }
 
   get signal(): AbortSignal {
@@ -135,8 +139,16 @@ export class StepDebugger {
       this.#until === "nextStep" ||
       next.error !== undefined ||
       (next.isFirst && this.#breakpoints.has(keyOf(next)));
-    if (stops) await this.#wait("paused");
-    else this.#changed();
+    if (!stops) {
+      this.#changed();
+      return;
+    }
+    const waiting = this.#wait("paused");
+    if (this.#picksNext) {
+      this.#picksNext = false;
+      await this.setPicking(true).catch(() => this.#stopPicking());
+    }
+    await waiting;
   }
 
   stepPassed({ phase, index }: StepPlace): void {

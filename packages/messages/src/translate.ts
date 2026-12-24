@@ -18,6 +18,7 @@ interface Template {
 
 const thai = /\p{Script=Thai}/u;
 const outermost = "{0} (รอ {1} ms)";
+const prefixed = /^(.+?: )(.+)$/u;
 const slot = /\{(\d)\}/;
 const special = /[.*+?^${}()|[\]\\/]/g;
 
@@ -57,9 +58,11 @@ export function textOf(
   const template = key === undefined ? undefined : english[key];
   if (template === undefined) {
     const lines = text.split("\n");
-    return lines.length === 1
-      ? text
-      : lines.map((line) => translate(line, language)).join("\n");
+    if (lines.length > 1) {
+      return lines.map((line) => translate(line, language)).join("\n");
+    }
+    const [, prefix, rest] = prefixed.exec(text) ?? [];
+    return prefix && rest ? `${prefix}${translate(rest, language)}` : text;
   }
   return template.replace(/\{(\d)\}/g, (_slot, index: string) =>
     translate(params[Number(index)] ?? "", language),

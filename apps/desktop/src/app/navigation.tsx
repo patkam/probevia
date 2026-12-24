@@ -23,10 +23,21 @@ export const shownTest = ({
   ...(row ? { row: row.number } : {}),
 });
 
+export interface Inspection {
+  environment?: string | undefined;
+  stopsBefore: boolean;
+}
+
 export type Screen =
   | { name: "dashboard" }
   | { name: "tests" }
-  | { name: "test"; file: string; line?: number; dataRow?: number }
+  | {
+      name: "test";
+      file: string;
+      line?: number;
+      dataRow?: number;
+      inspect?: Inspection;
+    }
   | { name: "reusableSteps"; file?: string; line?: number; editing?: boolean }
   | {
       name: "pools";

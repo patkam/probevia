@@ -3,11 +3,12 @@ import { Play, StepForward, Tags } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentRun } from "../../app/current-run.js";
+import { stepPlaceAt } from "../../app/debug-model.js";
 import { useDebugging } from "../../app/debugging.js";
 import { useDraft } from "../../app/drafts.js";
 import { useProjectQuery } from "../../app/engine.js";
 import { FailureText, useAttempt } from "../../app/failures.js";
-import { useNavigation } from "../../app/navigation.js";
+import { type Inspection, useNavigation } from "../../app/navigation.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
 import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
@@ -40,12 +41,14 @@ function TestDetails({
   suites,
   line,
   dataRow,
+  inspect,
 }: {
   path: string;
   test: TestSummary;
   suites: readonly string[];
   line: number | undefined;
   dataRow: number | undefined;
+  inspect: Inspection | undefined;
 }) {
   const { t } = useTranslation(["tests", "editor", "layout"]);
   const start = useStartRun();
@@ -64,7 +67,14 @@ function TestDetails({
     if (wantedLine === undefined || editor.state !== "ready") return;
     editor.selectLine(wantedLine);
     setWantedLine(undefined);
-  }, [wantedLine, editor]);
+    if (!inspect) return;
+    const { environment, stopsBefore } = inspect;
+    const place = stepPlaceAt(editor.opened.steps, wantedLine);
+    startDebugging(editor.draft.steps, {
+      environment,
+      breakpoints: stopsBefore && place ? [place] : [],
+    });
+  }, [wantedLine, editor, inspect, startDebugging]);
   const unsaved = isReady && editor.unsaved;
   const savable = isReady && canSave(editor);
   const save = () => attempt(async () => isReady && editor.save());
@@ -171,11 +181,13 @@ export function TestPage({
   file,
   line,
   dataRow,
+  inspect,
 }: {
   path: string;
   file: string;
   line?: number | undefined;
   dataRow?: number | undefined;
+  inspect?: Inspection | undefined;
 }) {
   const { t } = useTranslation("tests");
   const { go } = useNavigation();
@@ -203,6 +215,7 @@ export function TestPage({
       suites={suites}
       line={line}
       dataRow={dataRow}
+      inspect={inspect}
     />
   );
 }

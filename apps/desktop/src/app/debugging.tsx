@@ -77,7 +77,8 @@ function reduce(
   }
 }
 
-type StartParams = Omit<ParamsOf<"debug.start">, "breakpoints">;
+type StartParams = Omit<ParamsOf<"debug.start">, "breakpoints"> &
+  Partial<Pick<ParamsOf<"debug.start">, "breakpoints">>;
 type Breakpoints = Readonly<Record<string, ReadonlySet<string>>>;
 
 interface DebugContextValue {
@@ -122,8 +123,8 @@ export function DebugProvider({ children }: { children: ReactNode }) {
       send({ type: "started", started });
       try {
         await call("debug.start", {
-          ...params,
           breakpoints: placesOf(started, ids),
+          ...params,
         });
       } catch (error) {
         send({ type: "forgotten" });
