@@ -65,5 +65,20 @@
     "css": "the element {{name}}"
   },
   "useOne": "Use {{flow}} (1 step)",
-  "useMany": "Use {{flow}} ({{number}} steps)"
+  "useMany": "Use {{flow}} ({{number}} steps)",
+  "dialog": {
+    "accept": "Click OK in the message box that the next step opens",
+    "dismiss": "Click Cancel in the message box that the next step opens",
+    "fill": "Type {{text}} and click OK in the message box that the next step opens",
+    "equals": "Check that the message box says {{text}}",
+    "contains": "Check that the message box contains {{text}}"
+  },
+  "tab": {
+    "go": "Go to tab {{number}}",
+    "close": "Close this tab"
+  },
+  "read": {
+    "all": "Keep the value of {{target}} as the variable {{name}}",
+    "part": "Keep what matches {{match}} in {{target}} as the variable {{name}}"
+  }
 }

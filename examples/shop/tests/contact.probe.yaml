@@ -5,6 +5,10 @@ variables:
   topic: สอบถามสินค้า
 steps:
   - goto: /contact
+  - click: { role: link, name: "เงื่อนไข" }
+  - tab: 2
+  - expect: { role: heading, name: "เงื่อนไข" }
+  - tab: close
   - type: { into: { label: "อีเมล" }, text: "qa@example.com" }
   - type: { into: { label: "ข้อความ" }, text: "ทดสอบจาก Probevia" }
   - select: { from: { label: "หัวข้อ" }, option: "${topic}" }

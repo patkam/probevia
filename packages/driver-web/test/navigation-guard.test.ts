@@ -95,6 +95,7 @@ const step = (action: Step, timeoutMs = 10_000) => {
     timeoutMs,
     usedFallback: () => {},
     attachScreenshot: async () => {},
+    saveValue: () => {},
     saveDownload: async () => {},
   };
   return session.execute(action, context);

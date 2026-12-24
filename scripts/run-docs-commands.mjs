@@ -132,8 +132,8 @@ for (const language of await readdir(content)) {
     try {
       const tools = await countTools(line, cwd);
       console.log(`\n[${language}] ${line}: ${tools} tools`);
-      if (tools !== 13)
-        problems.push(`[${language}] คู่มือบอก 13 tools แต่มี ${tools}`);
+      if (tools !== 16)
+        problems.push(`[${language}] คู่มือบอก 16 tools แต่มี ${tools}`);
     } catch (error) {
       problems.push(`[${language}] ${line}: ${error.message}`);
     }

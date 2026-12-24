@@ -241,6 +241,14 @@ export function TestDetails({
                 />
               )}
               <StepDownloads downloads={step.downloads} />
+              {step.saved && (
+                <p className="text-xs wrap-anywhere">
+                  <span className="text-muted">{t("saved")}</span>{" "}
+                  <span className="font-mono">
+                    {step.saved.name} = {step.saved.value}
+                  </span>
+                </p>
+              )}
               {step.output && <StepOutput output={step.output} />}
               {step.usedFallback !== undefined && (
                 <p className="text-xs text-failed-ink wrap-anywhere">

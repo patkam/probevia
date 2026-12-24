@@ -38,7 +38,8 @@
     "url": "The page is not the expected one",
     "storage": "The stored value is not what was expected",
     "unreachable": "The page could not be opened",
-    "timeout": "This step took longer than allowed"
+    "timeout": "This step took longer than allowed",
+    "dialog": "The message box is not what was expected"
   },
   "why": {
     "notFound": "The element may have a new name or place, or the page did not load in time",
@@ -51,7 +52,8 @@
     "url": "The click or login before may have failed, or the page has a new address",
     "storage": "The site may not have saved the value yet, or the key has a new name",
     "unreachable": "The site may be down, the environment's URL may be wrong, or this computer is offline",
-    "timeout": "The site may be slower than usual. Try a longer time limit on this step"
+    "timeout": "The site may be slower than usual. Try a longer time limit on this step",
+    "dialog": "The site may not have opened a message box, or its text has changed. Check that the step that answers it comes before the step that opens it"
   },
   "expected": "Expected",
   "actual": "Found",

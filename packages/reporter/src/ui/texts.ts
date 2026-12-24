@@ -55,6 +55,7 @@ const th = {
   screenshotMissing:
     "ไม่พบไฟล์ {{path}} ให้ย้ายหรือส่ง report ไปทั้งโฟลเดอร์ เพราะภาพอยู่ในโฟลเดอร์ assets",
   downloads: "ไฟล์ที่ดาวน์โหลด",
+  saved: "ค่าที่เก็บจากหน้าเว็บ",
   output: "ผลของคำสั่ง",
   exitCode: "exit code {{code}}",
   stopped: "ถูกปิดก่อนจบ",
@@ -205,6 +206,7 @@ const en: typeof th = {
   screenshotMissing:
     "{{path}} was not found. Move or send the whole run folder, because screenshots are in its assets folder",
   downloads: "Downloaded files",
+  saved: "Value kept from the page",
   output: "Command output",
   exitCode: "exit code {{code}}",
   stopped: "stopped before it ended",

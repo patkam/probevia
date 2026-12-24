@@ -6,6 +6,7 @@ import type {
   NetworkReport,
   PoolUse,
   RunSource,
+  SavedValue,
   SessionReport,
   Step,
   StepProblem,
@@ -50,6 +51,7 @@ export interface StepResult {
   screenshots: Screenshot[];
   screenshotError?: string;
   downloads?: SavedDownload[];
+  saved?: SavedValue;
   output?: CommandOutput;
 }
 

@@ -11,6 +11,7 @@ description: สำหรับเทสต์ที่ต้องใช้ loo
 
 - `p` มี method ครบทุก step ใน[รายการ step](steps) argument แรกคือค่าของ step ส่วน argument ที่สองคือตัวเลือกเพิ่มเติม เช่น `p.click({ text: "ส่ง" }, { timeout: "5s" })`
 - `p.variables`, `p.env`, `p.browser` และ `p.baseUrl` เก็บข้อมูลของการรัน ในไฟล์ TypeScript ข้อความแบบ `${name}` จะไม่ถูกแทนค่า ให้ใช้ `p.variables.name`
+- `p.unique.id`, `p.unique.number` และ `p.unique.email` เป็นค่าใหม่ทุกครั้งที่รัน
 - `p.pool.account.email` ใช้แถวจากข้อมูลใช้ครั้งเดียว
 
 ## ก่อนและหลังแต่ละเทสต์

@@ -1,0 +1,10 @@
+name: ราคาในตะกร้าตรงกับหน้าสินค้า
+tags: [cart]
+target: shop-web
+steps:
+  - goto: /products/usb-c
+  - read: { from: { testId: price }, saveAs: price, match: "[0-9]+" }
+  - click: { role: button, name: "ใส่ตะกร้า" }
+  - expect: { role: status, text: "ใส่ตะกร้าแล้ว" }
+  - goto: /cart
+  - expect: { testId: cart-item, text: { contains: "${price} บาท" } }

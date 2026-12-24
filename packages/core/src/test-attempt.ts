@@ -26,6 +26,7 @@ import type { StepDebugger } from "./step-debugger.js";
 import { StepError } from "./step-error.js";
 import { type FinishedStep, StepRecorder } from "./step-recorder.js";
 import { StorageDiff } from "./storage-diff.js";
+import { asVariables, createUniqueValues } from "./unique-values.js";
 import { untilStopped, withinTime } from "./within-time.js";
 
 const screenshotTimeoutMs = 5000;
@@ -82,6 +83,8 @@ function leavesPageAlone(step: Step): boolean {
   return (
     "expect" in step ||
     "file" in step ||
+    "read" in step ||
+    "dialog" in step ||
     "download" in step ||
     "wait" in step ||
     ("storage" in step && "expect" in step.storage)
@@ -92,7 +95,8 @@ export class TestAttempt {
   readonly #options: AttemptOptions;
   readonly #steps: StepResult[] = [];
   readonly #recorder: StepRecorder;
-  readonly #saved: Record<string, string> = {};
+  readonly #unique = createUniqueValues();
+  readonly #saved: Record<string, string> = asVariables(this.#unique);
   #resumed: StepResult[] | undefined;
   #stepCount = 0;
   #driverSession: DriverSession | undefined;
@@ -210,6 +214,7 @@ export class TestAttempt {
     const { probe, finish } = createProbe({
       test,
       variables: () => ({ ...variables, ...this.#saved }),
+      unique: this.#unique,
       env: project.env,
       secrets: project.secrets,
       usePool: (reference) => pools.take(reference),
@@ -419,6 +424,7 @@ export class TestAttempt {
             saveValue: (name, value) => {
               if (looksSecret(name)) secrets.add(name, value);
               this.#saved[name] = value;
+              if ("read" in step) result.saved = { name, value };
             },
             signal,
             timeoutMs,

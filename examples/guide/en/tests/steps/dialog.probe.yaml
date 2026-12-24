@@ -1,0 +1,10 @@
+name: Example of the dialog step
+tags: [step]
+steps:
+  - goto: /en/products/usb-c
+  - click: { role: button, name: Add to cart }
+  - expect: { role: status, text: Added to cart }
+  - goto: /en/cart
+  - dialog: accept
+  - click: { role: button, name: Clear cart }
+  - expect: { text: Your cart is empty }

@@ -17,6 +17,11 @@ export const downloadReportSchema = z.strictObject({
   size: z.int().min(0).describe("ขนาดเป็น byte"),
 });
 
+export const savedValueSchema = z.strictObject({
+  name: nonEmptyString.describe("ชื่อตัวแปร"),
+  value: z.string().describe("ค่าลับถูกปิดไว้"),
+});
+
 export const commandOutputSchema = z.strictObject({
   exitCode: z.int().optional().describe("ไม่มีเมื่อคำสั่งถูกปิดก่อนจบ"),
   stdout: z.string().describe("เฉพาะช่วงท้ายถ้ายาวมาก"),
@@ -62,6 +67,7 @@ export const stepProblemSchema = z.strictObject({
       "count",
       "url",
       "storage",
+      "dialog",
       "unreachable",
       "timeout",
     ])
@@ -108,6 +114,7 @@ export const stepReportSchema = z.strictObject({
     .describe("เวลาเริ่มของ step ใน video ของ test"),
   storage: stepStorageSchema.optional(),
   downloads: z.array(downloadReportSchema).min(1).optional(),
+  saved: savedValueSchema.optional().describe("ค่าที่ step read เก็บจากหน้าเว็บ"),
   output: commandOutputSchema.optional().describe("ผลของ step shell"),
 });
 
@@ -232,6 +239,7 @@ export const resultsSchema = z.strictObject({
 
 export type ScreenshotReport = z.infer<typeof screenshotReportSchema>;
 export type DownloadReport = z.infer<typeof downloadReportSchema>;
+export type SavedValue = z.infer<typeof savedValueSchema>;
 export type CommandOutput = z.infer<typeof commandOutputSchema>;
 export type StepCall = z.infer<typeof stepCallSchema>;
 export type StorageChange = z.infer<typeof storageChangeSchema>;

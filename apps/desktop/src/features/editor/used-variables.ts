@@ -17,6 +17,7 @@ export const latestFile = `\${${lastDownload}}`;
 
 export function savedBy(step: Step): string[] {
   if ("download" in step) return [lastDownload];
+  if ("read" in step) return [step.read.saveAs];
   return "shell" in step && step.shell.saveAs !== undefined
     ? [step.shell.saveAs]
     : [];

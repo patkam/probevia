@@ -91,6 +91,9 @@ describe("invalid files", () => {
         },
       }),
     ],
+    ["a dialog without an answer", withStep({ dialog: { message: "a" } })],
+    ["a tab before the first one", withStep({ tab: 0 })],
+    ["a value without a name", withStep({ read: { from: { css: "a" } } })],
     ["storage without an action", withStep({ storage: { type: "cookie" } })],
   ])("%s is rejected by zod and JSON Schema", (_name, content) => {
     expect(testFileSchema.safeParse(content).success).toBe(false);
@@ -116,6 +119,22 @@ describe("invalid files", () => {
     ],
   ])("rejects a file step with %s", (_name, checks, message) => {
     const step = { file: { path: "a.csv", expect: checks } };
+    const { error } = testFileSchema.safeParse(withStep(step));
+    expect(JSON.stringify(error?.issues)).toContain(message);
+  });
+
+  it.each([
+    [
+      "text in a dialog that is dismissed",
+      { dialog: { answer: "dismiss", text: "a" } },
+      "text ใช้ได้เมื่อ",
+    ],
+    [
+      "a pattern that cannot be read",
+      { read: { from: { css: "a" }, saveAs: "b", match: "(" } },
+      "เขียนไม่ถูก",
+    ],
+  ])("rejects %s", (_name, step, message) => {
     const { error } = testFileSchema.safeParse(withStep(step));
     expect(JSON.stringify(error?.issues)).toContain(message);
   });

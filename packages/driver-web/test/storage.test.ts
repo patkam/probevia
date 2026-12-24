@@ -66,6 +66,7 @@ async function runIn(
     signal: AbortSignal.timeout(timeoutMs),
     usedFallback: () => {},
     attachScreenshot: async () => {},
+    saveValue: () => {},
     saveDownload: async () => {},
   });
 }

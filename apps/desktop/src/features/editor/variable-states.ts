@@ -1,6 +1,7 @@
 import {
   looksSecret,
   parsePoolReference,
+  parseUniqueName,
   secretBehind,
 } from "@probevia/schema";
 import { createContext, useContext } from "react";
@@ -18,7 +19,7 @@ export type VariableState =
   | { kind: "value"; value: string; environment: string }
   | { kind: "secret"; environment: string }
   | { kind: "missing"; environment: string }
-  | { kind: "test" | "caller" | "earlier" }
+  | { kind: "test" | "caller" | "earlier" | "unique" }
   | { kind: "pool"; pool: string };
 
 export type ReadVariable = (name: string) => VariableState | undefined;
@@ -63,6 +64,7 @@ export function useVariableStates(
         ? { kind: "pool", pool: pool.name }
         : missing;
     }
+    if (parseUniqueName(name)) return { kind: "unique" };
     if (name.startsWith(environmentPrefix)) {
       return secretState(name.slice(environmentPrefix.length));
     }

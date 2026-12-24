@@ -67,6 +67,7 @@ const run = (step: Step, timeoutMs = 5000) =>
     signal: AbortSignal.timeout(timeoutMs),
     usedFallback: () => {},
     attachScreenshot: async () => {},
+    saveValue: () => {},
     saveDownload: (name, save) => save(join(root, name)),
   });
 

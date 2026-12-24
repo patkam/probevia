@@ -107,6 +107,14 @@ describe("translate", () => {
       "คำสั่งจบด้วย exit code 2 แต่คาดว่า exit code 0\nno such file\nจบ",
       "The command ended with exit code 2, but expected exit code 0\nno such file\nจบ",
     ],
+    [
+      'กล่องข้อความ: คาดว่าเป็น "a" แต่เจอ "b" (รอ 50 ms)',
+      'Message box: Expected "a", but found "b" (waited 50 ms)',
+    ],
+    [
+      'css "p": ไม่พบส่วนที่ตรงกับ /x: y/ ใน "a" (รอ 50 ms)',
+      'css "p": Nothing matches /x: y/ in "a" (waited 50 ms)',
+    ],
     ["ไม่พบ ffmpeg\nไม่พบค่า", "ffmpeg was not found\nfound no value"],
     ["เว็บนี้ปิดอยู่", "เว็บนี้ปิดอยู่"],
     ["strict mode violation", "strict mode violation"],

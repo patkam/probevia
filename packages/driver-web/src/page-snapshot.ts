@@ -273,6 +273,7 @@ export async function suggestLocators(
     timeoutMs,
     usedFallback: ignore,
     attachScreenshot: ignore,
+    saveValue: ignore,
     saveDownload: ignore,
   });
   const { element } = await find(targetOf(page, locator), clock);

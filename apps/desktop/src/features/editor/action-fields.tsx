@@ -10,7 +10,12 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/button.js";
 import { Notice } from "../../components/ui/card.js";
 import { Tick } from "../../components/ui/tick.js";
-import { CheckFields } from "./check-fields.js";
+import {
+  CheckFields,
+  MatcherFields,
+  type TextMatcher,
+  textWays,
+} from "./check-fields.js";
 import {
   ChoiceField,
   ListField,
@@ -279,8 +284,173 @@ function FileFields({ step, onChange }: FieldsProps<"file">) {
   );
 }
 
-function ShellFields({ step, onChange }: FieldsProps<"shell">) {
+function VariableNameField({
+  label,
+  value,
+  required = false,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  required?: boolean;
+  onChange(value: string): void;
+}) {
   const { t } = useTranslation(["editor", "settings"]);
+  return (
+    <TextField
+      label={label}
+      value={value}
+      required={required}
+      help={t("saveAsHelp")}
+      check={(name) =>
+        variableNameSchema.safeParse(name).success
+          ? undefined
+          : t("settings:badVariable")
+      }
+      onChange={onChange}
+    />
+  );
+}
+
+function DialogFields({ step, onChange }: FieldsProps<"dialog">) {
+  const { t } = useTranslation("editor");
+  const { dialog } = step;
+  const { answer, text, message } =
+    typeof dialog === "string"
+      ? { answer: dialog, text: undefined, message: undefined }
+      : dialog;
+  const change = (next: {
+    answer?: typeof answer;
+    text?: string | undefined;
+    message?: TextMatcher | undefined;
+  }) => {
+    const all = { answer, text, message, ...next };
+    const details = {
+      ...(all.answer === "dismiss" || all.text === undefined
+        ? {}
+        : { text: all.text }),
+      ...(all.message === undefined ? {} : { message: all.message }),
+    };
+    onChange({
+      ...step,
+      dialog:
+        Object.keys(details).length === 0
+          ? all.answer
+          : { answer: all.answer, ...details },
+    });
+  };
+  return (
+    <>
+      <p className="text-soft">{t("dialogHelp")}</p>
+      <ChoiceField
+        label={t("dialogAnswer")}
+        value={answer}
+        options={(["accept", "dismiss"] as const).map((value) => ({
+          value,
+          label: t(`dialogAnswerIs.${value}`),
+        }))}
+        onChange={(next) => change({ answer: next })}
+      />
+      {answer === "accept" && (
+        <Tick
+          label={t("dialogHasText")}
+          checked={text !== undefined}
+          onChange={(filled) => change({ text: filled ? "" : undefined })}
+        />
+      )}
+      {text !== undefined && (
+        <TextField
+          label={t("dialogText")}
+          value={text}
+          help={t("variableHint")}
+          onChange={(next) => change({ text: next })}
+        />
+      )}
+      <Tick
+        label={t("dialogHasMessage")}
+        checked={message !== undefined}
+        onChange={(checked) =>
+          change({ message: checked ? { contains: "" } : undefined })
+        }
+      />
+      {message !== undefined && (
+        <MatcherFields
+          label={t("dialogMessage")}
+          matcher={message}
+          ways={textWays}
+          required
+          onChange={(next) => change({ message: next as TextMatcher })}
+        />
+      )}
+    </>
+  );
+}
+
+function TabFields({ step, onChange }: FieldsProps<"tab">) {
+  const { t } = useTranslation("editor");
+  const { tab } = step;
+  return (
+    <>
+      <ChoiceField
+        label={t("tabAction")}
+        value={tab === "close" ? "close" : "go"}
+        options={(["go", "close"] as const).map((value) => ({
+          value,
+          label: t(`tabActionIs.${value}`),
+        }))}
+        onChange={(next) =>
+          onChange({ ...step, tab: next === "close" ? next : 2 })
+        }
+      />
+      {tab !== "close" && (
+        <NumberField
+          label={t("tabNumber")}
+          value={tab}
+          required
+          help={t("tabNumberHelp")}
+          check={() => (tab < 1 ? t("tabNumberHelp") : undefined)}
+          onChange={(next = 0) => onChange({ ...step, tab: next })}
+        />
+      )}
+    </>
+  );
+}
+
+function ReadFields({ step, onChange }: FieldsProps<"read">) {
+  const { t } = useTranslation("editor");
+  const { read } = step;
+  const { match, ...whole } = read;
+  return (
+    <>
+      <LocatorFields
+        locator={read.from}
+        onChange={(from) => onChange({ ...step, read: { ...read, from } })}
+      />
+      <VariableNameField
+        label={t("readAs")}
+        value={read.saveAs}
+        required
+        onChange={(saveAs) => onChange({ ...step, read: { ...read, saveAs } })}
+      />
+      <TextField
+        label={t("readMatch")}
+        value={match ?? ""}
+        help={t("readMatchHelp")}
+        check={(value) =>
+          stepActionSchemas.read.shape.match.safeParse(value).success
+            ? undefined
+            : t("badPattern")
+        }
+        onChange={(next) =>
+          onChange({ ...step, read: next ? { ...read, match: next } : whole })
+        }
+      />
+    </>
+  );
+}
+
+function ShellFields({ step, onChange }: FieldsProps<"shell">) {
+  const { t } = useTranslation("editor");
   const { shell } = step;
   const change = (name: keyof typeof shell, value: unknown) => {
     const { [name]: _former, ...others } = shell;
@@ -312,15 +482,9 @@ function ShellFields({ step, onChange }: FieldsProps<"shell">) {
         placeholder="0"
         onChange={(next) => change("expectExitCode", next)}
       />
-      <TextField
+      <VariableNameField
         label={t("saveAs")}
         value={shell.saveAs ?? ""}
-        help={t("saveAsHelp")}
-        check={(value) =>
-          variableNameSchema.safeParse(value).success
-            ? undefined
-            : t("settings:badVariable")
-        }
         onChange={(next) => change("saveAs", next || undefined)}
       />
     </>
@@ -435,6 +599,9 @@ export function ActionFields({
   }
   if ("file" in step) return <FileFields step={step} onChange={onChange} />;
   if ("shell" in step) return <ShellFields step={step} onChange={onChange} />;
+  if ("dialog" in step) return <DialogFields step={step} onChange={onChange} />;
+  if ("tab" in step) return <TabFields step={step} onChange={onChange} />;
+  if ("read" in step) return <ReadFields step={step} onChange={onChange} />;
   if ("expect" in step) {
     return (
       <CheckFields

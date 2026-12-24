@@ -93,6 +93,20 @@ export function describeStep(step: Step): string {
     return `screenshot "${typeof screenshot === "string" ? screenshot : screenshot.name}"`;
   }
   if ("download" in step) return `download "${step.download}"`;
+  if ("dialog" in step) {
+    const { dialog } = step;
+    if (typeof dialog === "string") return `dialog ${dialog}`;
+    const { answer, text, message } = dialog;
+    return [
+      `dialog ${answer}`,
+      ...(text === undefined ? [] : [`text ${describeValue(text)}`]),
+      ...(message === undefined ? [] : [`message ${describeValue(message)}`]),
+    ].join(" ");
+  }
+  if ("tab" in step) return `tab ${step.tab}`;
+  if ("read" in step) {
+    return `read ${describeLocator(step.read.from)} → ${step.read.saveAs}`;
+  }
   if ("file" in step) {
     const { path, expect } = step.file;
     const shown = isAbsolute(path) ? basename(path) : path;

@@ -231,6 +231,17 @@ it("runs the product, price and cart examples, and one test per CSV row", async 
   expect(output.join("\n")).toContain("ผ่าน 8 พัง 0 จาก 8 test");
 }, 60_000);
 
+it("answers a dialog, works in a new tab and compares a price it read", async () => {
+  expect(
+    await runDemo("tests/{cart-clear,terms,same-price}.probe.yaml"),
+    output.join("\n"),
+  ).toBe(0);
+  expect(output.join("\n")).toContain("ผ่าน 3 พัง 0 จาก 3 test");
+  const { tests } = await readResults();
+  const saved = tests.flatMap(({ steps }) => steps.map((step) => step.saved));
+  expect(saved.filter(Boolean)).toEqual([{ name: "price", value: "199" }]);
+}, 60_000);
+
 it("runs a test once per row of a table, and names the row that failed", async () => {
   const table = join(cwd, "data/keywords.csv");
   const text = await readFile(table, "utf8");

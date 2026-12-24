@@ -19,20 +19,28 @@ import { expectVisibility, runExpect } from "./expect.js";
 import { find, targetOf } from "./locate.js";
 import { isPasswordField } from "./page-snapshot.js";
 import { StepClock } from "./poll.js";
+import { readValue } from "./read-value.js";
 import { runStorage } from "./storage.js";
+import type { Tabs } from "./tabs.js";
 
 type Act = (element: PageLocator, timeout: number) => Promise<unknown>;
 
 const listOf = (value: string | string[]) =>
   Array.isArray(value) ? value : [value];
 
+const actionStarted = /performing click action|elementHandle\.press\(/;
+
 export class StepRunner {
-  readonly #page: Page;
+  readonly #tabs: Tabs;
   readonly #options: SessionOptions;
 
-  constructor(page: Page, options: SessionOptions) {
-    this.#page = page;
+  constructor(tabs: Tabs, options: SessionOptions) {
+    this.#tabs = tabs;
     this.#options = options;
+  }
+
+  get #page(): Page {
+    return this.#tabs.current;
   }
 
   async execute(step: Step, context: StepContext): Promise<void> {
@@ -66,6 +74,10 @@ export class StepRunner {
       );
     }
     if ("upload" in step) return this.#upload(step.upload, clock);
+    if ("tab" in step) return this.#tabs.run(step.tab, clock);
+    if ("read" in step) {
+      return readValue(page, step.read, clock, context.saveValue);
+    }
     if ("expect" in step) {
       return runExpect(page, step.expect, clock, this.#options.baseUrl);
     }
@@ -88,14 +100,21 @@ export class StepRunner {
     throw new Error(`step "${stepNameOf(step)}" ยัง run ไม่ได้ในเวอร์ชันนี้`);
   }
 
-  async #act(locator: Locator, clock: StepClock, act: Act): Promise<void> {
-    const { description, element } = await find(
-      targetOf(this.#page, locator),
-      clock,
+  #closedItsTab(page: Page, error: unknown): boolean {
+    return (
+      page.isClosed() &&
+      this.#tabs.open.length > 0 &&
+      actionStarted.test(String(error))
     );
+  }
+
+  async #act(locator: Locator, clock: StepClock, act: Act): Promise<void> {
+    const page = this.#page;
+    const { description, element } = await find(targetOf(page, locator), clock);
     try {
       await act(element, clock.remainingMs);
     } catch (error) {
+      if (this.#closedItsTab(page, error)) return;
       throw toStepError(error).reworded(
         (message) => `${description}: ${message}`,
       );
@@ -121,9 +140,11 @@ export class StepRunner {
         element.press(key, { timeout }),
       );
     }
+    const page = this.#page;
     try {
-      await this.#page.keyboard.press(key);
+      await page.keyboard.press(key);
     } catch (error) {
+      if (page.isClosed() && this.#tabs.open.length > 0) return;
       throw new Error(`กด ${key} ไม่ได้: ${explain(error)}`);
     }
   }

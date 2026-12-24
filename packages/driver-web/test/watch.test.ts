@@ -43,6 +43,8 @@ const pages: Record<string, string> = {
 <button type="button" disabled>ปิดอยู่</button>
 <button type="button" class="same">ซื้อ</button><button type="button" class="same">ซื้อ</button>
 <a href="/other" target="_blank">แท็บใหม่</a>
+<a href="/other" target="_blank" rel="noopener noreferrer">แท็บปลอดภัย</a>
+<button type="button" onclick="document.title=prompt('ชื่อใหม่','เดิม')">เปลี่ยนชื่อ</button>
 <button type="button" onclick="confirm('แน่ใจไหม')">ลบ</button>
 <iframe name="pay" srcdoc="<button onclick=&quot;this.textContent='จ่ายแล้ว'&quot;>จ่ายเงิน</button>"></iframe>`,
   ),
@@ -54,7 +56,7 @@ const pages: Record<string, string> = {
 <iframe srcdoc="<style>@keyframes go { to { transform: translateX(3px) } } button { animation: go .2s infinite alternate }</style><button onclick=&quot;this.textContent='โดน'&quot;>ข้างใน</button>"></iframe>
 <p hidden>ซ่อน</p><p hidden>ซ่อน</p>`,
   ),
-  "/other": page("อื่น", "<p>หน้าอื่น</p>"),
+  "/other": page("อื่น", "<p>หน้าอื่น</p><button>ในแท็บ</button>"),
 };
 
 const labels = Object.fromEntries(
@@ -159,6 +161,7 @@ const perform = (step: Step) =>
     timeoutMs: 5000,
     usedFallback: () => {},
     attachScreenshot: async () => {},
+    saveValue: () => {},
     saveDownload: async () => {},
   });
 
@@ -254,9 +257,7 @@ it(
       mimeType: "text/plain",
       buffer: Buffer.from("a"),
     });
-    await clickAt("text=ลบ");
-    await eventually(() => expect(problems).toContain("dialog"));
-    await clickAt("text=แท็บใหม่");
+    await user.context().newPage();
     await eventually(() => expect(problems).toContain("newTab"));
     await session.setMode("off");
     expect(JSON.stringify(actions)).not.toContain("secret");
@@ -265,6 +266,86 @@ it(
       password: true,
       text: "",
     });
+  },
+  newBrowserTestMs,
+);
+
+it.runIf(testedBrowser === "chromium")(
+  "leaves a dialog to the user, and records the answer",
+  async () => {
+    const { actions, clickAt, problems, user } = await watch();
+    await session.setMode("record");
+    const cdp = await user.context().newCDPSession(user);
+    await cdp.send("Page.enable");
+    const answer = async (accept: boolean, promptText?: string) => {
+      const opened = new Promise((done) =>
+        cdp.once("Page.javascriptDialogOpening", done),
+      );
+      await opened;
+      await cdp.send("Page.handleJavaScriptDialog", { accept, promptText });
+    };
+    const last = () =>
+      actions.filter((action) => action.type === "dialog").at(-1);
+    await Promise.all([answer(true), clickAt("text=ลบ")]);
+    await eventually(() =>
+      expect(last()).toEqual({ type: "dialog", accepted: true }),
+    );
+    await Promise.all([answer(false), clickAt("text=ลบ")]);
+    await eventually(() =>
+      expect(last()).toEqual({ type: "dialog", accepted: false }),
+    );
+    await Promise.all([answer(true, "ใหม่"), clickAt("text=เปลี่ยนชื่อ")]);
+    await eventually(() =>
+      expect(last()).toEqual({ type: "dialog", accepted: true, text: "ใหม่" }),
+    );
+    expect(await user.title()).toBe("ใหม่");
+    expect(problems).toEqual([]);
+    await clickAt("text=ลบ");
+    await session.setMode("off");
+    await clickAt("text=กดนับ");
+    expect(await user.title()).toBe("กดแล้ว");
+  },
+  newBrowserTestMs,
+);
+
+it.runIf(testedBrowser !== "chromium")(
+  "says that it cannot record a dialog",
+  async () => {
+    const { clickAt, problems } = await watch();
+    await session.setMode("record");
+    await clickAt("text=ลบ");
+    await eventually(() => expect(problems).toEqual(["dialog"]));
+  },
+  newBrowserTestMs,
+);
+
+it.each(["แท็บใหม่", "แท็บปลอดภัย"])(
+  "records work in a tab that the page opened: %s",
+  async (name) => {
+    const { clickAt, closed, kinds, problems, user } = await watch();
+    await session.setMode("record");
+    const opened = user.context().waitForEvent("page");
+    await clickAt(`text=${name}`);
+    const other = await opened;
+    const button = other.locator("button");
+    await eventually(async () => {
+      await button.click({ timeout: 1000 });
+      expect(kinds()).toContain("click button ในแท็บ");
+    });
+    await clickAt("text=กดนับ");
+    await eventually(() =>
+      expect([...new Set(kinds())]).toEqual([
+        `click link ${name}`,
+        "tab",
+        "click button ในแท็บ",
+        "click button กดนับ",
+      ]),
+    );
+    expect(problems).toEqual([]);
+    await user.close();
+    expect(closed).not.toHaveBeenCalled();
+    await other.close();
+    await eventually(() => expect(closed).toHaveBeenCalledOnce());
   },
   newBrowserTestMs,
 );

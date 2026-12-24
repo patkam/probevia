@@ -180,6 +180,38 @@ function flowSentence(use: string, flow: FlowName | undefined): Sentence {
   };
 }
 
+function dialogSentences(dialog: StepOf<"dialog">["dialog"]): Sentence[] {
+  if (typeof dialog === "string") {
+    return [{ key: `dialog.${dialog}`, values: {} }];
+  }
+  const { answer, text, message } = dialog;
+  const answered: Sentence = text
+    ? { key: "dialog.fill", values: { text } }
+    : { key: `dialog.${answer}`, values: {} };
+  if (message === undefined) return [answered];
+  const checked: Sentence =
+    typeof message === "object" && "contains" in message
+      ? { key: "dialog.contains", values: { text: message.contains } }
+      : {
+          key: "dialog.equals",
+          values: {
+            text: typeof message === "string" ? message : message.equals,
+          },
+        };
+  return [answered, checked];
+}
+
+function readSentence({
+  from,
+  saveAs,
+  match,
+}: StepOf<"read">["read"]): Sentence {
+  const values = { target: targetSentence(from), name: saveAs };
+  return match === undefined
+    ? { key: "read.all", values }
+    : { key: "read.part", values: { ...values, match } };
+}
+
 export function sentencesOf(step: Step, flows?: FlowNames): Sentence[] {
   const one = (key: SentenceKey, values: Sentence["values"]) => [
     { key, values },
@@ -233,6 +265,13 @@ export function sentencesOf(step: Step, flows?: FlowNames): Sentence[] {
   if ("use" in step) return [flowSentence(step.use, flows?.get(step.use))];
   if ("download" in step) return one("download", { name: step.download });
   if ("file" in step) return fileSentences(step.file);
+  if ("dialog" in step) return dialogSentences(step.dialog);
+  if ("read" in step) return [readSentence(step.read)];
+  if ("tab" in step) {
+    return step.tab === "close"
+      ? one("tab.close", {})
+      : one("tab.go", { number: String(step.tab) });
+  }
   return one("shell", { command: step.shell.run });
 }
 

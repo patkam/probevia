@@ -27,7 +27,8 @@
     "storageSet": "Set storage",
     "storageCheck": "Check storage",
     "other": "Other",
-    "file": "Check a file"
+    "file": "Check a file",
+    "read": "Keep a value"
   },
   "kind": {
     "click": "Click",
@@ -53,7 +54,10 @@
     "storageClear": "Clear storage",
     "download": "Save a download",
     "file": "Check a file",
-    "shell": "Run a command"
+    "shell": "Run a command",
+    "dialog": "Answer a message box",
+    "tab": "Change or close a tab",
+    "read": "Keep a value from the page"
   },
   "stepForm": "Step details",
   "stepNumber": "Step {{number}}",
@@ -131,7 +135,7 @@
   "expectedText": "Expected text",
   "expectedValue": "Expected value",
   "typedText": "Text to type",
-  "typedTextHelp": "You can use a variable such as ${keyword}. Leave empty to clear the field.",
+  "typedTextHelp": "You can use variables, such as ${keyword}, or ${unique.id}, which is different in every run. Leave empty to clear the field",
   "option": "Option",
   "files": "Files",
   "key": "Key",
@@ -287,6 +291,28 @@
     "test": "The value comes from the test or its data table",
     "caller": "The value comes from the test that uses these steps",
     "earlier": "The value comes from an earlier step",
-    "pool": "A free row of the data pool {{pool}}"
-  }
+    "pool": "A free row of the data pool {{pool}}",
+    "unique": "Made new for every run, so it never repeats"
+  },
+  "dialogHelp": "Put this step before the step that makes the browser open a message box, such as a click on Delete. Without it, Probevia clicks Cancel.",
+  "dialogAnswer": "Answer",
+  "dialogAnswerIs": {
+    "accept": "OK",
+    "dismiss": "Cancel"
+  },
+  "dialogHasText": "Type text in the box before OK",
+  "dialogText": "Text to type",
+  "dialogHasMessage": "Check the text in the box",
+  "dialogMessage": "Text the box must show",
+  "tabAction": "What to do",
+  "tabActionIs": {
+    "go": "Go to a tab",
+    "close": "Close this tab"
+  },
+  "tabNumber": "Tab number",
+  "tabNumberHelp": "Counts from 1 for the first tab. A tab that the website opens is 2",
+  "readAs": "Variable to keep it in",
+  "readMatch": "Keep only what matches (regex)",
+  "readMatchHelp": "For example, [0-9]+ keeps only the number. Leave empty to keep everything",
+  "badPattern": "This regex is not valid"
 }

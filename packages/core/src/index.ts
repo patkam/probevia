@@ -81,6 +81,7 @@ export * from "./step-debugger.js";
 export * from "./step-error.js";
 export * from "./survey-tests.js";
 export * from "./test-loader.js";
+export * from "./unique-values.js";
 export type { EnvironmentVariables } from "./variables.js";
 export { withinTime } from "./within-time.js";
 export * from "./write-step.js";

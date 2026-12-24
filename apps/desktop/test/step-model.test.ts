@@ -285,4 +285,5 @@ it("finds the variables that a step uses and saves", () => {
   expect(savedBy({ download: "a.csv" })).toEqual(["lastDownload"]);
   expect(savedBy({ shell: { run: "ls", saveAs: "out" } })).toEqual(["out"]);
   expect(savedBy({ shell: { run: "ls" } })).toEqual([]);
+  expect(savedBy({ read: { from: save, saveAs: "order" } })).toEqual(["order"]);
 });

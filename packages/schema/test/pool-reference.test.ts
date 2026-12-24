@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { parsePoolReference } from "../src/index.js";
+import { parsePoolReference, parseUniqueName } from "../src/index.js";
 
 it("reads the pool and the column of a reference", () => {
   expect(parsePoolReference("pool.phone.number")).toEqual({
@@ -10,6 +10,12 @@ it("reads the pool and the column of a reference", () => {
     pool: "คูปอง-2026",
     column: "รหัส",
   });
+});
+
+it("knows the names of unique values", () => {
+  expect(parseUniqueName("unique.id")).toBe("id");
+  expect(parseUniqueName("unique.phone")).toBeUndefined();
+  expect(parseUniqueName("id")).toBeUndefined();
 });
 
 it.each([

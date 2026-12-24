@@ -8,15 +8,18 @@ import type {
 } from "@probevia/core";
 import type { Locator, SimpleLocator } from "@probevia/schema";
 import {
+  type Dialog,
   type Frame,
   type Page,
   type Locator as PageLocator,
   type Request,
   selectors,
 } from "playwright-core";
+import { answerByDefault, type Dialogs } from "../dialogs.js";
 import { type ElementFacts, readElementFacts } from "../element-facts.js";
 import { toPageLocator } from "../locate.js";
 import { isPasswordField, locatorsOf } from "../page-snapshot.js";
+import type { Tabs } from "../tabs.js";
 import {
   type AgentConfig,
   type AgentMessage,
@@ -77,7 +80,11 @@ function showMatches(
 }
 /* v8 ignore stop */
 
-const ignored = () => {};
+const ignored = () => undefined;
+
+function showsDialogs(page: Page): boolean {
+  return page.context().browser()?.browserType().name() === "chromium";
+}
 
 export function prepareWatching(): Promise<void> {
   engineReady ??= selectors.register(engineName, createEngine);
@@ -100,8 +107,15 @@ function countNow(element: PageLocator): Promise<number> {
 type SessionParts = Omit<WatchedSession, "setMode" | "tryLocator">;
 
 export class PageWatcher {
-  readonly #page: Page;
+  readonly #tabs: Tabs;
+  readonly #dialogs: Dialogs;
   readonly #options: WatchOptions;
+  readonly #watched = new Map<Page, Promise<boolean>>();
+  readonly #byHand = new Set<Page>();
+  readonly #fromAddressBar = new Map<Page, Promise<boolean>>();
+  #tab: Page;
+  #openDialog: Dialog | undefined;
+  #dialogCount = 0;
   readonly #known = new Map<string, Promise<FoundElement>>();
   readonly #documents = new WeakMap<Frame, number>();
   #documentCount = 0;
@@ -109,22 +123,26 @@ export class PageWatcher {
   #work: Promise<unknown> = Promise.resolve();
   #lastActionAt = Date.now();
   #picked: { frame: Frame; id: number } | undefined;
-  #fromAddressBar: Promise<boolean> | undefined;
   #closed = false;
 
-  constructor(page: Page, options: WatchOptions) {
-    this.#page = page;
+  constructor(tabs: Tabs, dialogs: Dialogs, options: WatchOptions) {
+    this.#tabs = tabs;
+    this.#dialogs = dialogs;
+    this.#tab = tabs.current;
     this.#options = options;
   }
 
   async start(): Promise<void> {
-    const page = this.#page;
+    const page = this.#tab;
     const context = page.context();
-    const { events, labels } = this.#options;
+    const { labels } = this.#options;
+    this.#watched.set(page, Promise.resolve(true));
     await context.exposeBinding(
       agentBinding,
-      (source, message: AgentMessage) =>
-        source.page === page ? this.#receive(source.frame, message) : "off",
+      async (source, message: AgentMessage) =>
+        (await this.#watch(source.page))
+          ? this.#receive(source.frame, message)
+          : "off",
     );
     const config: AgentConfig = {
       global: agentGlobal,
@@ -132,18 +150,83 @@ export class PageWatcher {
       labels,
     };
     await context.addInitScript(installPageAgent, config);
-    context.on("page", () => events.problem("newTab"));
-    page.on("dialog", (dialog) => {
-      events.problem("dialog");
-      dialog.dismiss().catch(ignored);
-    });
-    page.on("request", (request) => this.#requested(request));
-    page.on("framenavigated", (frame) => this.#navigated(frame));
+    this.#dialogs.answerUnexpected = (dialog) => this.#answer(dialog);
+    context.on("page", (opened) => void this.#watch(opened));
+    await this.#listen(page);
+  }
+
+  #watch(page: Page): Promise<boolean> {
+    const known = this.#watched.get(page);
+    if (known) return known;
+    const watched = this.#isOpenedByPage(page);
+    this.#watched.set(page, watched);
+    return watched;
+  }
+
+  async #isOpenedByPage(page: Page): Promise<boolean> {
+    if (!(await page.opener())) {
+      this.#byHand.add(page);
+      this.#options.events.problem("newTab");
+      return false;
+    }
+    await this.#listen(page);
+    return true;
+  }
+
+  async #listen(page: Page): Promise<void> {
+    page.on("request", (request) => this.#requested(page, request));
+    page.on("framenavigated", (frame) => this.#navigated(page, frame));
     page.on("close", () => {
-      if (this.#closed) return;
+      if (this.#closed || this.#watchedPages().length > 0) return;
       this.#closed = true;
-      events.closed();
+      this.#options.events.closed();
     });
+    if (!showsDialogs(page)) return;
+    const cdp = await page.context().newCDPSession(page).catch(ignored);
+    await cdp?.send("Page.enable").catch(ignored);
+    cdp?.on("Page.javascriptDialogClosed", ({ result, userInput }) =>
+      this.#dialogClosed(page, result, userInput),
+    );
+  }
+
+  #watchedPages(): Page[] {
+    return this.#tabs.open.filter(
+      (page) => this.#watched.has(page) && !this.#byHand.has(page),
+    );
+  }
+
+  async #answer(dialog: Dialog): Promise<void> {
+    const page = dialog.page();
+    if (dialog.type() === "beforeunload" || this.#mode !== "record") {
+      return answerByDefault(dialog);
+    }
+    if (page && showsDialogs(page) && this.#watchedPages().includes(page)) {
+      this.#openDialog = dialog;
+      this.#dialogCount += 1;
+      return;
+    }
+    this.#options.events.problem("dialog");
+    await dialog.dismiss();
+  }
+
+  #dialogClosed(page: Page, accepted: boolean, text: string): void {
+    const dialog = this.#openDialog;
+    if (dialog?.page() !== page) return;
+    this.#openDialog = undefined;
+    this.#lastActionAt = Date.now();
+    this.#options.events.action({
+      type: "dialog",
+      accepted,
+      ...(accepted && dialog.type() === "prompt" ? { text } : {}),
+    });
+  }
+
+  #moveTo(page: Page): void {
+    if (page === this.#tab) return;
+    this.#tab = page;
+    this.#tabs.visit(page);
+    const number = this.#watchedPages().indexOf(page) + 1;
+    if (number > 0) this.#options.events.action({ type: "tab", number });
   }
 
   extend(session: SessionParts): WatchedSession {
@@ -154,6 +237,7 @@ export class PageWatcher {
           await session.execute(step, context);
         } finally {
           this.#lastActionAt = Date.now();
+          this.#tab = this.#tabs.current;
         }
       },
       setMode: (mode) => this.#setMode(mode),
@@ -203,6 +287,7 @@ export class PageWatcher {
     >,
   ): Promise<void> {
     const { events } = this.#options;
+    if (message.type !== "focus") this.#moveTo(frame.page());
     switch (message.type) {
       case "focus":
         await this.#remember(frame, message.id).catch(ignored);
@@ -239,7 +324,7 @@ export class PageWatcher {
     const { events } = this.#options;
     if (id === undefined) {
       events.action({ type: "press", key });
-      await this.#passing(frame, () => this.#page.keyboard.press(key));
+      await this.#passing(frame, () => frame.page().keyboard.press(key));
       return;
     }
     const element = await this.#remember(frame, id);
@@ -265,11 +350,11 @@ export class PageWatcher {
     try {
       await target.hover({ timeout: performTimeoutMs });
     } catch {
-      if (this.#closed || !(await countNow(target))) return;
+      if (frame.page().isClosed() || !(await countNow(target))) return;
       events.problem("blockedClick");
       const corner = await this.#cornerOf(frame);
       await this.#passing(frame, () =>
-        this.#page.mouse.click(corner.x + x, corner.y + y),
+        frame.page().mouse.click(corner.x + x, corner.y + y),
       );
       return;
     }
@@ -289,9 +374,14 @@ export class PageWatcher {
       frame
         .evaluate(setPassing, [agentGlobal, passing] as const)
         .catch(ignored);
+    const dialogsBefore = this.#dialogCount;
     await allow(true);
     try {
       await act();
+    } catch (error) {
+      const wasLeft =
+        frame.page().isClosed() || this.#dialogCount > dialogsBefore;
+      if (!wasLeft) throw error;
     } finally {
       this.#lastActionAt = Date.now();
       await allow(false);
@@ -322,9 +412,9 @@ export class PageWatcher {
       timeout: readTimeoutMs,
     });
     const frames = await framePath(frame);
-    const locators = await locatorsOf(this.#page, element, frames);
+    const locators = await locatorsOf(frame.page(), element, frames);
     if (locators.length === 0) this.#options.events.problem("weakLocator");
-    const picture = await takePicture(this.#page, element);
+    const picture = await takePicture(frame.page(), element);
     return {
       kind: named?.kind ?? "element",
       name: named?.name ?? "",
@@ -361,14 +451,15 @@ export class PageWatcher {
       this.#options.events.pointed(undefined);
     }
     this.#mode = mode;
+    if (mode !== "record") await this.#openDialog?.dismiss().catch(ignored);
     await this.#broadcast(mode);
     await this.#work;
   }
 
   async #broadcast(mode: WatchMode): Promise<void> {
     await Promise.all(
-      this.#page
-        .frames()
+      this.#watchedPages()
+        .flatMap((page) => page.frames())
         .map((frame) =>
           frame
             .evaluate(setAgentMode, [agentGlobal, mode] as const)
@@ -382,7 +473,7 @@ export class PageWatcher {
     ...locator
   }: Locator): Promise<LocatorTrial> {
     const wanted = locator as SimpleLocator;
-    const found = toPageLocator(this.#page, wanted);
+    const found = toPageLocator(this.#tabs.current, wanted);
     const count = await found.count();
     await found
       .evaluateAll(showMatches, { name: agentGlobal, most: mostShown })
@@ -396,37 +487,40 @@ export class PageWatcher {
       const { frame, id } = picked;
       const element = this.#at(frame, id);
       if ((await countNow(element)) === 1) {
-        return locatorsOf(this.#page, element, await framePath(frame));
+        return locatorsOf(frame.page(), element, await framePath(frame));
       }
     }
     const first = found.filter({ visible: true }).first();
     if ((await first.count()) === 0) return [];
     const handle = await first.elementHandle({ timeout: readTimeoutMs });
-    const frame = (await handle?.ownerFrame()) ?? this.#page.mainFrame();
-    return locatorsOf(this.#page, first, await framePath(frame));
+    const frame =
+      (await handle?.ownerFrame()) ?? this.#tabs.current.mainFrame();
+    return locatorsOf(frame.page(), first, await framePath(frame));
   }
 
-  #requested(request: Request): void {
+  #requested(page: Page, request: Request): void {
     const isPage =
       request.isNavigationRequest() &&
-      request.frame() === this.#page.mainFrame() &&
+      request.frame() === page.mainFrame() &&
       !request.redirectedFrom();
     if (!isPage) return;
-    this.#fromAddressBar = request.allHeaders().then(
+    const fromAddressBar = request.allHeaders().then(
       (headers) => headers["sec-fetch-site"] === "none",
       () => false,
     );
+    this.#fromAddressBar.set(page, fromAddressBar);
   }
 
-  #navigated(frame: Frame): void {
-    const fromAddressBar = this.#fromAddressBar;
+  #navigated(page: Page, frame: Frame): void {
+    const fromAddressBar = this.#fromAddressBar.get(page);
     if (frame.parentFrame() || !fromAddressBar) return;
-    this.#fromAddressBar = undefined;
+    this.#fromAddressBar.delete(page);
     if (this.#mode === "off") return;
     const isRecent = Date.now() - this.#lastActionAt < causedByActionMs;
     const url = frame.url();
     this.#work = this.#work.then(async () => {
       if ((await fromAddressBar) || !isRecent) {
+        this.#moveTo(page);
         this.#options.events.action({ type: "goto", url });
       }
     });

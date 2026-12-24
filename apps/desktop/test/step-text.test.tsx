@@ -115,6 +115,43 @@ const sentences: [Step, string, string][] = [
   ],
   [{ shell: { run: "ls" } }, "รันคำสั่ง ls", "Run command ls"],
   [
+    { dialog: "dismiss" },
+    "กดยกเลิกในกล่องข้อความที่ step ถัดไปเปิด",
+    "Click Cancel in the message box that the next step opens",
+  ],
+  [
+    { dialog: { answer: "accept", text: "a", message: "b" } },
+    "กรอก a แล้วกดตกลงในกล่องข้อความที่ step ถัดไปเปิด · ตรวจว่ากล่องข้อความเขียนว่า b",
+    "Type a and click OK in the message box that the next step opens · Check that the message box says b",
+  ],
+  [
+    { dialog: { answer: "accept", message: { equals: "b" } } },
+    "กดตกลงในกล่องข้อความที่ step ถัดไปเปิด · ตรวจว่ากล่องข้อความเขียนว่า b",
+    "Click OK in the message box that the next step opens · Check that the message box says b",
+  ],
+  [
+    { dialog: { answer: "dismiss", message: { contains: "b" } } },
+    "กดยกเลิกในกล่องข้อความที่ step ถัดไปเปิด · ตรวจว่ากล่องข้อความมีคำว่า b",
+    "Click Cancel in the message box that the next step opens · Check that the message box contains b",
+  ],
+  [
+    { dialog: { answer: "accept", text: "" } },
+    "กดตกลงในกล่องข้อความที่ step ถัดไปเปิด",
+    "Click OK in the message box that the next step opens",
+  ],
+  [{ tab: 2 }, "ไปที่แท็บที่ 2", "Go to tab 2"],
+  [{ tab: "close" }, "ปิดแท็บนี้", "Close this tab"],
+  [
+    { read: { from: mail, saveAs: "a" } },
+    "เก็บค่าจากช่อง Email เป็นตัวแปร a",
+    "Keep the value of the field Email as the variable a",
+  ],
+  [
+    { read: { from: mail, saveAs: "a", match: "[0-9]+" } },
+    "เก็บส่วนที่ตรงกับ [0-9]+ จากช่อง Email เป็นตัวแปร a",
+    "Keep what matches [0-9]+ in the field Email as the variable a",
+  ],
+  [
     { storage: { type: "cookie", key: "a", value: "hidden", set: true } },
     "ตั้งค่า cookie a = hidden",
     "Set cookie a = hidden",

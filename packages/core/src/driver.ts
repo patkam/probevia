@@ -55,6 +55,7 @@ export interface StepContext {
   timeoutMs: number;
   usedFallback(locator: string): void;
   typedPassword?(text: string): void;
+  saveValue(name: string, value: string): void;
   attachScreenshot(name: string, png: Uint8Array): Promise<void>;
   saveDownload(
     name: string,
@@ -125,7 +126,9 @@ export type UserAction =
       password: boolean;
     }
   | { type: "select"; element: FoundElement; options: string[] }
-  | { type: "press"; key: string; element?: FoundElement };
+  | { type: "press"; key: string; element?: FoundElement }
+  | { type: "tab"; number: number }
+  | { type: "dialog"; accepted: boolean; text?: string };
 
 export type WatchProblem =
   "newTab" | "dialog" | "file" | "lostElement" | "weakLocator" | "blockedClick";

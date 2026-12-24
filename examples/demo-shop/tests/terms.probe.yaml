@@ -1,0 +1,12 @@
+name: อ่านเงื่อนไขในแท็บใหม่
+tags: [contact]
+target: shop-web
+steps:
+  - goto: /contact
+  - click: { role: link, name: "เงื่อนไขการใช้งาน" }
+  - tab: 2
+  - expect: { text: "คืนสินค้าได้ภายใน 7 วัน" }
+  - tab: close
+  - type: { into: { label: "ข้อความ" }, text: "คืนสินค้า ${unique.id}" }
+  - click: { role: button, name: "ส่งข้อความ" }
+  - expect: { testId: sent, text: "ได้รับข้อความแล้ว" }

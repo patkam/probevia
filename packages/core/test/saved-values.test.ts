@@ -25,6 +25,9 @@ async function runWith(
             writeFile(file, `content of ${step.download}`),
           );
         }
+        if ("read" in step) {
+          context.saveValue(step.read.saveAs, `read-${step.read.saveAs}`);
+        }
         if ("goto" in step && step.goto === failOn) {
           failures += 1;
           throw new Error(`no ${failures}`);
@@ -172,3 +175,78 @@ it("fills in what a command printed, and hides it when it looks secret", async (
   });
   expect(prepared.project.secrets.mask("s3cret-value")).toBe("••••");
 }, 20_000);
+
+it("keeps a value read from the page for later steps, and in the results", async () => {
+  const { seen, result } = await runWith({
+    "tests/a.probe.yaml": yaml(
+      '  - read: { from: { css: p }, saveAs: เลขที่ }\n  - goto: "/${เลขที่}"\n',
+    ),
+    "tests/b.probe.ts":
+      'import { test } from "@probevia/test";\ntest("b", async (p) => {\n  await p.read({ from: { css: "p" }, saveAs: "order" });\n  await p.goto(`/${p.variables.order}`);\n});\n',
+  });
+  expect(result.tests.map(({ error }) => error)).toEqual([
+    undefined,
+    undefined,
+  ]);
+  expect(gotos(seen).sort()).toEqual(["/read-order", "/read-เลขที่"]);
+  expect(result.tests[0]?.steps[0]?.saved).toEqual({
+    name: "เลขที่",
+    value: "read-เลขที่",
+  });
+  expect(result.tests[0]?.steps[1]).not.toHaveProperty("saved");
+});
+
+it("hides a value read from the page when its name looks secret", async () => {
+  const { prepared } = await runWith({
+    "tests/a.probe.yaml": yaml(
+      "  - read: { from: { css: p }, saveAs: token }\n",
+    ),
+  });
+  expect(prepared.project.secrets.mask("x read-token")).toBe("x ••••");
+});
+
+it("makes values that stay the same in one attempt and differ in the next", async () => {
+  const { seen } = await runWith(
+    {
+      "flows/open.flow.yaml":
+        'name: x\nparams: { id: null }\nsteps:\n  - goto: "/${id}"\n',
+      "tests/a.probe.yaml": yaml(
+        '  - goto: "/${unique.id}"\n  - use: open\n    with: { id: "${unique.id}" }\n  - goto: "/${unique.email}"\n  - goto: "/${unique.number}"\n  - goto: /bad\n',
+      ),
+    },
+    { failOn: "/bad", retries: 1 },
+  );
+  const [first = "", again, email, number, , second] = gotos(seen);
+  expect(first).toMatch(/^\/[a-z0-9]{12,}$/);
+  expect(again).toBe(first);
+  expect(email).toBe(`/qa-${first.slice(1)}@example.com`);
+  expect(number).toMatch(/^\/[1-9][0-9]{9}$/);
+  expect(second).toMatch(/^\/[a-z0-9]{12,}$/);
+  expect(second).not.toBe(first);
+});
+
+it("gives a TypeScript test the unique values in p.unique", async () => {
+  const { seen } = await runWith({
+    "tests/a.probe.ts":
+      'import { test } from "@probevia/test";\ntest("a", async (p) => {\n  await p.goto(`/${p.unique.id}/${p.unique.id}`);\n});\n',
+  });
+  expect(gotos(seen)[0]).toMatch(/^\/([a-z0-9]+)\/\1$/);
+});
+
+it("refuses an unknown unique value, and one outside the steps", async () => {
+  const cwd = await project({
+    "probevia.config.yaml": config,
+    "tests/a.probe.yaml": yaml('  - goto: "/${unique.ids}"\n'),
+    "tests/b.probe.yaml": yaml(
+      '  - goto: "/${who}"\n',
+      'variables: { who: "${unique.id}" }\n',
+    ),
+  });
+  expect(await failure(() => prepareRun({ cwd }))).toMatchObject([
+    {
+      message:
+        'ไม่มีค่า "unique.ids" หมายถึง "unique.id" ใช่ไหม ที่มีคือ unique.id, unique.number, unique.email',
+    },
+    { message: 'ใช้ "${unique.id}" ได้เฉพาะใน step ของ test' },
+  ]);
+});

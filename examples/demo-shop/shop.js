@@ -88,7 +88,12 @@ function cartRow(product) {
 function showCart(cart, items) {
   cart.replaceChildren(
     items.length > 0
-      ? element("ul", {}, ...items.map(cartRow))
+      ? element(
+          "div",
+          {},
+          element("ul", {}, ...items.map(cartRow)),
+          element("button", { "data-clear": "" }, texts.clearCart),
+        )
       : element("p", {}, texts.emptyCart),
   );
 }
@@ -110,7 +115,7 @@ if (cart) {
 }
 
 document.addEventListener("click", async ({ target }) => {
-  const { add, remove } = target.dataset;
+  const { add, remove, clear } = target.dataset;
   if (add) {
     const { message } = await callApi("/api/cart", {
       method: "POST",
@@ -118,7 +123,7 @@ document.addEventListener("click", async ({ target }) => {
     });
     statusLine.textContent = message;
   }
-  if (remove) {
+  if (remove || (clear !== undefined && confirm(texts.confirmClear))) {
     const { items } = await callApi("/api/cart", {
       method: "DELETE",
       body: { cart: cartId(), product: remove },

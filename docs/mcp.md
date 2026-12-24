@@ -157,7 +157,7 @@ macOS
 grok mcp add probevia -- probevia mcp --project /Users/me/shop
 ```
 
-ตรวจด้วย `grok mcp doctor probevia` ต้องเจอ 13 tools ([เอกสารของ Grok Build](https://docs.grok.com/build/features/mcp-servers))
+ตรวจด้วย `grok mcp doctor probevia` ต้องเจอ 16 tools ([เอกสารของ Grok Build](https://docs.grok.com/build/features/mcp-servers))
 
 ### Gemini CLI
 
@@ -205,6 +205,8 @@ test ที่ AI บันทึกมี `needsReview: true` และยั�
 | tool                                     | ทำอะไร                                                                                |
 | ---------------------------------------- | ------------------------------------------------------------------------------------- |
 | `web_open`, `web_snapshot`               | เปิดหน้า และอ่านหน้าเป็นข้อความย่อพร้อม locator                                               |
+| `web_dialog`, `web_tab`                  | ตอบกล่องข้อความที่คำสั่งถัดไปเปิด และสลับหรือปิดแท็บ                                              |
+| `web_read`                               | เก็บข้อความบนหน้าเป็น variable ให้ step ถัดไป                                               |
 | `web_click`, `web_type`, `web_press`     | คลิก พิมพ์ และกดปุ่มคีย์บอร์ด                                                                 |
 | `web_screenshot`, `web_close`            | ถ่ายภาพเก็บใน `probevia-results/mcp-screenshots/` และปิด browser                         |
 | `save_test`                              | บันทึก step ที่ทำเป็นไฟล์ใหม่ใน `tests/` ไม่เขียนทับไฟล์เดิม                                      |
@@ -314,7 +316,7 @@ grok mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
 grok mcp add probevia -- probevia mcp --project /Users/me/shop
 ```
 
-`grok mcp doctor probevia` should find 13 tools ([Grok Build documentation](https://docs.grok.com/build/features/mcp-servers)).
+`grok mcp doctor probevia` should find 16 tools ([Grok Build documentation](https://docs.grok.com/build/features/mcp-servers)).
 
 **Gemini CLI.** On Windows, then on macOS:
 

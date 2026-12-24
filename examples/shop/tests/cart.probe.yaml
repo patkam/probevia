@@ -18,6 +18,8 @@ steps:
   - storage:
       { type: localStorage, key: cart_id, expect: { equals: "${cartId}" } }
   - press: { key: Escape, into: { css: body } }
+  - read: { from: { testId: total }, saveAs: total, match: "[0-9,]+" }
+  - dialog: { answer: accept, message: { contains: "${total}" } }
   - click: { text: "ล้างตะกร้า", exact: true }
   - wait: { for: { testId: cart-item }, state: hidden }
   - wait: 500ms

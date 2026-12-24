@@ -16,8 +16,10 @@ import {
   withFallback,
   writeLocators,
 } from "./literal-text.js";
+import { looksSecret } from "./secrets.js";
 import { timeoutFor } from "./test-attempt.js";
 import { checkStep } from "./test-loader.js";
+import { asVariables, createUniqueValues } from "./unique-values.js";
 import { interpolate } from "./variables.js";
 import { withinTime } from "./within-time.js";
 
@@ -38,6 +40,7 @@ export class LiveSession {
   readonly #options: LiveSessionOptions;
   readonly #session: DriverSession;
   readonly #steps: Step[] = [];
+  readonly #saved: Record<string, string> = asVariables(createUniqueValues());
   #hidPassword = false;
 
   private constructor(options: LiveSessionOptions, session: DriverSession) {
@@ -83,6 +86,10 @@ export class LiveSession {
             password = text;
             project.secrets.add("text", text);
           },
+          saveValue: (name, value) => {
+            if (looksSecret(name)) project.secrets.add(name, value);
+            this.#saved[name] = value;
+          },
           attachScreenshot: saveScreenshot,
           saveDownload: async () => {
             throw new Error("เก็บไฟล์ที่ดาวน์โหลดได้เฉพาะตอน run test");
@@ -90,10 +97,16 @@ export class LiveSession {
         }),
       );
     } catch (error) {
+      this.#forgetDialogs();
       const message = error instanceof Error ? error.message : String(error);
       throw new Error(project.secrets.mask(message));
     }
     this.#steps.push(this.#withoutPassword(recorded, password));
+  }
+
+  #forgetDialogs(): void {
+    const last = this.#steps.findLastIndex((step) => !("dialog" in step));
+    this.#steps.splice(last + 1);
   }
 
   async snapshot(options: SnapshotOptions): Promise<PageSnapshot> {
@@ -125,7 +138,7 @@ export class LiveSession {
     }
     const { value, diagnostics } = interpolate(
       step,
-      { variables: config.variables, env, secrets },
+      { variables: { ...config.variables, ...this.#saved }, env, secrets },
       source,
       [],
     );
@@ -145,6 +158,10 @@ export class LiveSession {
       this.#bestLocator(written, actual, timeoutMs);
     if ("click" in step && "click" in resolved) {
       return { ...step, click: await best(step.click, resolved.click) };
+    }
+    if ("read" in step && "read" in resolved) {
+      const from = await best(step.read.from, resolved.read.from);
+      return { ...step, read: { ...step.read, from } };
     }
     if ("type" in step && "type" in resolved) {
       const into = await best(step.type.into, resolved.type.into);

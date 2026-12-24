@@ -137,6 +137,35 @@ export class WebTools {
         run: ({ key }) => this.#inOrder(() => this.#act({ press: key })),
       }),
       defineTool({
+        name: "web_dialog",
+        description:
+          "บอกคำตอบของกล่องข้อความที่คำสั่งถัดไปจะเปิด เช่น กล่องยืนยันการลบ เรียกก่อนคำสั่งที่เปิดกล่อง ถ้าไม่เรียก กล่องจะถูกกดยกเลิก",
+        input: z.strictObject({ dialog: stepActionSchemas.dialog }),
+        run: ({ dialog }) => this.#inOrder(() => this.#act({ dialog })),
+      }),
+      defineTool({
+        name: "web_tab",
+        description: "ไปทำงานในแท็บอื่น เช่น แท็บที่เว็บเพิ่งเปิด หรือปิดแท็บปัจจุบัน",
+        input: z.strictObject({ tab: stepActionSchemas.tab }),
+        run: ({ tab }) => this.#inOrder(() => this.#act({ tab })),
+      }),
+      defineTool({
+        name: "web_read",
+        description:
+          "เก็บข้อความของ element เป็นตัวแปร แล้วใช้ต่อด้วย ${ชื่อ} เช่น เลขที่คำสั่งซื้อที่เปลี่ยนทุกครั้ง",
+        input: z.strictObject({
+          locator,
+          saveAs: stepActionSchemas.read.shape.saveAs,
+          match: stepActionSchemas.read.shape.match,
+        }),
+        run: ({ locator: from, saveAs, match }) =>
+          this.#inOrder(() =>
+            this.#act({
+              read: { from, saveAs, ...(match === undefined ? {} : { match }) },
+            }),
+          ),
+      }),
+      defineTool({
         name: "web_screenshot",
         description: "ถ่ายภาพหน้าเว็บที่เปิดอยู่ คืน path ของไฟล์ PNG",
         input: z.strictObject({ name: nonEmptyString.describe("ชื่อภาพ") }),

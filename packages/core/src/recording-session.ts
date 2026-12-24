@@ -22,8 +22,11 @@ import {
   type PreparedTest,
   type PrepareStepsOptions,
   prepareSteps,
+  type StepCompletion,
 } from "./prepare.js";
+import { looksSecret } from "./secrets.js";
 import { timeoutFor } from "./test-attempt.js";
+import { asVariables, createUniqueValues } from "./unique-values.js";
 import { withinTime } from "./within-time.js";
 
 export type RecordingStatus =
@@ -62,11 +65,14 @@ export interface RecordingSessionOptions
   events: RecordingEvents;
 }
 
+type DialogAction = Extract<UserAction, { type: "dialog" }>;
+
 export class RecordingSession {
   readonly #options: RecordingSessionOptions;
   readonly #steps: Step[] = [];
   readonly #problems = new Set<RecordingProblem>();
   #session: WatchedSession | undefined;
+  readonly #saved: Record<string, string> = asVariables(createUniqueValues());
   #baseUrl: string | undefined;
   #status: RecordingStatus = "opening";
   #resting: "recording" | "paused" = "paused";
@@ -168,7 +174,11 @@ export class RecordingSession {
       ...(this.#baseUrl === undefined ? {} : { baseUrl: this.#baseUrl }),
       labels: this.#options.labels,
       events: {
-        action: (action) => this.#inTurn(() => this.#record(action)),
+        action: (action) => {
+          const isRecorded =
+            action.type !== "tab" || this.#resting === "recording";
+          if (isRecorded) this.#inTurn(() => this.#record(action));
+        },
         pointed: (element) =>
           events.pointed(
             element && { ...element, name: secrets.mask(element.name) },
@@ -213,19 +223,30 @@ export class RecordingSession {
         "shell" in step ||
         "file" in step ||
         "download" in step ||
-        completions.has(index);
+        (completions.get(index)?.pools.length ?? 0) > 0;
       if (needsRun) {
         this.#replayStopped = { step };
         return;
       }
       try {
-        await this.#execute(step);
+        await this.#execute(this.#complete(step, completions.get(index)));
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         this.#replayStopped = { step, message: secrets.mask(message) };
         return;
       }
     }
+  }
+
+  #complete(step: Step, completion: StepCompletion | undefined): Step {
+    return (
+      completion?.complete({
+        saved: this.#saved,
+        readPool: ({ pool }) => {
+          throw new Error(`ใช้ pool "${pool}" ได้เฉพาะตอน run test`);
+        },
+      }) ?? step
+    );
   }
 
   #execute(step: Step): Promise<void> {
@@ -236,6 +257,10 @@ export class RecordingSession {
         signal,
         timeoutMs,
         usedFallback: () => {},
+        saveValue: (name, value) => {
+          if (looksSecret(name)) this.#options.project.secrets.add(name, value);
+          this.#saved[name] = value;
+        },
         attachScreenshot: async () => {},
         saveDownload: async () => {},
       }),
@@ -247,6 +272,7 @@ export class RecordingSession {
   }
 
   async #record(action: UserAction): Promise<void> {
+    if (action.type === "dialog") return this.#recordDialog(action);
     const step = await this.#toStep(action);
     if (action.type === "type" && action.password) this.#report("password");
     const continues =
@@ -258,9 +284,24 @@ export class RecordingSession {
     this.#typing = action.type === "type" ? action.field : undefined;
   }
 
-  async #toStep(action: UserAction): Promise<Step> {
+  #recordDialog({ accepted, text }: DialogAction): void {
+    const answer = accepted ? "accept" : "dismiss";
+    const dialog =
+      text !== undefined
+        ? {
+            answer: "accept" as const,
+            text: writeText(text, this.#options.project),
+          }
+        : answer;
+    this.#steps.splice(-1, 0, { dialog });
+    this.#typing = undefined;
+    this.#changed();
+  }
+
+  async #toStep(action: Exclude<UserAction, DialogAction>): Promise<Step> {
     const { project } = this.#options;
     if (action.type === "goto") return { goto: this.#writeUrl(action.url) };
+    if (action.type === "tab") return { tab: action.number };
     if (action.type === "press" && !action.element) {
       return { press: action.key };
     }

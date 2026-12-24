@@ -2,7 +2,7 @@ import type { Locator, Step, StepOf } from "@probevia/schema";
 import { latestFile } from "./used-variables.js";
 
 export const kindGroups = {
-  act: ["click", "type", "press", "select", "hover", "upload"],
+  act: ["click", "type", "press", "select", "hover", "upload", "dialog", "tab"],
   check: [
     "checkVisible",
     "checkHidden",
@@ -11,6 +11,7 @@ export const kindGroups = {
     "checkCount",
     "checkUrl",
   ],
+  read: ["read"],
   wait: ["waitElement", "waitTime"],
   goto: ["goto"],
   screenshot: ["screenshot"],
@@ -99,6 +100,9 @@ export function kindOf(step: Step): StepKind {
   if ("screenshot" in step) return "screenshot";
   if ("use" in step) return "use";
   if ("download" in step) return "download";
+  if ("dialog" in step) return "dialog";
+  if ("tab" in step) return "tab";
+  if ("read" in step) return "read";
   return "file" in step ? "file" : "shell";
 }
 
@@ -108,6 +112,7 @@ export function locatorOf(step: Step): Locator | undefined {
   if ("type" in step) return step.type.into;
   if ("select" in step) return step.select.from;
   if ("upload" in step) return step.upload.into;
+  if ("read" in step) return step.read.from;
   if ("press" in step) {
     return typeof step.press === "string" ? undefined : step.press.into;
   }
@@ -136,6 +141,7 @@ export function withLocator(step: Step, locator: Locator): Step {
   if ("upload" in step) {
     return { ...step, upload: { ...step.upload, into: locator } };
   }
+  if ("read" in step) return { ...step, read: { ...step.read, from: locator } };
   if ("press" in step) {
     const { press } = step;
     const key = typeof press === "string" ? press : press.key;
@@ -183,6 +189,12 @@ export function newStep(kind: StepKind, given?: Locator): Step {
       return { select: { from: field, option: "" } };
     case "upload":
       return { upload: { into: field, files: "" } };
+    case "dialog":
+      return { dialog: "accept" };
+    case "tab":
+      return { tab: 2 };
+    case "read":
+      return { read: { from: element, saveAs: "" } };
     case "checkVisible":
       return { expect: joinCheck(element, { visible: true }) };
     case "checkHidden":
