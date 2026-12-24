@@ -52,10 +52,10 @@ my-tests/
 probevia run
 probevia run tests/smoke.probe.yaml --headed
 probevia run --tag smoke --env staging
-probevia run --grep "search" --retries 2
+probevia run --grep "หน้าแรก" --retries 2
 ```
 
-Without `--headed` no browser window appears. Tests run in Chrome if you have it, then Edge, then the Chromium that Probevia downloaded.
+`--grep` finds tests by name. The test in a new project has the Thai name "เปิดหน้าแรก", which means "open the home page". Without `--headed` no browser window appears. Tests run in Chrome if you have it, then Edge, then the Chromium that Probevia downloaded.
 
 To use other browsers, install them first:
 

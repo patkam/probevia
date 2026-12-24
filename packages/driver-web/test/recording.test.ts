@@ -133,7 +133,7 @@ it("films the test, with times that match the clock within half a second", async
   expect(blueAfter).toBeGreaterThan(200);
 }, 30_000);
 
-async function videoStartWith(start: Page["screencast"]["start"]) {
+async function spyOnPages(change: (page: Page) => void) {
   const browser = await browserType.launch();
   const newContext = browser.newContext.bind(browser);
   vi.spyOn(browser, "newContext").mockImplementation(async (options) => {
@@ -141,12 +141,28 @@ async function videoStartWith(start: Page["screencast"]["start"]) {
     const newPage = context.newPage.bind(context);
     vi.spyOn(context, "newPage").mockImplementation(async () => {
       const page = await newPage();
-      vi.spyOn(page.screencast, "start").mockImplementation(start);
+      change(page);
       return page;
     });
     return context;
   });
   vi.spyOn(browserType, "launch").mockResolvedValue(browser);
+}
+
+type Frames = NonNullable<
+  NonNullable<Parameters<Page["screencast"]["start"]>[0]>["onFrame"]
+>;
+
+async function videoStartWith(watch: (onFrame: Frames) => void) {
+  await spyOnPages((page) => {
+    const start = page.screencast.start.bind(page.screencast);
+    vi.spyOn(page.screencast, "start").mockImplementation(async (options) => {
+      const { onFrame, ...rest } = options ?? {};
+      const started = await start(rest);
+      if (onFrame) watch(onFrame);
+      return started;
+    });
+  });
   const before = Date.now();
   const { session, step } = await open({ video: true });
   const after = Date.now();
@@ -156,20 +172,31 @@ async function videoStartWith(start: Page["screencast"]["start"]) {
   return { before, after, startedAt: video?.startedAt };
 }
 
-it("counts video time from the first frame, however late it comes", async () => {
-  const late = Date.now() + 60_000;
-  const { startedAt } = await videoStartWith(async (options) => {
-    for (const timestamp of [late, late + 40]) {
-      options?.onFrame?.({
-        data: Buffer.alloc(0),
-        timestamp,
-        viewportWidth: 1280,
-        viewportHeight: 720,
-      });
-    }
-    return { dispose: async () => {}, [Symbol.asyncDispose]: async () => {} };
+const frameAt = (timestamp: number) => ({
+  data: Buffer.alloc(0),
+  timestamp,
+  viewportWidth: 1280,
+  viewportHeight: 720,
+});
+
+it("counts video time from the first frame", async () => {
+  const first = Date.now() - 60_000;
+  const { startedAt } = await videoStartWith((onFrame) => {
+    onFrame(frameAt(first));
+    onFrame(frameAt(first + 40));
   });
-  expect(startedAt).toBe(late);
+  expect(startedAt).toBe(first);
+}, 30_000);
+
+it("takes off what the clock of the frames runs ahead", async () => {
+  const now = Date.now();
+  vi.spyOn(Date, "now").mockReturnValue(now);
+  const { startedAt } = await videoStartWith((onFrame) => {
+    onFrame(frameAt(now - 100));
+    onFrame(frameAt(now + 250));
+    onFrame(frameAt(now + 50));
+  });
+  expect(startedAt).toBe(now - 350);
 }, 30_000);
 
 it("films from before the first step, even when nothing on the page changes", async () => {
@@ -184,12 +211,36 @@ it("films from before the first step, even when nothing on the page changes", as
   }
 }, 60_000);
 
-it("counts video time from the opening of the page when frames cannot be watched", async () => {
-  const { before, after, startedAt } = await videoStartWith(async () => {
-    throw new Error("Screencast is already started");
-  });
+it("counts video time from the opening of the page when no frame arrives", async () => {
+  const { before, after, startedAt } = await videoStartWith(() => {});
   expect(startedAt).toBeGreaterThanOrEqual(before);
   expect(startedAt).toBeLessThanOrEqual(after);
+}, 30_000);
+
+it("keeps the video when the test closes the page itself", async () => {
+  let filmed: Page | undefined;
+  await spyOnPages((page) => {
+    filmed = page;
+  });
+  const { session, step } = await open({ video: true });
+  await step({ goto: "/" });
+  await filmed?.close();
+  const { video, videoError } = (await session.stopRecording?.()) ?? {};
+  await session.close();
+  expect(videoError).toBeUndefined();
+  expect((await readFile(video?.file ?? "")).length).toBeGreaterThan(0);
+}, 30_000);
+
+it("says why the video could not be saved", async () => {
+  await spyOnPages((page) => {
+    vi.spyOn(page.screencast, "stop").mockRejectedValue(
+      new Error("screencast.stop: disk full"),
+    );
+  });
+  const { session, step } = await open({ video: true });
+  await step({ goto: "/" });
+  expect(await session.stopRecording?.()).toEqual({ videoError: "disk full" });
+  await session.close();
 }, 30_000);
 
 it("records requests with their bodies in a HAR", async () => {
@@ -209,18 +260,11 @@ it("records requests with their bodies in a HAR", async () => {
 }, 30_000);
 
 it("goes on without a video when filming cannot start", async () => {
-  const browser = await browserType.launch();
-  const newContext = browser.newContext.bind(browser);
-  vi.spyOn(browser, "newContext").mockImplementation(async (options) => {
-    const context = await newContext({ ...options, recordVideo: undefined });
-    if (options?.recordVideo) {
-      vi.spyOn(context, "newPage").mockRejectedValue(
-        new Error("browserContext.newPage: Executable doesn't exist at ffmpeg"),
-      );
-    }
-    return context;
+  await spyOnPages((page) => {
+    vi.spyOn(page.screencast, "start").mockRejectedValue(
+      new Error("screencast.start: Executable doesn't exist at ffmpeg"),
+    );
   });
-  vi.spyOn(browserType, "launch").mockResolvedValue(browser);
   const { session, step } = await open({ video: true });
   await step({ goto: "/" });
   expect(await session.stopRecording?.()).toEqual({
@@ -229,7 +273,7 @@ it("goes on without a video when filming cannot start", async () => {
   await session.close();
 }, 30_000);
 
-it("says why nothing was recorded when the page cannot close", async () => {
+it("keeps the video but no HAR when the page cannot close", async () => {
   const browser = await browserType.launch();
   const newContext = browser.newContext.bind(browser);
   vi.spyOn(browser, "newContext").mockImplementation(async (options) => {
@@ -242,7 +286,7 @@ it("says why nothing was recorded when the page cannot close", async () => {
   vi.spyOn(browserType, "launch").mockResolvedValue(browser);
   const both = await open({ video: true, network: true });
   expect(await both.session.stopRecording?.()).toEqual({
-    videoError: "stuck",
+    video: { file: expect.any(String), startedAt: expect.any(Number) },
     networkError: "stuck",
   });
   await both.session.close();

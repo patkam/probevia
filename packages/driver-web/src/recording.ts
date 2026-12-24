@@ -15,7 +15,7 @@ import { Downloads } from "./downloads.js";
 import { explain } from "./errors.js";
 
 const windowSize = { width: 1280, height: 720 };
-const watchTimeoutMs = 5000;
+const startTimeoutMs = 5000;
 const firstFrameTimeoutMs = 2000;
 const closeTimeoutMs = 15_000;
 
@@ -35,44 +35,62 @@ const repaint = `new Promise((done) => {
   }));
 })`;
 
-async function watchFirstFrame(page: Page): Promise<() => number> {
-  let startedAt: number | undefined;
+interface Filming {
+  stop(): Promise<{ file: string; startedAt: number }>;
+}
+
+async function film(page: Page, dir: string): Promise<Filming> {
+  const file = join(dir, "video.webm");
+  let firstFrameAt: number | undefined;
+  let clockAheadMs = 0;
   let showFrame!: () => void;
   const firstFrame = new Promise<void>((done) => {
     showFrame = done;
   });
+  await withinTime(startTimeoutMs, () =>
+    page.screencast.start({
+      path: file,
+      size: windowSize,
+      onFrame: ({ timestamp }) => {
+        firstFrameAt ??= timestamp;
+        clockAheadMs = Math.max(clockAheadMs, timestamp - Date.now());
+        showFrame();
+      },
+    }),
+  );
   const openedAt = Date.now();
-  const start = () => startedAt ?? openedAt;
-  try {
-    await withinTime(watchTimeoutMs, () =>
-      page.screencast.start({
-        size: windowSize,
-        onFrame: ({ timestamp }) => {
-          if (startedAt !== undefined) return;
-          startedAt = timestamp;
-          showFrame();
-          page.screencast.stop().catch(() => {});
-        },
-      }),
-    );
-    await withinTime(firstFrameTimeoutMs, () =>
-      Promise.all([firstFrame, page.evaluate(repaint)]),
-    );
-  } catch {
-    return start;
-  }
-  return start;
+  await withinTime(firstFrameTimeoutMs, () =>
+    Promise.all([firstFrame, page.evaluate(repaint)]),
+  ).catch(() => {});
+  let stopping: Promise<void> | undefined;
+  const stopOnce = () => {
+    stopping ??= page.screencast.stop();
+    return stopping;
+  };
+  const close = page.close.bind(page);
+  page.close = async (options) => {
+    await stopOnce().catch(() => {});
+    await close(options);
+  };
+  return {
+    async stop() {
+      await stopOnce();
+      return { file, startedAt: (firstFrameAt ?? openedAt) - clockAheadMs };
+    },
+  };
 }
 
-async function openPage(browser: Browser, options: BrowserContextOptions) {
+async function openPage(
+  browser: Browser,
+  options: BrowserContextOptions,
+  videoDir?: string,
+) {
   const context = await browser.newContext(options);
   try {
     const downloads = new Downloads(context);
     const page = await context.newPage();
-    const videoStart = options.recordVideo
-      ? await watchFirstFrame(page)
-      : undefined;
-    return { context, downloads, page, videoStart };
+    const filming = videoDir ? await film(page, videoDir) : undefined;
+    return { context, downloads, page, filming };
   } catch (error) {
     await Promise.allSettled([context.close()]);
     throw error;
@@ -99,33 +117,32 @@ export async function openRecordedPage(
   if (recording?.video) {
     try {
       await provideFfmpeg();
-      opened = await openPage(browser, {
-        ...withHar,
-        recordVideo: { dir: recording.dir, size: windowSize },
-      });
+      opened = await openPage(browser, withHar, recording.dir);
     } catch (error) {
       videoError = explain(error);
     }
   }
-  const { context, downloads, page, videoStart } =
+  const { context, downloads, page, filming } =
     opened ?? (await openPage(browser, withHar));
+  const stopFilming = async () => {
+    try {
+      return await withinTime(closeTimeoutMs, async () => filming?.stop());
+    } catch (error) {
+      videoError = explain(error);
+    }
+  };
   const finish = async (): Promise<SessionRecording> => {
-    const video = videoStart ? page.video() : null;
+    const video = await stopFilming();
+    let networkError: string | undefined;
     try {
       await withinTime(closeTimeoutMs, () => context.close());
     } catch (error) {
-      const reason = explain(error);
-      return {
-        ...(recording?.video ? { videoError: videoError ?? reason } : {}),
-        ...(har ? { networkError: reason } : {}),
-      };
+      networkError = explain(error);
     }
     return {
-      ...(video && videoStart
-        ? { video: { file: await video.path(), startedAt: videoStart() } }
-        : {}),
+      ...(video ? { video } : {}),
       ...(videoError === undefined ? {} : { videoError }),
-      ...(har ? { har } : {}),
+      ...(har ? (networkError === undefined ? { har } : { networkError }) : {}),
     };
   };
   return { context, downloads, page, finish };
