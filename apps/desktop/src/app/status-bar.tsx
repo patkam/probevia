@@ -4,6 +4,7 @@ import { classNames } from "../components/ui/class-names.js";
 import { languageNames } from "../i18n/index.js";
 import { useAppState } from "./app-state.js";
 import { useCurrentRun } from "./current-run.js";
+import { useDebugging } from "./debugging.js";
 import { useEngine, useProjectQuery } from "./engine.js";
 import { useLanguage, useSetLanguage } from "./language.js";
 import { useNavigation } from "./navigation.js";
@@ -22,12 +23,37 @@ function TestCount({ path }: { path: string }) {
   ) : null;
 }
 
+function McpState({ path }: { path: string }) {
+  const { t } = useTranslation("layout");
+  const { go } = useNavigation();
+  const { data } = useProjectQuery("project.settings", { path });
+  if (!data) return null;
+  const { enabled } = data.mcp;
+  return (
+    <button
+      type="button"
+      onClick={() => go({ name: "settings" })}
+      className="inline-flex items-center gap-1.5 hover:underline"
+    >
+      <span
+        className={classNames(
+          "size-2 rounded-full",
+          enabled ? dots.ready : "bg-[#9aa1ad]",
+        )}
+      />
+      {t(enabled ? "mcpOn" : "mcpOff")}
+    </button>
+  );
+}
+
 export function StatusBar() {
   const { t } = useTranslation("layout");
   const { status } = useEngine();
   const { current } = useAppState();
   const run = useCurrentRun();
   const { go } = useNavigation();
+  const { debug } = useDebugging().current;
+  const debugged = debug?.path === current?.path ? debug : undefined;
   const language = useLanguage();
   const setLanguage = useSetLanguage();
   const done = run?.tests.filter(({ finished }) => finished).length;
@@ -40,6 +66,7 @@ export function StatusBar() {
         {t(`engine.${status.phase}`)}
       </span>
       {current && <TestCount path={current.path} />}
+      {current && <McpState path={current.path} />}
       {run?.status === "running" && (
         <button
           type="button"
@@ -47,6 +74,15 @@ export function StatusBar() {
           className="text-accent hover:underline"
         >
           {t("running", { done, total: run.tests.length })}
+        </button>
+      )}
+      {debugged && debugged.status !== "closed" && (
+        <button
+          type="button"
+          onClick={() => go({ name: "test", file: debugged.file })}
+          className="text-accent hover:underline"
+        >
+          {t("debugging", { file: debugged.file })}
         </button>
       )}
       <span className="flex-1" />

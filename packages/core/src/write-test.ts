@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type TestFile, testFileSchema } from "@probevia/schema";
 import { stringify } from "yaml";
-import { safeFileName } from "./run-folder.js";
+import { safeFileName } from "./file-names.js";
 
 export const testsFolder = "tests";
 const testSuffix = ".probe.yaml";

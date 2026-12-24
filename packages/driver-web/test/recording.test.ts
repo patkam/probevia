@@ -69,7 +69,9 @@ async function open(recording: Partial<RecordingOptions> = {}) {
       root: dir,
       targets: {},
       variables: {},
+      mcpEnabled: true,
       allowlist: [],
+      pools: {},
       settings: defaultSettings,
     },
   };

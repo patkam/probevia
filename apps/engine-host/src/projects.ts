@@ -12,21 +12,25 @@ import {
   ProbeviaError,
   readConfig,
   readSecretStatus,
+  readOverview as readStoredOverview,
   safeFileName,
   surveyTests,
   updateConfig,
 } from "@probevia/core";
+import { toEngineMessage } from "@probevia/messages";
 import {
   type ConfigChange,
   EngineError,
   type ParamsOf,
+  type ProjectOverview,
   type ProjectSettings,
   type ProjectSummary,
-  type RunSummary,
+  type RunPage,
   type TestList,
 } from "@probevia/protocol";
 import type { Browser, ProjectConfig } from "@probevia/schema";
 import { toProblem } from "./failures.js";
+import { readMcp } from "./mcp.js";
 
 async function exists(path: string): Promise<boolean> {
   return stat(path).then(
@@ -53,16 +57,60 @@ function firstUrl(config: ProjectConfig) {
     : { target, url: targets[target]?.baseUrl };
 }
 
-export async function listRuns(
-  path: string,
-  limit: number,
-): Promise<RunSummary[]> {
-  const resultsDir = resultsDirOf(path, await readConfig(configOf(path)));
-  const { runs } = await listStoredRuns(resultsDir, {}, { limit });
-  return runs.map(({ dir, ...run }) => ({
-    ...run,
-    reportFile: join(dir, "report.html"),
-  }));
+export const resultsDirIn = async (path: string) =>
+  resultsDirOf(path, await readConfig(configOf(path)));
+
+export async function listRuns({
+  path,
+  limit,
+  offset,
+  ...filters
+}: ParamsOf<"project.runs">): Promise<RunPage> {
+  const page = await listStoredRuns(await resultsDirIn(path), filters, {
+    limit,
+    ...(offset === undefined ? {} : { offset }),
+  });
+  return {
+    ...page,
+    runs: page.runs.map(({ dir, ...run }) => ({
+      ...run,
+      reportFile: join(dir, "report.html"),
+    })),
+  };
+}
+
+export async function readOverview({
+  path,
+  from,
+}: ParamsOf<"project.overview">): Promise<ProjectOverview> {
+  const {
+    tests,
+    runs: _runs,
+    ...overview
+  } = await readStoredOverview(path, await resultsDirIn(path), new Date(from));
+  return {
+    ...overview,
+    failing: tests.flatMap(({ file, name, lastFailure }) => {
+      if (!lastFailure) return [];
+      const { error, ...place } = lastFailure;
+      return [
+        {
+          file,
+          name,
+          ...place,
+          ...(error === undefined ? {} : { error: toEngineMessage(error) }),
+        },
+      ];
+    }),
+    flaky: tests
+      .filter(({ flaky }) => flaky)
+      .map(({ file, name, runs, failures }) => ({
+        file,
+        name,
+        runs,
+        failures,
+      })),
+  };
 }
 
 export async function listTests(
@@ -108,10 +156,11 @@ export async function summarize(
     const problems = error.diagnostics.map(toProblem);
     return { ...nothing, state: "invalid", problems };
   }
-  const [{ tests }, [lastRun]] = await Promise.all([
+  const [{ tests }, { runs }] = await Promise.all([
     surveyTests(path),
-    listRuns(path, 1),
+    listRuns({ path, limit: 1 }),
   ]);
+  const [lastRun] = runs;
   const environments = Object.keys(config.environments ?? {});
   const defaultEnvironment = config.defaultEnv ?? environments[0];
   const url = firstUrl(config)?.url;
@@ -139,6 +188,7 @@ export async function readSettings(
   path: string,
   processEnv: EnvironmentVariables,
   defaultBrowser: Browser,
+  cli: readonly string[],
 ): Promise<ProjectSettings> {
   const config = await readConfig(configOf(path));
   const { environments = {}, defaultEnv } = config;
@@ -167,6 +217,7 @@ export async function readSettings(
     capture: { ...defaultSettings.capture, ...config.settings?.capture },
     network,
     resultsDir,
+    mcp: await readMcp(path, config, processEnv, cli),
     secrets: await readSecretStatus(
       path,
       names.length > 0 ? names : [""],

@@ -2,7 +2,8 @@ import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { SecretRegistry } from "@probevia/core";
 
-export const logFolder = "mcp-log";
+import { logFolder } from "./log-files.js";
+
 const longestResult = 500;
 
 export interface CommandRecord {

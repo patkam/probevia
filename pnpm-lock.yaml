@@ -224,6 +224,9 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
+      '@probevia/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@probevia/messages':
         specifier: workspace:*
         version: link:../../packages/messages
@@ -239,6 +242,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
+      '@tanstack/react-virtual':
+        specifier: ^3.15.4
+        version: 3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0
@@ -267,9 +273,6 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@probevia/core':
-        specifier: workspace:*
-        version: link:../../packages/core
       '@probevia/engine-host':
         specifier: workspace:*
         version: link:../engine-host
@@ -318,6 +321,9 @@ importers:
       '@probevia/driver-web':
         specifier: workspace:*
         version: link:../../packages/driver-web
+      '@probevia/mcp':
+        specifier: workspace:*
+        version: link:../../packages/mcp
       '@probevia/messages':
         specifier: workspace:*
         version: link:../../packages/messages
@@ -346,6 +352,9 @@ importers:
       playwright-core:
         specifier: 1.63.0
         version: 1.63.0
+      probevia:
+        specifier: workspace:*
+        version: link:../../packages/cli
     optionalDependencies:
       ffmpeg-static:
         specifier: ^5.3.0
@@ -393,6 +402,9 @@ importers:
       acorn:
         specifier: ^8.19.2
         version: 8.19.2
+      csv-parse:
+        specifier: ^7.0.3
+        version: 7.0.3
       dotenv:
         specifier: ^18.0.10
         version: 18.0.10
@@ -417,6 +429,9 @@ importers:
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+      yazl:
+        specifier: ^3.3.1
+        version: 3.3.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -424,6 +439,9 @@ importers:
       '@types/papaparse':
         specifier: ^5.5.3
         version: 5.5.3
+      '@types/yazl':
+        specifier: ^3.3.1
+        version: 3.3.1
     optionalDependencies:
       ffmpeg-static:
         specifier: ^5.3.0
@@ -1527,6 +1545,9 @@ packages:
   '@types/ws@8.18.2':
     resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
+  '@types/yazl@3.3.1':
+    resolution: {integrity: sha512-DIWfCKpsTp6hE5BDBHV3+fIL/bLUF9Bv13iDrWnMlmhQpH67buNvI291ZauQ1xcccxK3FqQ9honnXpq4R8NMuQ==}
+
   '@vitejs/plugin-react@6.3.1':
     resolution: {integrity: sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -1695,6 +1716,10 @@ packages:
   buffer-crc32@0.2.13:
     resolution: {integrity: sha512-VO9Ht/+p3SN7SKWqcrgEzjGbRSJYTx+Q1pTQC0wrWqHx0vpJraQ6GtHx8tvcg1rlK1byhU5gccxgOgj7B0TDkQ==}
 
+  buffer-crc32@1.0.0:
+    resolution: {integrity: sha512-Db1SbgBS/fg/392AblrMJk97KggmvYhr4pB5ZIMTWtaivCPMWLkmb7m21cJvpvgK+J3nsU2CmmixNBZx4vFj/w==}
+    engines: {node: '>=8.0.0'}
+
   buffer-from@1.1.2:
     resolution: {integrity: sha512-E+XQCRwSbaaiChtv6k6Dwgc+bx+Bs6vuKJHHl5kox/BaKbhiXzqQOwK4cO22yElGp2OCmjwVhT3HmxgyPGnJfQ==}
 
@@ -1819,6 +1844,9 @@ packages:
 
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
+
+  csv-parse@7.0.3:
+    resolution: {integrity: sha512-YFd3QM/yo17vH91L1IOZuvl09zM0zEEtdfTcOCKWcMdM++MNaQSyp09slXyFCLaPXvHstQFx/xC8myiFHSMUvw==}
 
   data-urls@8.0.0:
     resolution: {integrity: sha512-JQUCCK+/CAGbGGx618PlFZMXH81Jtj7t73CHv9dd/zVWvxgGT2zLFRjnKb+Ng46GIwcy+f7f88qd4duqllK+WQ==}
@@ -3336,6 +3364,9 @@ packages:
     engines: {node: '>= 14.6'}
     hasBin: true
 
+  yazl@3.3.1:
+    resolution: {integrity: sha512-BbETDVWG+VcMUle37k5Fqp//7SDOK2/1+T7X8TD96M3D9G8jK5VLUdQVdVjGi8im7FGkazX7kk5hkU8X4L5Bng==}
+
   yoctocolors@2.2.0:
     resolution: {integrity: sha512-xYqdZFUK/VYazNl/oCDYN+3WloWQwMfZxBoiNt6qNyk+xfOdi598muWE42rNZFp1kNOiqW936q5RhUdnpqElSg==}
     engines: {node: '>=18'}
@@ -4040,6 +4071,10 @@ snapshots:
     dependencies:
       '@types/node': 22.20.8
 
+  '@types/yazl@3.3.1':
+    dependencies:
+      '@types/node': 22.20.8
+
   '@vitejs/plugin-react@6.3.1(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
@@ -4234,6 +4269,8 @@ snapshots:
 
   buffer-crc32@0.2.13: {}
 
+  buffer-crc32@1.0.0: {}
+
   buffer-from@1.1.2:
     optional: true
 
@@ -4343,6 +4380,8 @@ snapshots:
       which: 2.0.2
 
   csstype@3.2.4: {}
+
+  csv-parse@7.0.3: {}
 
   data-urls@8.0.0:
     dependencies:
@@ -6010,6 +6049,10 @@ snapshots:
   xmlchars@2.2.0: {}
 
   yaml@2.9.1: {}
+
+  yazl@3.3.1:
+    dependencies:
+      buffer-crc32: 1.0.0
 
   yoctocolors@2.2.0: {}
 

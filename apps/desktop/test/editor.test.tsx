@@ -561,6 +561,14 @@ describe("variables and reusable steps", () => {
     expect(screen.queryByText(/^ยังไม่มีค่าของ/)).toBeNull();
   });
 
+  it("knows the columns of a data pool", async () => {
+    await openEditor(
+      'name: ซื้อของ\nsteps:\n  - goto: "/${pool.phone.number}/${pool.phone.x}/${pool.y.z}"\n',
+      { "pools/dev/phone.csv": "number\n1\n" },
+    );
+    await screen.findByText("ยังไม่มีค่าของ ${pool.phone.x}, ${pool.y.z}");
+  });
+
   it("chooses reusable steps and fills in their values", async () => {
     const { user, firstStep } = await openEditor(
       "name: ซื้อของ\nsteps:\n  - goto: /\n",

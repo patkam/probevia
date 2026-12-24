@@ -19,12 +19,25 @@ import {
   stringifyStep,
   writeNewFlow,
 } from "@probevia/core";
-import type { EngineEvent, MethodHandlers } from "@probevia/protocol";
+import {
+  EngineError,
+  type EngineEvent,
+  type MethodHandlers,
+} from "@probevia/protocol";
 import type { Browser } from "@probevia/schema";
 import { BrowserDownloads, type DownloadBrowser } from "./browsers.js";
 import { toTestData } from "./data.js";
+import { DebugService } from "./debug.js";
 import { listFlows, openFlow, openTest } from "./editor.js";
 import type { FileShare } from "./file-share.js";
+import { latestMcpLog } from "./mcp.js";
+import {
+  importRows,
+  readPools,
+  readRows,
+  releaseRows,
+  setWarnAt,
+} from "./pools.js";
 import { ProjectWatcher } from "./project-watcher.js";
 import {
   changeSettings,
@@ -32,12 +45,20 @@ import {
   create,
   listRuns,
   listTests,
+  readOverview,
   readSettings,
   summarize,
 } from "./projects.js";
 import { createQueue } from "./queue.js";
 import { Recorder, readThumbnail } from "./recorder.js";
-import { openRun, readHistory, saveHar } from "./run-results.js";
+import {
+  openRun,
+  readHistory,
+  removeRuns,
+  saveHar,
+  saveMedia,
+  saveReport,
+} from "./run-results.js";
 import { RunService } from "./runs.js";
 
 export interface EngineOptions {
@@ -46,6 +67,7 @@ export interface EngineOptions {
   processEnv: EnvironmentVariables;
   isBrowserInstalled(browser: Browser): boolean;
   downloadBrowser: DownloadBrowser;
+  cli: readonly string[];
 }
 
 export function createHandlers(
@@ -53,9 +75,10 @@ export function createHandlers(
   send: (event: EngineEvent) => void,
   files: FileShare,
 ): MethodHandlers {
-  const { processEnv, driver, version } = options;
+  const { processEnv, driver, version, cli } = options;
   const runs = new RunService(driver, processEnv, send);
   const recorder = new Recorder(driver, processEnv, send);
+  const debug = new DebugService(driver, processEnv, send);
   const watcher = new ProjectWatcher((path) =>
     send({ type: "projectChanged", path }),
   );
@@ -63,28 +86,33 @@ export function createHandlers(
   const inTurn = createQueue();
   const defaultBrowser = () =>
     driver.defaultBrowser?.() ?? defaultSettings.browser;
+  const settingsOf = (path: string) =>
+    readSettings(path, processEnv, defaultBrowser(), cli);
   return {
     "engine.info": async () => ({ version }),
     "project.summary": ({ path }) =>
       inTurn(() => summarize(path, defaultBrowser())),
-    "project.settings": ({ path }) =>
-      inTurn(() => readSettings(path, processEnv, defaultBrowser())),
+    "project.settings": ({ path }) => inTurn(() => settingsOf(path)),
+    "mcp.latestLog": async ({ path }) => ({
+      file: await latestMcpLog(path, processEnv),
+    }),
     "project.update": ({ path, changes }) =>
       inTurn(async () => {
         await changeSettings(path, changes);
-        return readSettings(path, processEnv, defaultBrowser());
+        return settingsOf(path);
       }),
     "project.changeUrl": ({ path, url }) =>
       inTurn(async () => {
         await changeUrl(path, url);
-        return readSettings(path, processEnv, defaultBrowser());
+        return settingsOf(path);
       }),
     "project.create": (params) => create(params, defaultBrowser()),
     "project.watch": async ({ path }) => {
       watcher.watch(path);
       return null;
     },
-    "project.runs": ({ path, limit }) => listRuns(path, limit),
+    "project.runs": listRuns,
+    "project.overview": (params) => inTurn(() => readOverview(params)),
     "tests.list": ({ path }) => inTurn(() => listTests(path, defaultBrowser())),
     "tests.setTags": async ({ path, file, tags }) => {
       await inTurn(() => setTestTags(path, file, tags));
@@ -138,7 +166,11 @@ export function createHandlers(
       await inTurn(() => deleteFlow(path, file));
       return null;
     },
-    "run.start": (params) => inTurn(() => runs.start(params)),
+    "run.start": (params) =>
+      inTurn(async () => {
+        await debug.makeWay();
+        return runs.start(params);
+      }),
     "run.stop": async ({ runId }) => {
       runs.stop(runId);
       return null;
@@ -162,10 +194,41 @@ export function createHandlers(
     "record.tryLocator": ({ locator }) => recorder.tryLocator(locator),
     "record.save": (params) => inTurn(() => recorder.save(params)),
     "record.close": () => recorder.close(),
+    "debug.start": (params) =>
+      inTurn(async () => {
+        if (runs.isBusy) throw new EngineError("busy", "a run is in progress");
+        await debug.start(params);
+        return null;
+      }),
+    "debug.resume": async ({ until, changes }) => {
+      await debug.current.resume(until, changes);
+      return null;
+    },
+    "debug.breakpoints": async ({ breakpoints }) => {
+      debug.current.setBreakpoints(breakpoints);
+      return null;
+    },
+    "debug.pick": async ({ picking }) => {
+      await debug.current.setPicking(picking);
+      return null;
+    },
+    "debug.tryLocator": ({ locator }) => debug.current.tryLocator(locator),
+    "debug.stop": async () => {
+      await debug.stop();
+      return null;
+    },
     "thumbnail.read": ({ path, file }) => readThumbnail(path, file),
     "run.results": (params) => openRun(params, files),
     "run.saveHar": saveHar,
+    "run.export": (params) => saveReport(params, send),
+    "runs.delete": (params) => inTurn(() => removeRuns(params)),
+    "media.export": (params) => saveMedia(params, send),
     "test.history": readHistory,
+    "pool.list": (params) => inTurn(() => readPools(params)),
+    "pool.rows": (params) => inTurn(() => readRows(params)),
+    "pool.import": (params) => inTurn(() => importRows(params)),
+    "pool.release": (params) => inTurn(() => releaseRows(params)),
+    "pool.setWarnAt": (params) => inTurn(() => setWarnAt(params)),
     "browser.status": async ({ browser }) => ({
       installed: options.isBrowserInstalled(browser),
     }),

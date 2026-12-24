@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseTest } from "@probevia/core";
 import type { Results, StepReport, TestReport } from "@probevia/schema";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { button, nav, openApp, shop } from "./open-app.js";
+import { button, nav, openApp, pick, shop } from "./open-app.js";
 
 const file = "tests/cart.probe.yaml";
 const yaml =
   "name: ตะกร้า\nsteps:\n  - goto: /\n  - click: { role: button, name: ซื้อ }\n  - goto: /pay\n";
 const startedAt = "2026-12-23T07:10:23.000Z";
-const id = (number: number) => `20261223-00000${number}-aaaaaa`;
+const id = (number: number) =>
+  `20261223-${String(number).padStart(6, "0")}-aaaaaa`;
 
 const step = (extra: Partial<StepReport> = {}): StepReport => ({
   description: 'goto "/"',
@@ -345,6 +346,62 @@ describe("the files of a run", () => {
   });
 });
 
+describe("saving pictures, the video and the report", () => {
+  const media = {
+    "assets/a b/1.png": "picture",
+    "assets/a b/video.mp4": "video",
+  };
+  const filmed = test({
+    video: { path: "assets/a b/video.mp4" },
+    steps: [step({ screenshots: [picture] }), step()],
+  });
+
+  it("saves where the user says, then shows the file", async () => {
+    const { user, calls, path } = await openResult({
+      tests: [filmed],
+      files: media,
+    });
+    await user.click(await button("ดาวน์โหลดภาพนี้"));
+    expect(calls.fileNames).toEqual(["cart-run-step-1.png"]);
+    await button("ดาวน์โหลดภาพนี้");
+    calls.saveTo = join(path, "one.png");
+    await user.click(await button("ดาวน์โหลดภาพนี้"));
+    await user.click(await button("บันทึกแล้ว: one.png"));
+    expect(calls.shown).toEqual([join(path, "one.png")]);
+    expect(await readFile(join(path, "one.png"), "utf8")).toBe("picture");
+    calls.saveTo = join(path, "film.mp4");
+    await user.click(await button("ดาวน์โหลดวิดีโอ"));
+    await button("บันทึกแล้ว: film.mp4");
+    expect(await readFile(join(path, "film.mp4"), "utf8")).toBe("video");
+    calls.saveTo = join(path, "all.zip");
+    await user.click(await button("ดาวน์โหลดภาพและวิดีโอ (.zip)"));
+    await button("บันทึกแล้ว: all.zip");
+    calls.saveTo = join(path, "report.zip");
+    await user.click(await button("Export รายงาน HTML"));
+    await button("บันทึกแล้ว: report.zip");
+    expect(calls.fileNames.slice(-3)).toEqual([
+      "cart-run.mp4",
+      "cart-run-media.zip",
+      expect.stringMatching(/^cart-run-2026-12-2\d-report\.zip$/),
+    ]);
+  });
+
+  it("hides what the run does not have, and explains a missing file", async () => {
+    const { user, calls, path } = await openResult(
+      { tests: [test({ steps: [step({ screenshots: [picture] })] })] },
+      { language: "en" },
+    );
+    await button("Download all pictures (.zip)");
+    expect(screen.queryByRole("button", { name: /video/ })).toBeNull();
+    calls.saveTo = join(path, "one.png");
+    await user.click(await button("Download this picture"));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("was not found");
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await button("Download this picture");
+  });
+});
+
 describe("several tests and runs", () => {
   it("starts with a failed test, and shows another when picked", async () => {
     const other = test({ name: "ค้นหา", browser: "firefox" });
@@ -360,6 +417,64 @@ describe("several tests and runs", () => {
     await user.click(within(list).getByRole("button", { name: /ค้นหา/ }));
     await screen.findByRole("heading", { level: 1, name: "ค้นหา" });
     expect(screen.getByText("ผ่านทุก step")).toBeTruthy();
+  });
+
+  it("filters the runs, and deletes old ones", async () => {
+    const path = await savedRuns([
+      { tests: [test()] },
+      { tests: [test({ status: "failed", stopped: true })] },
+      { tests: [failing({ kind: "timeout" })] },
+    ]);
+    const { user } = await openApp({ projects: [path] });
+    await user.click(nav("ผลการรัน"));
+    await screen.findByText("3 ครั้ง");
+    const table = () => screen.getByRole("table");
+    expect(table().textContent).toContain("dev · Chromium");
+    await pick(user, "ผล", "พัง");
+    await screen.findByText("2 ครั้ง");
+    await pick(user, "Environment", "dev");
+    fireEvent.change(screen.getByLabelText("ตั้งแต่"), {
+      target: { value: "2026-12-25" },
+    });
+    await screen.findByText("ไม่มีการรันที่ตรงกับตัวกรอง");
+    await user.click(await button("ล้างตัวกรอง"));
+    await screen.findByText("3 ครั้ง");
+    fireEvent.change(screen.getByLabelText("ถึง"), {
+      target: { value: "2026-12-24" },
+    });
+    await waitFor(() =>
+      expect(within(table()).getAllByRole("row")).toHaveLength(4),
+    );
+    await user.click(await button("ล้างตัวกรอง"));
+    await user.click(await button("ลบผลเก่า"));
+    await pick(user, "ลบผลที่", "ทั้งหมด");
+    await user.click(await button("ลบ 3 ครั้ง"));
+    await screen.findByText("ยังไม่เคยรันเทสต์ในโปรเจกต์นี้");
+    expect(await readdir(join(path, "probevia-results"))).not.toContain(id(1));
+  });
+
+  it("brings more runs as the list goes down", async () => {
+    const path = await savedRuns(
+      Array.from({ length: 51 }, () => ({ tests: [test()] })),
+    );
+    const { user } = await openApp({ projects: [path] });
+    await user.click(nav("ผลการรัน"));
+    await screen.findByText("51 ครั้ง");
+    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(
+      51,
+    );
+    const more = () => screen.queryByRole("button", { name: "แสดงเพิ่ม" });
+    await waitFor(
+      async () => {
+        const shown = more();
+        if (shown) await user.click(shown);
+        expect(screen.getByRole<HTMLTableElement>("table").rows).toHaveLength(
+          52,
+        );
+      },
+      { timeout: 15_000 },
+    );
+    expect(more()).toBeNull();
   });
 
   it("goes through the last runs of the test", async () => {
@@ -461,7 +576,9 @@ steps:
       await user.click(
         await within(row).findByRole("button", { name: "ใช้เป็นตัวหลัก" }),
       );
-      await within(row).findByText("เป็นตัวหลักแล้ว");
+      await waitFor(() =>
+        expect(screen.getAllByText("เป็นตัวหลักแล้ว")).toHaveLength(index + 1),
+      );
     };
     await swap(0);
     await swap(1);

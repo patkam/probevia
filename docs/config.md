@@ -29,6 +29,7 @@ settings:
 - **`targets`:** เว็บเป้าหมายและ `baseUrl` เริ่มต้น test อ้างด้วยชื่อ
 - **`environments`:** แต่ละชุดทับ `baseUrl` แยกตามชื่อเว็บ และมี `variables` กับ `settings` ของตัวเอง เว็บที่ไม่ได้ทับใช้ `baseUrl` เริ่มต้น
 - **`defaultEnv`:** ใช้เมื่อไม่ใส่ `--env` ถ้ามีหลาย environment ต้องมีอย่างใดอย่างหนึ่ง
+- **`pools`:** คอลัมน์ลับและเกณฑ์เตือนของ[ข้อมูลใช้ครั้งเดียว](data-pool.md#ค่าลับ)
 - **`mcp`:** สิ่งที่ AI ทำได้ผ่าน [MCP server](mcp.md) ดู [mcp](#mcp)
 
 ## settings
@@ -58,6 +59,7 @@ settings:
 ใส่ได้ `chrome`, `msedge`, `chromium`, `firefox` และ `webkit`
 
 - **ไม่ใส่:** ใช้ Chrome ที่ลงในเครื่อง ถ้าไม่มีใช้ Edge ถ้าไม่มีทั้งคู่ใช้ Chromium ที่ดาวน์โหลดไว้ คนในทีมจึง run project เดียวกันได้โดยไม่ต้องลง browser เพิ่ม แต่รุ่นของ browser อาจต่างกัน รุ่นที่ใช้จริงอยู่ใน report และ `results.json`
+- **เรื่องเวลา:** Chrome ที่ลงในเครื่องเปิดช้ากว่า Chromium ที่ดาวน์โหลด บน Windows ของ GitHub test ชุดเดียวกันใช้ราว 17 วินาทีใน Chromium และ 51 ถึง 57 วินาทีใน Chrome ถ้า run บน CI ให้ลงและระบุ `chromium`
 - **`chrome` และ `msedge`:** ใช้โปรแกรมที่ลงในเครื่อง Probevia ไม่ดาวน์โหลดให้ เปิดด้วย profile ว่างเสมอ จึงไม่แตะ bookmark และ login ของคุณ
 - **`chromium`, `firefox` และ `webkit`:** รุ่นที่ Playwright กำหนด ดาวน์โหลดจากหน้าตั้งค่าของแอป หรือด้วย `probevia install-browsers` ลงเฉพาะตัวที่ใช้ได้
 - **`webkit` ไม่ใช่ Safari:** เป็น WebKit ที่ Playwright สร้าง ใกล้เคียง Safari แต่ผลอาจต่างกันได้
@@ -74,6 +76,7 @@ settings:
 
 ```yaml
 mcp:
+  enabled: true
   allowlist:
     - shop.example.com
     - localhost:3000
@@ -81,5 +84,6 @@ mcp:
   allowAddTargets: false
 ```
 
+- **`enabled`:** `false` ให้ MCP server ไม่ทำตามคำสั่งของ AI ใน project นี้ ค่าเริ่มต้นคือ `true` แก้แล้วมีผลกับคำสั่งถัดไปทันที
 - **`allowlist`:** โดเมนที่ AI เปิดได้ ไม่ใส่จะเป็นโดเมนของเว็บเป้าหมายใน environment ที่ใช้ ถ้าใส่จะใช้เฉพาะรายการนี้ ไม่ใส่ port คือทุก port ส่วน `*.` คือ subdomain ทั้งหมดแต่ไม่รวมโดเมนหลัก
 - **`allowAddTargets`:** `true` ให้เว็บที่ AI เพิ่มด้วย `add_target` เปิดได้ทันที ค่าเริ่มต้นคือ `false`

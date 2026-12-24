@@ -78,6 +78,7 @@ it("runs the search example in a real browser", async () => {
   expect(output.filter((line) => line.startsWith("  ✓ "))).toHaveLength(7);
   expect(await assetsOf("search")).toEqual([
     "07-หลังค้นหา.png",
+    "07-หลังค้นหา.png.js",
     "network.har",
     "network.js",
   ]);
@@ -140,9 +141,11 @@ it("points at the broken step and skips the rest", async () => {
   expect(output.filter((line) => line.endsWith("(ข้าม)"))).toHaveLength(2);
   expect(await assetsOf("search")).toEqual([
     "05-failed.png",
+    "05-failed.png.js",
     "network.har",
     "network.js",
     "video.mp4",
+    "video.mp4.js",
   ]);
 }, 30_000);
 
@@ -193,6 +196,7 @@ it("shows that the cart id was stored at step 2", async () => {
     "network.har",
     "network.js",
     "video.mp4",
+    "video.mp4.js",
   ]);
 }, 30_000);
 

@@ -8,6 +8,11 @@ export function formatVideoTime(ms: number): string {
   return `${Math.floor(hundredths / 6000)}:${seconds.toFixed(2).padStart(5, "0")}`;
 }
 
+export function formatLength(seconds: number): string {
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
 export function formatSize(bytes: number): string {
   if (bytes < 0) return "–";
   if (bytes < 1024) return `${bytes} B`;

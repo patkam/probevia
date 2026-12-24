@@ -9,6 +9,7 @@ import {
   flowFileShape,
   locatorSchema,
   nonEmptyString,
+  poolNameSchema,
   stepSchema,
   variablesSchema,
 } from "@probevia/schema";
@@ -18,10 +19,14 @@ import type {
   FlowSummary,
   OpenedFlow,
   OpenedTest,
+  PoolImport,
+  PoolRow,
+  PoolSummary,
+  ProjectOverview,
   ProjectSettings,
   ProjectSummary,
+  RunPage,
   RunResults,
-  RunSummary,
   SavedSteps,
   TestData,
   TestList,
@@ -36,6 +41,28 @@ const configChange = z.strictObject({
   value: z.json().optional(),
 });
 
+const pool = {
+  path,
+  environment: nonEmptyString.optional(),
+  pool: poolNameSchema,
+};
+
+const dataRow = z.int().min(1);
+
+const reportedTest = z.strictObject({
+  file: nonEmptyString,
+  name: z.string(),
+  browser: browserSchema,
+  row: dataRow.optional(),
+});
+
+const runFilters = {
+  status: z.enum(["passed", "failed", "stopped"]).optional(),
+  environment: nonEmptyString.optional(),
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+};
+
 const editedSteps = z.array(
   z.strictObject({ step: stepSchema, from: z.int().min(0).optional() }),
 );
@@ -43,7 +70,15 @@ const editedSteps = z.array(
 const flowParams = flowFileShape.params.unwrap();
 
 const dataFile = { path, data: dataSourceSchema, version: nonEmptyString };
-const dataRow = z.int().min(1);
+
+const stepPlace = {
+  phase: z.enum(["beforeEach", "steps", "afterEach"]),
+  index: z.int().min(0),
+};
+
+const breakpoints = z.array(z.strictObject(stepPlace));
+
+const labels = z.record(z.enum(elementKinds), z.string());
 
 export const methodParams = {
   "engine.info": z.strictObject({}),
@@ -54,6 +89,7 @@ export const methodParams = {
     changes: z.array(configChange).min(1),
   }),
   "project.changeUrl": z.strictObject({ path, url: nonEmptyString }),
+  "mcp.latestLog": z.strictObject({ path }),
   "project.create": z.strictObject({
     location: path,
     name: nonEmptyString,
@@ -62,7 +98,13 @@ export const methodParams = {
     environments: z.record(nonEmptyString, nonEmptyString),
   }),
   "project.watch": z.strictObject({ path: path.nullable() }),
-  "project.runs": z.strictObject({ path, limit: z.int().min(1).max(200) }),
+  "project.runs": z.strictObject({
+    path,
+    ...runFilters,
+    limit: z.int().min(1).max(200),
+    offset: z.int().min(0).optional(),
+  }),
+  "project.overview": z.strictObject({ path, from: z.iso.datetime() }),
   "tests.list": z.strictObject({ path }),
   "tests.setTags": z.strictObject({
     path,
@@ -146,7 +188,7 @@ export const methodParams = {
     variables: variablesSchema.optional(),
     replay: z.array(stepSchema).optional(),
     record: z.boolean(),
-    labels: z.record(z.enum(elementKinds), z.string()),
+    labels,
   }),
   "record.status": z.strictObject({
     status: z.enum(["recording", "paused", "picking"]),
@@ -159,12 +201,45 @@ export const methodParams = {
     as: z.enum(["test", "flow"]).optional(),
   }),
   "record.close": z.strictObject({}),
+  "debug.start": z.strictObject({
+    path,
+    file: nonEmptyString,
+    environment: nonEmptyString.optional(),
+    row: dataRow.optional(),
+    breakpoints,
+    labels,
+  }),
+  "debug.resume": z.strictObject({
+    until: z.enum(["nextStep", "breakpoint"]),
+    changes: z.array(z.strictObject({ ...stepPlace, step: stepSchema })),
+  }),
+  "debug.breakpoints": z.strictObject({ breakpoints }),
+  "debug.pick": z.strictObject({ picking: z.boolean() }),
+  "debug.tryLocator": z.strictObject({ locator: locatorSchema }),
+  "debug.stop": z.strictObject({}),
   "thumbnail.read": z.strictObject({ path, file: nonEmptyString }),
   "run.results": z.strictObject({ path, runId: nonEmptyString }),
   "run.saveHar": z.strictObject({
     path,
     runId: nonEmptyString,
     har: nonEmptyString,
+    to: nonEmptyString,
+  }),
+  "run.export": z.strictObject({
+    path,
+    runId: nonEmptyString,
+    to: nonEmptyString,
+  }),
+  "runs.delete": z.strictObject({ path, before: z.iso.datetime().optional() }),
+  "media.export": z.strictObject({
+    path,
+    runId: nonEmptyString,
+    test: reportedTest,
+    media: z.discriminatedUnion("kind", [
+      z.strictObject({ kind: z.literal("picture"), path: nonEmptyString }),
+      z.strictObject({ kind: z.literal("video") }),
+      z.strictObject({ kind: z.literal("all") }),
+    ]),
     to: nonEmptyString,
   }),
   "test.history": z.strictObject({
@@ -174,6 +249,27 @@ export const methodParams = {
     browser: browserSchema,
     row: dataRow.optional(),
     limit: z.int().min(1).max(50),
+  }),
+  "pool.list": z.strictObject({
+    path,
+    environment: nonEmptyString.optional(),
+  }),
+  "pool.rows": z.strictObject(pool),
+  "pool.import": z.strictObject({
+    ...pool,
+    source: z.union([
+      z.strictObject({ file: nonEmptyString }),
+      z.strictObject({ text: nonEmptyString }),
+    ]),
+  }),
+  "pool.release": z.strictObject({
+    ...pool,
+    rows: z.array(nonEmptyString).min(1),
+  }),
+  "pool.setWarnAt": z.strictObject({
+    path,
+    pool: poolNameSchema,
+    warnAt: z.int().min(0),
   }),
   "browser.status": z.strictObject({ browser: browserSchema }),
   "browser.list": z.strictObject({}),
@@ -187,9 +283,11 @@ export interface MethodResults {
   "project.settings": ProjectSettings;
   "project.update": ProjectSettings;
   "project.changeUrl": ProjectSettings;
+  "mcp.latestLog": { file: string | null };
   "project.create": ProjectSummary;
   "project.watch": null;
-  "project.runs": RunSummary[];
+  "project.runs": RunPage;
+  "project.overview": ProjectOverview;
   "tests.list": TestList;
   "tests.setTags": null;
   "tests.move": { file: string };
@@ -218,10 +316,24 @@ export interface MethodResults {
   "record.tryLocator": LocatorTrial;
   "record.save": { file: string };
   "record.close": { steps: Step[] };
+  "debug.start": null;
+  "debug.resume": null;
+  "debug.breakpoints": null;
+  "debug.pick": null;
+  "debug.tryLocator": LocatorTrial;
+  "debug.stop": null;
   "thumbnail.read": { image: string | null };
   "run.results": RunResults;
   "run.saveHar": null;
+  "run.export": null;
+  "runs.delete": { deleted: number };
+  "media.export": null;
   "test.history": TestRun[];
+  "pool.list": PoolSummary[];
+  "pool.rows": PoolRow[];
+  "pool.import": PoolImport;
+  "pool.release": { released: number };
+  "pool.setWarnAt": null;
   "browser.status": { installed: boolean };
   "browser.list": BrowserState[];
   "browser.install": null;

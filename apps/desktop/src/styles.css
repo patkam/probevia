@@ -22,6 +22,8 @@
   --color-passed-soft: #e7f5ec;
   --color-failed: #9a3412;
   --color-failed-soft: #fff1e8;
+  --color-chart-passed: #25703f;
+  --color-chart-failed: #e2763a;
   --color-accent-wash: var(--color-accent-soft);
   --color-passed-wash: #f2faf5;
   --color-failed-wash: #fff8f3;

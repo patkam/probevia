@@ -19,6 +19,7 @@ export type ProbeSteps = {
 
 export interface Probe extends ProbeSteps {
   readonly variables: Readonly<Record<string, string>>;
+  readonly pool: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly browser: Browser;
   readonly baseUrl: string | undefined;

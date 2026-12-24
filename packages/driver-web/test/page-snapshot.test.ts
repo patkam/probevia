@@ -78,7 +78,9 @@ beforeAll(async () => {
       root: ".",
       targets: {},
       variables: {},
+      mcpEnabled: true,
       allowlist: [],
+      pools: {},
       settings: defaultSettings,
     },
   });

@@ -57,7 +57,9 @@ const options = (browser: Browser): SessionOptions => ({
     root: ".",
     targets: {},
     variables: {},
+    mcpEnabled: true,
     allowlist: [],
+    pools: {},
     settings: defaultSettings,
   },
 });

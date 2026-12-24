@@ -125,3 +125,34 @@ it("lists the last runs of a test", async () => {
     client.call("run.results", { path, runId: "20260101-000000-aaaaaa" }),
   ).rejects.toThrow();
 });
+
+it("exports the report and the pictures, and tells how far it is", async () => {
+  const { client, next, path, runId, run } = await finishedRun();
+  const resultsFile = join(run, "results.json");
+  const results = JSON.parse(await readFile(resultsFile, "utf8"));
+  results.tests[0].steps[0].screenshots = [
+    { name: "a", path: "a.png", automatic: true },
+  ];
+  await writeFile(resultsFile, JSON.stringify(results));
+  const report = join(path, "report.zip");
+  await client.call("run.export", { path, runId, to: report });
+  expect((await readFile(report)).subarray(0, 2).toString()).toBe("PK");
+  expect(await next("exportProgress")).toMatchObject({ to: report, done: 0 });
+  const test = { file, name: "a", browser: results.tests[0].browser };
+  const to = join(path, "saved.png");
+  const media = { kind: "picture", path: "a.png" } as const;
+  await client.call("media.export", { path, runId, test, media, to });
+  expect(await readFile(to, "utf8")).toBe("0123456789");
+});
+
+it("deletes old runs", async () => {
+  const { client, path, runId } = await finishedRun();
+  const before = "2020-01-01T00:00:00.000Z";
+  expect(await client.call("runs.delete", { path, before })).toEqual({
+    deleted: 0,
+  });
+  const page = await client.call("project.runs", { path, limit: 1, offset: 0 });
+  expect(page).toMatchObject({ total: 1, runs: [{ id: runId }] });
+  expect(await client.call("runs.delete", { path })).toEqual({ deleted: 1 });
+  expect((await client.call("project.runs", { path, limit: 1 })).total).toBe(0);
+});

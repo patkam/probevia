@@ -33,6 +33,42 @@ export interface RunSummary {
   reportFile: string;
 }
 
+export interface RunPage {
+  runs: RunSummary[];
+  total: number;
+  environments: string[];
+}
+
+export interface AttentionTest {
+  file: string;
+  name: string;
+}
+
+export interface FailingTest extends AttentionTest {
+  runId: string;
+  browser: Browser;
+  row?: number;
+  step?: number;
+  error?: EngineMessage;
+}
+
+export interface FlakyTest extends AttentionTest {
+  runs: number;
+  failures: number;
+}
+
+export interface ProjectOverview {
+  written: number;
+  passed: number;
+  failed: number;
+  averageMs?: number;
+  averageTestMs?: number;
+  days: { day: string; passed: number; failed: number }[];
+  failing: FailingTest[];
+  flaky: FlakyTest[];
+  neverRun: AttentionTest[];
+}
+
 export type ProjectState = "ready" | "missing" | "noConfig" | "invalid";
 
 export interface ProjectSummary {
@@ -74,7 +110,14 @@ export interface ProjectSettings {
   capture: CaptureSettings;
   network: boolean;
   resultsDir: string;
+  mcp: McpSettings;
   secrets: SecretState[];
+}
+
+export interface McpSettings {
+  enabled: boolean;
+  allowlist: string[];
+  setupText: string;
 }
 
 export interface BrowserDownload {
@@ -101,6 +144,34 @@ export interface TestRun {
   startedAt: string;
   status: RunStatus;
   stopped: boolean;
+}
+
+export interface PoolSummary {
+  name: string;
+  file: string;
+  columns: { name: string; secret: boolean }[];
+  available: number;
+  reserved: number;
+  used: number;
+  warnAt: number;
+  problems: Problem[];
+}
+
+export interface PoolRow {
+  key: string;
+  number: number;
+  values: Record<string, string | null>;
+  status: "available" | "reserved" | "used";
+  runId?: string;
+  testFile?: string;
+  testName?: string;
+  updatedAt: string;
+}
+
+export interface PoolImport {
+  file: string;
+  added: number;
+  repeated: number;
 }
 
 export type StepPhase = "beforeEach" | "steps" | "afterEach";

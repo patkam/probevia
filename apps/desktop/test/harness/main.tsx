@@ -15,6 +15,7 @@ const platform: Platform = {
     localStorage.setItem(stateKey, JSON.stringify(state));
   },
   pickFolder: async () => params.get("folder") ?? undefined,
+  pickCsvFile: async () => params.get("csv") ?? undefined,
   pickSaveFile: async (name) => `/tmp/${name}`,
   showInFolder: async () => undefined,
   openReport: async () => undefined,

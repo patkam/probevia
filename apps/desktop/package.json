@@ -17,11 +17,13 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@probevia/core": "workspace:*",
     "@probevia/messages": "workspace:*",
     "@probevia/protocol": "workspace:*",
     "@probevia/reporter": "workspace:*",
     "@probevia/schema": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-virtual": "^3.15.4",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-store": "^2.5.1",
@@ -33,7 +35,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@probevia/core": "workspace:*",
     "@probevia/engine-host": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.1",

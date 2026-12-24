@@ -70,6 +70,12 @@
     "inFlow": "step นี้อยู่ใน {{file}} แก้ในไฟล์นั้น",
     "needsOther": "หาจากข้อความไม่ได้ เพราะ step นี้ตรวจข้อความหรือค่าอยู่"
   },
+  "exportReport": "Export รายงาน HTML",
+  "saving": "กำลังบันทึก",
+  "savingPart": "กำลังบันทึก {{done}} / {{total}}",
+  "saved": "บันทึกแล้ว: {{name}}",
+  "saveMedia": "ดาวน์โหลดภาพและวิดีโอ (.zip)",
+  "savePictures": "ดาวน์โหลดภาพทั้งหมด (.zip)",
   "usedRow": "ใช้ข้อมูลทดสอบ{{row}}",
   "checkRow": "ตรวจข้อมูลทดสอบแถวที่ {{number}}"
 }

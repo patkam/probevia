@@ -28,6 +28,12 @@ export type Screen =
   | { name: "tests" }
   | { name: "test"; file: string; line?: number; dataRow?: number }
   | { name: "reusableSteps"; file?: string; line?: number; editing?: boolean }
+  | {
+      name: "pools";
+      environment?: string | undefined;
+      pool?: string;
+      importing?: boolean;
+    }
   | { name: "recorder"; as?: "flow" }
   | { name: "runs" }
   | { name: "run" }
@@ -51,7 +57,7 @@ interface Navigation {
 const NavigationContext = createContext<Navigation | undefined>(undefined);
 
 export function NavigationProvider({ children }: { children: ReactNode }) {
-  const [screen, go] = useState<Screen>({ name: "tests" });
+  const [screen, go] = useState<Screen>({ name: "dashboard" });
   return (
     <NavigationContext value={{ screen, go }}>{children}</NavigationContext>
   );

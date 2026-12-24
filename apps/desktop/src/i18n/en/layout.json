@@ -5,6 +5,7 @@
   "dashboard": "Dashboard",
   "tests": "Tests",
   "reusableSteps": "Reusable steps",
+  "pools": "Data pools",
   "recorder": "Recorder",
   "runs": "Runs",
   "settings": "Settings",
@@ -17,5 +18,8 @@
   "engineFailed": "The engine could not start",
   "engineFailedHelp": "The engine reads projects and runs tests. Try again. If it still fails, close and reopen the app.",
   "offline": "On this computer",
-  "running": "Running {{done}}/{{total}}"
+  "running": "Running {{done}}/{{total}}",
+  "debugging": "Running step by step: {{file}}",
+  "mcpOn": "MCP server on",
+  "mcpOff": "MCP server off"
 }

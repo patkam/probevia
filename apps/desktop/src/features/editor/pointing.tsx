@@ -2,6 +2,7 @@ import type { PickedElement } from "@probevia/protocol";
 import { isEnabled, type Locator, type Step } from "@probevia/schema";
 import { Circle, Crosshair } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useDebugOf } from "../../app/debugging.js";
 import {
   type DraftStep,
   isCompleteStep,
@@ -35,9 +36,11 @@ export function usePointing(path: string, editor: OpenDraft) {
   const call = useCall();
   const attempt = useAttempt();
   const openBrowser = useOpenBrowser(path);
+  const debug = useDebugOf(path, editor);
   const { purpose, recording } = current;
   const status = recording?.status ?? "opening";
   const isShown =
+    !debug.isOpen &&
     purpose.for === "point" &&
     purpose.file === file &&
     (recording === undefined || recording.path === path);
@@ -45,6 +48,10 @@ export function usePointing(path: string, editor: OpenDraft) {
   const selectedAt = draft.steps.findIndex(({ id }) => id === draft.selected);
 
   const point = async (stepsBefore: number) => {
+    if (debug.isOpen) {
+      await debug.pick(true);
+      return;
+    }
     if (isOpen) {
       await attempt(() => call("record.status", { status: "picking" }));
       return;
@@ -59,7 +66,7 @@ export function usePointing(path: string, editor: OpenDraft) {
   return {
     isShown,
     isOpen,
-    isBusy: isOpen && status === "opening",
+    isBusy: debug.isOpen ? !debug.isPaused : isOpen && status === "opening",
     isRecording: recording !== undefined && purpose.for !== "point",
     pointAfterSelected: () =>
       point(selectedAt === -1 ? draft.steps.length : selectedAt + 1),
@@ -108,10 +115,10 @@ export function BrowserButtons({
   );
 }
 
-function useReplaceElement(editor: OpenDraft, element?: PickedElement) {
+function useReplaceElement(editor: OpenDraft, element: PickedElement) {
   const { draft, changeStep } = editor;
   const selected = draft.steps.find(({ id }) => id === draft.selected);
-  if (!selected || !element || !locatorOf(selected.step)) return undefined;
+  if (!selected || !locatorOf(selected.step)) return undefined;
   const { id, phase, step } = selected;
   const kind = kindOf(step);
   const needsOther = kind === "checkText" || kind === "checkValue";
@@ -130,6 +137,49 @@ function useReplaceElement(editor: OpenDraft, element?: PickedElement) {
   };
 }
 
+export function PickedPanel({
+  path,
+  editor,
+  element,
+  onClose,
+}: {
+  path: string;
+  editor: OpenDraft;
+  element: PickedElement;
+  onClose(): void;
+}) {
+  const { t } = useTranslation("editor");
+  const replacement = useReplaceElement(editor, element);
+  return (
+    <InspectorPanel
+      path={path}
+      element={element}
+      onClose={onClose}
+      onAdd={(step) => {
+        editor.addSteps([step]);
+        onClose();
+      }}
+    >
+      {(locator) => {
+        const usable = replacement?.usable(locator);
+        return (
+          replacement &&
+          usable && (
+            <Button
+              onClick={() => {
+                replacement.replace(usable);
+                onClose();
+              }}
+            >
+              {t("useForStep", { number: replacement.number })}
+            </Button>
+          )
+        );
+      }}
+    </InspectorPanel>
+  );
+}
+
 export function PointingSession({
   path,
   editor,
@@ -146,7 +196,6 @@ export function PointingSession({
     editor,
   );
   const { picked, pointed, pickCount, recording } = current;
-  const replacement = useReplaceElement(editor, picked);
   if (!isShown) return null;
   const closeBrowser = () =>
     void attempt(async () => {
@@ -191,33 +240,13 @@ export function PointingSession({
       </Card>
       {recording && <RecordingNotices recording={recording} />}
       {picked && (
-        <InspectorPanel
+        <PickedPanel
           key={pickCount}
           path={path}
+          editor={editor}
           element={picked}
           onClose={closePick}
-          onAdd={(step) => {
-            editor.addSteps([step]);
-            closePick();
-          }}
-        >
-          {(locator) => {
-            const usable = replacement?.usable(locator);
-            return (
-              replacement &&
-              usable && (
-                <Button
-                  onClick={() => {
-                    replacement.replace(usable);
-                    closePick();
-                  }}
-                >
-                  {t("useForStep", { number: replacement.number })}
-                </Button>
-              )
-            );
-          }}
-        </InspectorPanel>
+        />
       )}
     </>
   );

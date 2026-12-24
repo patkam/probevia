@@ -248,5 +248,36 @@
   "fileNotEmpty": "File must not be empty",
   "noDownload": "No step before this one keeps a download",
   "noDownloadHelp": "Without it, the test does not know which file is the latest.",
-  "addDownload": "Add a step that keeps the download"
+  "addDownload": "Add a step that keeps the download",
+  "runByStep": "Run step by step",
+  "breakpoint": "Breakpoint at step {{number}}",
+  "addBreakpoint": "Click to stop before this step",
+  "removeBreakpoint": "Click to remove the breakpoint",
+  "stepDone": "Passed",
+  "debug": {
+    "title": "Run step by step",
+    "status": {
+      "opening": "Opening the browser",
+      "running": "Running a step",
+      "paused": "Stopped before step {{number}}",
+      "picking": "Stopped before step {{number}}",
+      "done": "Every step is done. The browser is still open",
+      "closed": "Could not run step by step"
+    },
+    "failed": "This step failed",
+    "failedHelp": "Change the step and try again, or untick \"On\" to skip it",
+    "row": "Data row {{number}}",
+    "inFlow": "Inside the reusable steps {{name}}. Edit them on the Reusable steps page. Changes apply from the next start",
+    "next": "Do the next step",
+    "retry": "Try this step again",
+    "toEnd": "Run to the end",
+    "toBreakpoint": "Run to the breakpoint",
+    "stop": "Stop",
+    "close": "Close the browser",
+    "closePanel": "Close this panel",
+    "inspector": "Open the Inspector",
+    "help": "Change any step that has not run yet and go on. No need to save or start again",
+    "incomplete": "Complete the steps before going on",
+    "needsRestart": "Added or moved steps apply from the next start"
+  }
 }

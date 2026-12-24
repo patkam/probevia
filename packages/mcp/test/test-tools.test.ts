@@ -125,9 +125,11 @@ it("answers before a long run ends and reports progress", async () => {
   expect(second.ok).toBe(false);
   expect(second.text).toContain(`มีการ run อยู่แล้ว (${running.runId})`);
   release();
-  const { text } = await call("get_results", { runId: running.runId });
-  expect(JSON.parse(text)).toMatchObject({ status: "passed", passed: 1 });
-});
+  expect(await finished(call, content?.text ?? "")).toMatchObject({
+    status: "passed",
+    passed: 1,
+  });
+}, 60_000);
 
 it("answers a waiting call when the server closes", async () => {
   await addTest("slow", "steps:\n  - goto: /\n");

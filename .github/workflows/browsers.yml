@@ -43,3 +43,5 @@ jobs:
         run: pnpm --filter probevia exec vitest run --config ../../vitest.config.ts demo-shop mcp
       - name: MCP server
         run: pnpm --filter @probevia/mcp exec vitest run --config ../../vitest.config.ts
+      - name: report saved from a file
+        run: pnpm --filter @probevia/reporter exec vitest run --config ../../vitest.config.ts offline -t saving

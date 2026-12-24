@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { browserSchema, durationSchema, nonEmptyString } from "./common.js";
+import {
+  browserSchema,
+  durationSchema,
+  nonEmptyString,
+  poolNameSchema,
+  variableNameSchema,
+} from "./common.js";
 import { variablesSchema } from "./test-file.js";
 
 export const captureModeSchema = z.enum(["off", "always", "on-failure"]);
@@ -53,7 +59,8 @@ export const settingsSchema = z.strictObject({
     .describe("จำนวนการ run ล่าสุดที่เก็บไว้ ที่เก่ากว่านั้นถูกลบ"),
 });
 
-const allowedDomain = /^(\*\.)?(\[[\da-f:.]+\]|[^\s/:*?#@[\]]+)(:\d+)?$/i;
+export const allowedDomain =
+  /^(\*\.)?(\[[\da-f:.]+\]|[^\s/:*?#@[\]]+)(:\d+)?$/i;
 
 const targetsSchema = z.record(
   nonEmptyString,
@@ -70,6 +77,14 @@ export const environmentSchema = z.strictObject({
   settings: settingsSchema.optional(),
 });
 
+export const poolSettingsSchema = z.strictObject({
+  secret: z
+    .array(variableNameSchema)
+    .optional()
+    .describe("คอลัมน์ที่เป็นค่าลับ นอกจากคอลัมน์ที่ชื่อบอกอยู่แล้ว เช่น password"),
+  warnAt: z.int().min(0).optional().describe("เตือนเมื่อแถวว่างเหลือไม่เกินจำนวนนี้"),
+});
+
 export const configSchema = z.strictObject({
   version: z.literal(1),
   name: nonEmptyString.describe("ชื่อ project"),
@@ -77,8 +92,16 @@ export const configSchema = z.strictObject({
   defaultEnv: nonEmptyString.optional(),
   environments: z.record(nonEmptyString, environmentSchema).optional(),
   settings: settingsSchema.optional(),
+  pools: z
+    .record(poolNameSchema, poolSettingsSchema)
+    .optional()
+    .describe("การตั้งค่าของข้อมูลใช้ครั้งเดียวใน pools/"),
   mcp: z
     .strictObject({
+      enabled: z
+        .boolean()
+        .optional()
+        .describe("false คือ MCP server ไม่ทำตามคำสั่งของ AI ไม่ใส่คือ true"),
       allowlist: z
         .array(
           z
@@ -100,5 +123,6 @@ export const configSchema = z.strictObject({
 
 export type CaptureMode = z.infer<typeof captureModeSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
+export type PoolSettings = z.infer<typeof poolSettingsSchema>;
 export type Environment = z.infer<typeof environmentSchema>;
 export type ProjectConfig = z.infer<typeof configSchema>;

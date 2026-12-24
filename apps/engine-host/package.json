@@ -17,6 +17,7 @@
   "dependencies": {
     "@probevia/core": "workspace:*",
     "@probevia/driver-web": "workspace:*",
+    "@probevia/mcp": "workspace:*",
     "@probevia/messages": "workspace:*",
     "@probevia/protocol": "workspace:*",
     "@probevia/reporter": "workspace:*",
@@ -27,7 +28,8 @@
   "devDependencies": {
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
-    "playwright-core": "1.63.0"
+    "playwright-core": "1.63.0",
+    "probevia": "workspace:*"
   },
   "optionalDependencies": {
     "ffmpeg-static": "^5.3.0"

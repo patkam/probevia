@@ -56,4 +56,26 @@ it("matches the text in the guide", async () => {
       expect(evenlySpaced).toContain(setupText({ client, platform, project }));
     }
   }
+  const windowsApp = "C:\\Users\\me\\AppData\\Local\\Probevia";
+  const macApp = "/Applications/Probevia.app/Contents";
+  const apps = {
+    windows: [
+      `${windowsApp}\\probevia-node.exe`,
+      `${windowsApp}\\engine\\dist\\cli.mjs`,
+    ],
+    macos: [
+      `${macApp}/MacOS/probevia-node`,
+      `${macApp}/Resources/engine/dist/cli.mjs`,
+    ],
+  };
+  for (const platform of ["windows", "macos"] as const) {
+    expect(evenlySpaced).toContain(
+      setupText({
+        client: "claude-desktop",
+        platform,
+        project: folders[platform],
+        command: apps[platform],
+      }),
+    );
+  }
 });

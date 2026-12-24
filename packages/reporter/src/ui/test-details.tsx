@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import { useEngineText } from "./engine-text.js";
 import { formatTime } from "./format.js";
 import { useNetwork } from "./load-network.js";
+import { MediaBar } from "./media-bar.js";
 import { NetworkPanel } from "./network-panel.js";
 import { Note } from "./note.js";
+import { PoolRows } from "./pool-rows.js";
 import { useRowTitle } from "./row-title.js";
 import { RunMedia } from "./run-media.js";
 import { Segmented } from "./segmented.js";
@@ -192,6 +194,7 @@ export function TestDetails({
               {t(`session.${test.session.state}`, { flow: test.session.flow })}
             </p>
           )}
+          <PoolRows pools={test.pools} />
         </header>
       )}
       {outcome?.({ show, select: setSelected }) ?? <Outcome test={test} />}
@@ -209,6 +212,9 @@ export function TestDetails({
               onChange={show}
             />
           </div>
+          {(view === "video" || view === "screenshots") && (
+            <MediaBar test={test} selected={selected} />
+          )}
           {view === "video" && (
             <VideoPanel test={test} selected={selected} mode={capture.video} />
           )}
@@ -229,9 +235,9 @@ export function TestDetails({
               {view === "screenshots" && (
                 <RunMedia
                   key={selected}
-                  step={step}
+                  test={test}
+                  selected={selected}
                   mode={capture.screenshots}
-                  stopped={test.stopped ?? false}
                 />
               )}
               <StepDownloads downloads={step.downloads} />

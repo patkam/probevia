@@ -1,5 +1,6 @@
 import type { EngineMessage } from "@probevia/messages";
 import type { Browser, DownloadableBrowser, Step } from "@probevia/schema";
+import type { Debugging } from "./debugging.js";
 import type {
   BrowserDownload,
   PlannedStep,
@@ -58,9 +59,13 @@ export type EngineEvent =
       reportFile: string;
     }
   | { type: "runBroken"; runId: string; message: EngineMessage }
+  | { type: "exportProgress"; to: string; done: number; total: number }
   | { type: "recordingChanged"; recording: Recording }
   | { type: "elementPointed"; element: PointedElement | null }
   | { type: "elementPicked"; element: PickedElement | null }
+  | { type: "debugChanged"; debug: Debugging }
+  | { type: "debugPointed"; element: PointedElement | null }
+  | { type: "debugPicked"; element: PickedElement | null }
   | {
       type: "browserProgress";
       browser: DownloadableBrowser;

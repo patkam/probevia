@@ -1,11 +1,12 @@
+import { reportZipName } from "@probevia/core/file-names";
 import type { RunResults } from "@probevia/protocol";
-import { TestDetails, useRowTitle } from "@probevia/reporter/ui";
+import { PoolRows, TestDetails, useRowTitle } from "@probevia/reporter/ui";
 import type { TestReport } from "@probevia/schema";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentRun } from "../../app/current-run.js";
-import { useProjectQuery } from "../../app/engine.js";
+import { useCall, useProjectQuery } from "../../app/engine.js";
 import { FailureText, useAttempt } from "../../app/failures.js";
 import { useFormat } from "../../app/format.js";
 import {
@@ -20,6 +21,7 @@ import { PageHeader } from "../../components/ui/page-header.js";
 import { useOpenReport } from "../runs/run-table.js";
 import { useStartRun } from "../runs/start-run.js";
 import { StepStatus } from "../runs/step-status.js";
+import { ExportButton } from "./export-button.js";
 import { History } from "./history.js";
 import { Outcome } from "./outcome.js";
 import {
@@ -51,6 +53,7 @@ function Header({
   const format = useFormat();
   const openReport = useOpenReport();
   const start = useStartRun();
+  const call = useCall();
   const current = useCurrentRun();
   const { data } = useProjectQuery("tests.list", { path });
   const rowTitle = useRowTitle();
@@ -85,6 +88,13 @@ function Header({
         <Button onClick={() => openReport(run.reportFile)}>
           {t("openReport")}
         </Button>
+        <ExportButton
+          name={reportZipName(run.results.tests, run.results.startedAt)}
+          label={t("exportReport")}
+          onSave={(to) =>
+            call("run.export", { path, runId: run.results.id, to })
+          }
+        />
         <Button disabled={!written} onClick={() => go({ name: "test", file })}>
           {t("edit")}
         </Button>
@@ -104,6 +114,7 @@ function Header({
           {t(`report:session.${session.state}`, { flow: session.flow })}
         </p>
       )}
+      <PoolRows pools={test.pools} />
     </>
   );
 }
@@ -170,7 +181,7 @@ function Result({
   }
   const identity = shownTest(test);
   return (
-    <ReportSourceProvider run={run} saveHar={save}>
+    <ReportSourceProvider path={path} run={run} saveHar={save}>
       <Header path={path} run={run} test={test} saveHar={save} />
       {savedTo !== undefined && (
         <Notice tone="passed" title={t("harSaved")}>

@@ -1,4 +1,5 @@
 import { constants } from "node:os";
+import { join } from "node:path";
 import {
   downloadBrowser,
   isBrowserInstalled,
@@ -27,6 +28,7 @@ const { port } = await startServer(token, (send, files) =>
       processEnv,
       isBrowserInstalled,
       downloadBrowser,
+      cli: [process.execPath, join(import.meta.dirname, "cli.mjs")],
     },
     send,
     files,

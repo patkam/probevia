@@ -1,6 +1,7 @@
 import {
   type Diagnostic,
   FileChangedError,
+  PoolShortageError,
   ProbeviaError,
 } from "@probevia/core";
 import { toEngineMessage } from "@probevia/messages";
@@ -26,7 +27,9 @@ function toEngineError(error: unknown): EngineError {
   if (error instanceof EngineError) return error;
   if (error instanceof ProbeviaError) {
     const problems = error.diagnostics.map(toProblem);
-    return new EngineError("problems", error.message, problems);
+    const reason =
+      error instanceof PoolShortageError ? "poolShort" : "problems";
+    return new EngineError(reason, error.message, problems);
   }
   if (error instanceof FileChangedError) {
     return new EngineError("fileChanged", error.message);

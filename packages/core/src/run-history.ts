@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import {
@@ -169,6 +169,28 @@ export function listRuns(
       })),
     };
   });
+}
+
+export async function deleteRuns(
+  resultsDir: string,
+  filters: RunFilters,
+): Promise<number> {
+  const { where, values } = whereOf(filters);
+  const folders = await withHistory(resultsDir, (database) =>
+    database
+      .prepare(`SELECT folder FROM runs WHERE ${where}`)
+      .all(...values)
+      .map(({ folder }) => String(folder)),
+  );
+  for (const folder of folders) {
+    await rm(join(resultsDir, folder), {
+      recursive: true,
+      force: true,
+      maxRetries: 3,
+    });
+  }
+  await recordRuns(resultsDir);
+  return folders.length;
 }
 
 export interface LastResult {

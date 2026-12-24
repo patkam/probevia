@@ -49,7 +49,9 @@ const optionsFor = (base?: string): SessionOptions => ({
     root: ".",
     targets: {},
     variables: {},
+    mcpEnabled: true,
     allowlist: [],
+    pools: {},
     settings: defaultSettings,
   },
 });

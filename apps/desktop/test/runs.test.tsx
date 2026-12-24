@@ -56,7 +56,7 @@ it("runs a test against the chosen environment and shows each step", async () =>
     expect.stringMatching(/probevia-results.*report\.html$/),
   ]);
   await user.click(nav("ผลการรัน"));
-  await screen.findByRole("cell", { name: "staging" });
+  await screen.findByRole("cell", { name: "staging · Chromium" });
   await screen.findByText("พัง 1 จาก 1");
   await user.click(await button("ดูการรันปัจจุบัน"));
   await screen.findByText("พัง 1 เทสต์");
@@ -209,7 +209,7 @@ it("says why a run cannot start", async () => {
   expect(dialog.textContent).toContain("บรรทัด 3");
   await user.click(await button("ปิด"));
   await user.click(nav("ภาพรวม"));
-  await screen.findByText("ยังไม่มีข้อมูลให้ดู");
+  await screen.findByRole("list", { name: "ควรดูก่อน" });
 });
 
 it("starts the engine again, and says so when it cannot", async () => {
