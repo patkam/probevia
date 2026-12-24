@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Browser } from "@probevia/schema";
 import { withHistory } from "./run-history.js";
-import { surveyTests } from "./survey-tests.js";
+import { findWritten, type SurveyedTest, surveyTests } from "./survey-tests.js";
 
 export interface DayStats {
   day: string;
@@ -197,18 +197,24 @@ export async function readOverview(
   const { tests: written, problems } = await surveyTests(root);
   return withHistory(resultsDir, (database) => {
     const stats = readStats(database, from);
-    const everRan = database.prepare(
-      `SELECT 1 FROM test_results
-       WHERE file = ? AND name = ? AND stopped = 0 LIMIT 1`,
+    const namesIn = database.prepare(
+      `SELECT DISTINCT name FROM test_results
+       WHERE file = ? AND name = ifnull(?, name) AND stopped = 0`,
     );
+    const everRan = (test: SurveyedTest) =>
+      namesIn
+        .all(test.file, test.namedInCode ? null : test.name)
+        .some(
+          ({ name }) => findWritten(written, test.file, String(name)) === test,
+        );
     return {
       ...stats,
       tests: stats.tests.filter(({ file, name }) =>
-        written.some((test) => test.file === file && test.name === name),
+        findWritten(written, file, name),
       ),
       written: written.length + new Set(problems.map(({ file }) => file)).size,
       neverRun: written
-        .filter(({ file, name }) => !everRan.get(file, name))
+        .filter((test) => !everRan(test))
         .map(({ file, name }) => ({ file, name })),
     };
   });

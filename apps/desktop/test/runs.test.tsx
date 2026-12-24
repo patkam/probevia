@@ -263,7 +263,9 @@ it("runs one suite, shows the page, and stops at once", async () => {
   await screen.findByText("1 / 6 step ผ่าน · 0 / 2 เทสต์");
   await user.click(await button("หยุดรัน"));
   await screen.findByText("หยุดก่อนจบ", { selector: "strong" });
-  expect(screen.getByText(/^1 \/ 6 step ผ่าน/)).toBeTruthy();
+  expect(
+    screen.getByText("1 / 6 step ผ่าน · ข้าม 2 step · 1 / 2 เทสต์"),
+  ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "หยุดรัน" })).toBeNull();
   await screen.findByText("หยุด run ก่อนจบ");
   await user.click(nav("ผลการรัน"));

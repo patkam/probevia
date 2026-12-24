@@ -7,7 +7,7 @@ import {
   createProject,
   defaultSettings,
   type EnvironmentVariables,
-  lastResults,
+  lastResultsOf,
   listRuns as listStoredRuns,
   ProbeviaError,
   readConfig,
@@ -119,11 +119,12 @@ export async function listTests(
 ): Promise<TestList> {
   const config = await readConfig(configOf(path));
   const { tests, problems } = await surveyTests(path);
-  const last = await lastResults(resultsDirOf(path, config));
+  const last = await lastResultsOf(resultsDirOf(path, config), tests);
   const browser = config.settings?.browser ?? defaultBrowser;
   return {
-    tests: tests.map((test) => {
-      const result = last(test.file, test.name);
+    tests: tests.map((surveyed) => {
+      const { namedInCode: _namedInCode, ...test } = surveyed;
+      const result = last.get(surveyed);
       return {
         ...test,
         browsers: test.browsers ?? [browser],

@@ -1,7 +1,13 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { lastResults, readSecretStatus, surveyTests } from "../src/index.js";
+import {
+  lastResults,
+  lastResultsOf,
+  readOverview,
+  readSecretStatus,
+  surveyTests,
+} from "../src/index.js";
 import { project } from "./helpers.js";
 
 it("lists tests without running their code", async () => {
@@ -119,4 +125,63 @@ it("gives the newest result of each test, failed if any browser failed", async (
   });
   expect(last("a", "two")?.status).toBe("passed");
   expect(last("a", "three")).toBeUndefined();
+});
+
+it("finds the results of tests whose names are made in code", async () => {
+  const id = "20261223-000001-aaaaaa";
+  const startedAt = "2026-12-23T00:00:01.000Z";
+  const file = "tests/a.probe.ts";
+  const result = (name: string, status: string, second: number) => ({
+    file,
+    name,
+    status,
+    tags: [],
+    browser: "chromium",
+    startedAt: `2026-12-23T00:00:0${second}.000Z`,
+    durationMs: 1,
+    steps: [],
+  });
+  const results = {
+    version: 2,
+    id,
+    status: "failed",
+    startedAt,
+    durationMs: 1,
+    capture: {
+      screenshots: "off",
+      video: "off",
+      network: false,
+      storage: false,
+    },
+    tests: [
+      result("fixed", "passed", 1),
+      result("row one", "failed", 2),
+      result("row two", "passed", 3),
+    ],
+  };
+  const dir = await project({
+    [file]:
+      'test("fixed", () => {});\ntest("not yet", () => {});\nfor (const row of rows) test(`row ${row}`, () => {});\n',
+    "tests/b.probe.ts": "test(`row ${one}`, () => {});\n",
+    [`results/${id}/results.json`]: JSON.stringify(results),
+  });
+  const resultsDir = join(dir, "results");
+  const { tests } = await surveyTests(dir);
+  const last = await lastResultsOf(resultsDir, tests);
+  expect(tests.map((test) => last.get(test)?.status)).toEqual([
+    "passed",
+    undefined,
+    "failed",
+    undefined,
+  ]);
+  const overview = await readOverview(dir, resultsDir, new Date(startedAt));
+  expect(overview.neverRun).toEqual([
+    { file, name: "not yet" },
+    { file: "tests/b.probe.ts", name: "b" },
+  ]);
+  expect(overview.tests.map(({ name }) => name)).toEqual([
+    "fixed",
+    "row one",
+    "row two",
+  ]);
 });
