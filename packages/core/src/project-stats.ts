@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Browser } from "@probevia/schema";
-import { lastResults, withHistory } from "./run-history.js";
+import { withHistory } from "./run-history.js";
 import { surveyTests } from "./survey-tests.js";
 
 export interface DayStats {
@@ -42,11 +42,15 @@ const changesToBeFlaky = 2;
 function readDays(database: DatabaseSync, from: string): DayStats[] {
   return database
     .prepare(
-      `SELECT date(started_at, 'localtime') AS day,
-         sum(status = 'passed') AS passed, sum(status = 'failed') AS failed
-       FROM test_results
-       WHERE started_at >= ? AND stopped = 0
-       GROUP BY day ORDER BY day`,
+      `SELECT date(minute || ':00Z', 'localtime') AS day,
+         sum(passed) AS passed, sum(failed) AS failed
+       FROM (
+         SELECT substr(started_at, 1, 16) AS minute,
+           sum(status = 'passed') AS passed, sum(status = 'failed') AS failed
+         FROM test_results
+         WHERE started_at >= ? AND stopped = 0
+         GROUP BY minute
+       ) GROUP BY day ORDER BY day`,
     )
     .all(from)
     .map(({ day, passed, failed }) => ({
@@ -56,100 +60,129 @@ function readDays(database: DatabaseSync, from: string): DayStats[] {
     }));
 }
 
-function readFailure(database: DatabaseSync, testId: number): LastFailure {
-  const found = database
+const failed = "1";
+
+function readLatest(
+  database: DatabaseSync,
+  { file, name, browser, row_number }: TestRow,
+): { id: number; failure: LastFailure } {
+  const { id, run_id, error, step } = database
     .prepare(
-      `SELECT run_id, browser, row_number, error,
+      `SELECT id, run_id, error,
          (SELECT min(position) FROM step_results
           WHERE test_id = id AND status = 'failed') AS step
-       FROM test_results WHERE id = ?`,
+       FROM test_results
+       WHERE file = ? AND name = ? AND browser = ? AND row_number IS ?
+         AND stopped = 0
+       ORDER BY started_at DESC, id DESC LIMIT 1`,
     )
-    .get(testId);
-  const { run_id, browser, row_number, error, step } = found ?? {};
+    .get(file, name, browser, row_number) as unknown as LatestRow;
   return {
-    runId: String(run_id),
-    browser: browser as Browser,
-    ...(row_number == null ? {} : { row: Number(row_number) }),
-    ...(step == null ? {} : { step: Number(step) }),
-    ...(error == null ? {} : { error: String(error) }),
+    id,
+    failure: {
+      runId: run_id,
+      browser,
+      ...(row_number === null ? {} : { row: row_number }),
+      ...(step === null ? {} : { step }),
+      ...(error === null ? {} : { error }),
+    },
   };
 }
 
-function readTests(database: DatabaseSync, from: string): TestStats[] {
-  return database
-    .prepare(
-      `WITH ordered AS (
-         SELECT id, file, name, status, flaky,
-           lag(status) OVER same_test AS before,
-           row_number() OVER (
-             PARTITION BY file, name, browser, row_number
-             ORDER BY started_at DESC, id DESC
-           ) AS age
-         FROM test_results
-         WHERE started_at >= ? AND stopped = 0
-         WINDOW same_test AS (
-           PARTITION BY file, name, browser, row_number
-           ORDER BY started_at, id
-         )
-       )
-       SELECT file, name, count(*) AS runs,
-         sum(status = 'failed') AS failures,
-         max(CASE WHEN age = 1 AND status = 'failed' THEN id END) AS failure,
-         max(flaky) = 1
-           OR sum(before IS NOT NULL AND before <> status) >= ? AS flaky
-       FROM ordered GROUP BY file, name ORDER BY file, name`,
-    )
-    .all(from, changesToBeFlaky)
-    .map(({ file, name, runs, failures, failure, flaky }) => ({
-      file: String(file),
-      name: String(name),
-      runs: Number(runs),
-      failures: Number(failures),
-      failing: failure !== null,
-      flaky: flaky === 1,
-      ...(failure === null
-        ? {}
-        : { lastFailure: readFailure(database, Number(failure)) }),
-    }));
+interface TestRow {
+  file: string;
+  name: string;
+  browser: Browser;
+  row_number: number | null;
+  flaky: number;
+  outcomes: string;
 }
 
-export function readProjectStats(
-  resultsDir: string,
-  from: Date,
-): Promise<ProjectStats> {
-  const since = from.toISOString();
-  return withHistory(resultsDir, (database) => {
-    const totals = database
-      .prepare(
-        `SELECT count(*) AS runs,
-           avg(CASE WHEN stopped = 0 THEN duration_ms END) AS average
-         FROM runs WHERE started_at >= ?`,
-      )
-      .get(since);
-    const perTest = database
-      .prepare(
-        `SELECT avg(duration_ms) AS average
-         FROM test_results WHERE started_at >= ? AND stopped = 0`,
-      )
-      .get(since);
-    const days = readDays(database, since);
-    const sum = (key: "passed" | "failed") =>
-      days.reduce((total, day) => total + day[key], 0);
+interface LatestRow {
+  id: number;
+  run_id: string;
+  error: string | null;
+  step: number | null;
+}
+
+const countChanges = (outcomes: string) =>
+  [...outcomes].filter((outcome, index) => outcomes[index - 1] !== outcome)
+    .length - 1;
+
+function readTests(database: DatabaseSync, from: string): TestStats[] {
+  const rows = database
+    .prepare(
+      `SELECT file, name, browser, row_number, max(flaky) AS flaky,
+         group_concat(status = 'failed', '' ORDER BY started_at, id) AS outcomes
+       FROM test_results
+       WHERE started_at >= ? AND stopped = 0
+       GROUP BY file, name, browser, row_number ORDER BY file, name`,
+    )
+    .all(from) as unknown as TestRow[];
+  const same = new Map<string, TestRow[]>();
+  for (const row of rows) {
+    const key = JSON.stringify([row.file, row.name]);
+    same.set(key, [...(same.get(key) ?? []), row]);
+  }
+  return [...same.values()].map((group) => {
+    const outcomes = group.map((row) => row.outcomes);
+    const [latest] = group
+      .filter((row) => row.outcomes.endsWith(failed))
+      .map((row) => readLatest(database, row))
+      .sort((one, other) => other.id - one.id);
+    const changes = outcomes.reduce((sum, text) => sum + countChanges(text), 0);
+    const { file, name } = group[0] as TestRow;
     return {
-      runs: Number(totals?.runs),
-      passed: sum("passed"),
-      failed: sum("failed"),
-      ...(totals?.average == null
-        ? {}
-        : { averageMs: Math.round(Number(totals.average)) }),
-      ...(perTest?.average == null
-        ? {}
-        : { averageTestMs: Math.round(Number(perTest.average)) }),
-      days,
-      tests: readTests(database, since),
+      file,
+      name,
+      runs: outcomes.join("").length,
+      failures: outcomes.join("").replaceAll("0", "").length,
+      failing: latest !== undefined,
+      flaky:
+        group.some((row) => row.flaky === 1) || changes >= changesToBeFlaky,
+      ...(latest ? { lastFailure: latest.failure } : {}),
     };
   });
 }
+
+function readStats(database: DatabaseSync, from: Date): ProjectStats {
+  const since = from.toISOString();
+  const totals = database
+    .prepare(
+      `SELECT count(*) AS runs,
+         avg(CASE WHEN stopped = 0 THEN duration_ms END) AS average
+       FROM runs WHERE started_at >= ?`,
+    )
+    .get(since);
+  const perTest = database
+    .prepare(
+      `SELECT avg(duration_ms) AS average
+       FROM test_results WHERE started_at >= ? AND stopped = 0`,
+    )
+    .get(since);
+  const days = readDays(database, since);
+  const sum = (key: "passed" | "failed") =>
+    days.reduce((total, day) => total + day[key], 0);
+  return {
+    runs: Number(totals?.runs),
+    passed: sum("passed"),
+    failed: sum("failed"),
+    ...(totals?.average == null
+      ? {}
+      : { averageMs: Math.round(Number(totals.average)) }),
+    ...(perTest?.average == null
+      ? {}
+      : { averageTestMs: Math.round(Number(perTest.average)) }),
+    days,
+    tests: readTests(database, since),
+  };
+}
+
+export const readProjectStats = (
+  resultsDir: string,
+  from: Date,
+): Promise<ProjectStats> =>
+  withHistory(resultsDir, (database) => readStats(database, from));
 
 export interface ProjectOverview extends ProjectStats {
   written: number;
@@ -161,19 +194,22 @@ export async function readOverview(
   resultsDir: string,
   from: Date,
 ): Promise<ProjectOverview> {
-  const [{ tests: written, problems }, stats, last] = await Promise.all([
-    surveyTests(root),
-    readProjectStats(resultsDir, from),
-    lastResults(resultsDir),
-  ]);
-  const isWritten = ({ file, name }: TestStats) =>
-    written.some((test) => test.file === file && test.name === name);
-  return {
-    ...stats,
-    tests: stats.tests.filter(isWritten),
-    written: written.length + new Set(problems.map(({ file }) => file)).size,
-    neverRun: written
-      .filter(({ file, name }) => last(file, name) === undefined)
-      .map(({ file, name }) => ({ file, name })),
-  };
+  const { tests: written, problems } = await surveyTests(root);
+  return withHistory(resultsDir, (database) => {
+    const stats = readStats(database, from);
+    const everRan = database.prepare(
+      `SELECT 1 FROM test_results
+       WHERE file = ? AND name = ? AND stopped = 0 LIMIT 1`,
+    );
+    return {
+      ...stats,
+      tests: stats.tests.filter(({ file, name }) =>
+        written.some((test) => test.file === file && test.name === name),
+      ),
+      written: written.length + new Set(problems.map(({ file }) => file)).size,
+      neverRun: written
+        .filter(({ file, name }) => !everRan.get(file, name))
+        .map(({ file, name }) => ({ file, name })),
+    };
+  });
 }

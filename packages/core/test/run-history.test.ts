@@ -422,3 +422,19 @@ it("looks only at tests that are still written, and finds those never run", asyn
   });
   expect(overview.tests).toHaveLength(1);
 });
+
+it("knows a test that ran before the chosen days, but not one only stopped", async () => {
+  const yaml = (name: string) => `name: ${name}\nsteps:\n  - goto: /\n`;
+  const ran = { file: "tests/early.probe.yaml", name: "early" };
+  const cut = { file: "tests/cut.probe.yaml", name: "cut" };
+  const root = await project({
+    [ran.file]: yaml(ran.name),
+    [cut.file]: yaml(cut.name),
+    [`results/${file(1)}`]: report("r1", [ran, { ...cut, stopped: true }], {
+      startedAt: at(10),
+    }),
+  });
+  const from = new Date(at(20));
+  const overview = await readOverview(root, join(root, "results"), from);
+  expect(overview).toMatchObject({ runs: 0, tests: [], neverRun: [cut] });
+});
