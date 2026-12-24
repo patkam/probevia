@@ -141,6 +141,13 @@ async function startAllTests(page) {
   await page.getByRole("img", { name: "Passed" }).first().waitFor();
 }
 
+async function showWhereItStopped(browser) {
+  const page = browser?.contexts()[0]?.pages()[0];
+  if (!page) return;
+  await page.screenshot({ path: join(pictures, "stopped.png") });
+  console.error(`the page when it stopped:\n${await page.innerText("body")}`);
+}
+
 async function runInOldProject(page) {
   await page.getByText("Passed 1 of 1 times").waitFor();
   await page.getByRole("button", { name: "Tests", exact: true }).click();
@@ -155,8 +162,10 @@ if (mode !== "--reopen") await prepareProject();
 const shop = spawn(process.execPath, [
   join(root, "examples/demo-shop/server.mjs"),
 ]);
+let opened;
 try {
   const first = await openApp();
+  opened = first.browser;
   if (mode === "--reopen") await runInOldProject(first.page);
   else if (first.page) {
     await runOneTest(first.page);
@@ -165,9 +174,13 @@ try {
   await closeAndCheck(first, closeWindow);
   if (mode === undefined && !args.includes("dev")) {
     const second = await openApp();
+    opened = second.browser;
     if (second.page) await startAllTests(second.page);
     await closeAndCheck(second, (pid) => process.kill(pid, "SIGKILL"));
   }
+} catch (error) {
+  await showWhereItStopped(opened).catch(() => undefined);
+  throw error;
 } finally {
   shop.kill();
 }

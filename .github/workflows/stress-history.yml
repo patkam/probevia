@@ -1,0 +1,32 @@
+name: stress-history
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/stress-history.yml
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=probevia
+      - shell: bash
+        run: |
+          node examples/demo-shop/server.mjs &
+          (cd examples/demo-shop && node ../../packages/cli/dist/main.js run tests/search.probe.yaml)
+          node scripts/stress-history.mjs
