@@ -1,0 +1,65 @@
+name: exe-to-msi
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/exe-to-msi.yml
+
+permissions:
+  contents: read
+
+jobs:
+  move:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PROBEVIA_REF: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          shared-key: exe-to-msi
+      - run: pnpm install --frozen-lockfile
+      - name: build both installers
+        shell: bash
+        run: |
+          pnpm tauri build
+          echo '{ "version": "0.0.0", "bundle": { "publisher": "probevia", "targets": ["nsis"] } }' > exe.json
+          pnpm tauri build --config ../../exe.json
+      - name: CLI by script, app by .exe, then .msi, then remove them in turn
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($what, $passed) { if (-not $passed) { throw "failed: $what" }; Write-Host "ok: $what" }
+          $shared = Join-Path $env:LOCALAPPDATA 'Probevia'
+          $new = Join-Path $env:ProgramFiles 'Probevia'
+          $cli = Join-Path $shared 'bin\probevia.cmd'
+          $bundle = 'apps\desktop\src-tauri\target\release\bundle'
+          & ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 install.ps1)))
+          Check 'the script installed the CLI' ((& $cli --version) -eq '0.1.0')
+          Start-Process (Get-Item "$bundle\nsis\*.exe") '/S' -Wait
+          Check 'the .exe went into the same folder' (Test-Path "$shared\probevia-desktop.exe")
+          Check 'the CLI still works' ((& $cli --version) -eq '0.1.0')
+          & ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 install.ps1)))
+          Check 'updating the CLI keeps the app' ((Test-Path "$shared\probevia-desktop.exe") -and (Test-Path "$shared\engine\dist\main.mjs"))
+          $msi = (Get-Item "$bundle\msi\*.msi").FullName
+          $p = Start-Process msiexec "/i `"$msi`" /qn /norestart" -Wait -PassThru
+          Check 'the .msi installed' ($p.ExitCode -eq 0)
+          Check 'the .msi has its own folder' (Test-Path "$new\probevia-desktop.exe")
+          Check 'the .exe app is untouched' (Test-Path "$shared\probevia-desktop.exe")
+          Start-Process "$shared\uninstall.exe" '/S' -Wait
+          foreach ($i in 1..60) { if (-not (Test-Path "$shared\uninstall.exe")) { break }; Start-Sleep 1 }
+          Check 'the .exe app is gone' (-not (Test-Path "$shared\probevia-desktop.exe"))
+          Check 'the CLI of the script still works' ((& $cli --version) -eq '0.1.0')
+          Check 'the .msi app is still here' ((& "$new\cli\probevia.cmd" --version) -eq '0.1.0')
+          Get-ChildItem "$([Environment]::GetFolderPath('CommonPrograms'))\Probevia", "$([Environment]::GetFolderPath('Programs'))\Probevia*" -ErrorAction SilentlyContinue | ForEach-Object FullName
+          Check 'the Start menu still has it' (Test-Path "$([Environment]::GetFolderPath('CommonPrograms'))\Probevia\Probevia.lnk")
+          & ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 install.ps1))) -Uninstall
+          Check 'the shared folder is gone' (-not (Test-Path $shared))
+          Check 'the .msi command still works' ((& "$new\cli\probevia.cmd" --version) -eq '0.1.0')
