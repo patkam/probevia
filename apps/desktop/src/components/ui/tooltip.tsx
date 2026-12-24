@@ -23,7 +23,7 @@ export function Tooltip({
         <Base.Positioner sideOffset={6} className="z-50">
           <Base.Popup
             role="tooltip"
-            className="max-w-[360px] rounded bg-ink px-2 py-1 text-white text-xs [overflow-wrap:anywhere]"
+            className="max-w-[360px] rounded bg-ink px-2 py-1 text-surface text-xs [overflow-wrap:anywhere]"
           >
             {text}
           </Base.Popup>
