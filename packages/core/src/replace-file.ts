@@ -9,7 +9,7 @@ import {
 } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const mostTries = 10;
+const mostTries = 15;
 const retryAfterMs = 20;
 const heldByAnother = new Set(["EPERM", "EACCES", "EBUSY"]);
 
