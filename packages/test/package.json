@@ -1,8 +1,21 @@
 {
   "name": "@probevia/test",
-  "private": true,
-  "version": "0.0.0",
-  "description": "API for writing tests in *.probe.ts",
+  "version": "0.1.3",
+  "description": "Types and autocomplete for Probevia tests written in TypeScript (*.probe.ts)",
+  "keywords": [
+    "probevia",
+    "testing",
+    "e2e",
+    "test-automation",
+    "typescript"
+  ],
+  "homepage": "https://probevia-docs.vercel.app",
+  "bugs": "https://github.com/patkam/probevia/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/patkam/probevia.git",
+    "directory": "packages/test"
+  },
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -14,15 +27,19 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean",
+    "build": "tsup",
     "typecheck": "tsc --noEmit && tsc --noEmit -p ../../examples/demo-shop",
     "test": "vitest run --coverage --config ../../vitest.config.ts"
   },
   "dependencies": {
-    "@probevia/core": "workspace:*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@probevia/core": "workspace:*",
     "@probevia/schema": "workspace:*"
   }
 }
