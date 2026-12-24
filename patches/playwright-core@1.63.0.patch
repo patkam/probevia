@@ -1,5 +1,5 @@
 diff --git a/lib/coreBundle.js b/lib/coreBundle.js
-index 8ed8bb5de1b12c7c050191123b22a119298826bb..a3f6800efdd35d4bfded8811024095515b0dd004 100644
+index 8ed8bb5de1b12c7c050191123b22a119298826bb..07547c509ffd824829f8a97c58f40b133e3916b5 100644
 --- a/lib/coreBundle.js
 +++ b/lib/coreBundle.js
 @@ -46906,7 +46906,7 @@ var init_wkPage = __esm({
@@ -11,3 +11,19 @@ index 8ed8bb5de1b12c7c050191123b22a119298826bb..a3f6800efdd35d4bfded881102409551
          await Promise.all(promises2);
        }
        _initializeFrameSessions(frame, promises2) {
+@@ -47464,10 +47464,13 @@ var init_wkPage = __esm({
+         await this._updateState("Page.setBootstrapScript", { source: this._calculateBootstrapScript() });
+       }
+       async closePage(runBeforeUnload) {
+-        await this._pageProxySession.connection.browserSession.sendMayFail("Playwright.closePage", {
++        await this._pageProxySession.connection.browserSession.send("Playwright.closePage", {
+           pageProxyId: this._pageProxySession.sessionId,
+           runBeforeUnload
+-        });
++        }).catch(() => this._pageProxySession.sendMayFail("Target.close", {
++          targetId: this._session.sessionId,
++          runBeforeUnload
++        }));
+       }
+       async setBackgroundColor(color) {
+         await this._session.send("Page.setDefaultBackgroundColorOverride", { color });
