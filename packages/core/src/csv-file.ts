@@ -9,10 +9,13 @@ interface CsvRow extends GridRow {
   end: number;
 }
 
-interface CsvFile {
+export interface CsvText {
   text: string;
   mark: string;
   encoding: Encoding;
+}
+
+interface CsvFile extends CsvText {
   delimiter: string;
   newline: string;
   rows: CsvRow[];
@@ -47,7 +50,16 @@ function thaiWindowsBytes(): Map<string, number> {
   );
 }
 
-function encode(text: string, { mark, encoding }: CsvFile): Uint8Array {
+export function decodeCsv(bytes: Uint8Array): CsvText {
+  const { text, encoding } = decode(bytes);
+  const mark = text.startsWith(byteOrderMark) ? byteOrderMark : "";
+  return { text: text.slice(mark.length), mark, encoding };
+}
+
+export function encodeCsv(
+  text: string,
+  { mark, encoding }: Omit<CsvText, "text">,
+): Uint8Array {
   if (encoding === "utf-16le") return Buffer.from(mark + text, "utf16le");
   if (encoding === "utf-8") return Buffer.from(mark + text);
   const known = thaiWindowsBytes();
@@ -58,9 +70,8 @@ function encode(text: string, { mark, encoding }: CsvFile): Uint8Array {
 }
 
 export function readCsv(file: string, bytes: Uint8Array): CsvFile {
-  const decoded = decode(bytes);
-  const mark = decoded.text.startsWith(byteOrderMark) ? byteOrderMark : "";
-  const text = decoded.text.slice(mark.length);
+  const decoded = decodeCsv(bytes);
+  const { text } = decoded;
   const firstLine = /^\s*(.*)/.exec(text)?.[1] ?? "";
   const delimiter = delimiters.find((sign) => firstLine.includes(sign)) ?? ",";
   const newline = text.includes("\r\n")
@@ -94,7 +105,7 @@ export function readCsv(file: string, bytes: Uint8Array): CsvFile {
       start = meta.cursor;
     },
   });
-  return { ...decoded, text, mark, delimiter, newline, rows };
+  return { ...decoded, delimiter, newline, rows };
 }
 
 function toLine(cells: readonly string[], { delimiter }: CsvFile): string {
@@ -117,7 +128,7 @@ export function changeCsvCell(
   const changed = [...cells];
   while (changed.length <= column) changed.push("");
   changed[column] = value;
-  return encode(
+  return encodeCsv(
     csv.text.slice(0, start) + toLine(changed, csv) + csv.text.slice(end),
     csv,
   );
@@ -131,7 +142,7 @@ export function extendCsv(
   const csv = readCsv(file, bytes);
   const { text, newline } = csv;
   const before = text.endsWith(newline) ? text : text + newline;
-  return encode(before + toLine(cells, csv) + newline, csv);
+  return encodeCsv(before + toLine(cells, csv) + newline, csv);
 }
 
 export function dropCsvRow(
@@ -145,5 +156,5 @@ export function dropCsvRow(
   const after = rest.startsWith(csv.newline)
     ? rest.slice(csv.newline.length)
     : rest;
-  return encode(csv.text.slice(0, start) + after, csv);
+  return encodeCsv(csv.text.slice(0, start) + after, csv);
 }
