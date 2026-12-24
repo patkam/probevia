@@ -38,6 +38,62 @@ If you use the app, go to Settings, find "MCP server for AI" and press "Copy tex
 
 Quit Claude Desktop completely and open it again.
 
+## Codex
+
+On macOS or Linux:
+
+```sh
+codex mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+On Windows:
+
+```sh
+codex mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
+```
+
+Check it with `/mcp` in Codex. The setting is in `~/.codex/config.toml`, which the Codex CLI, the IDE extension and the ChatGPT desktop app share. If the server takes too long to start, add `startup_timeout_sec = 30` under `[mcp_servers.probevia]`. See the [Codex documentation](https://learn.chatgpt.com/docs/extend/mcp).
+
+## Grok Build
+
+On macOS or Linux:
+
+```sh
+grok mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+On Windows:
+
+```sh
+grok mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
+```
+
+`grok mcp doctor probevia` should find 13 tools. See the [Grok Build documentation](https://docs.grok.com/build/features/mcp-servers).
+
+## Gemini CLI
+
+On macOS or Linux:
+
+```sh
+gemini mcp add --scope user probevia probevia -- mcp --project /Users/me/shop
+```
+
+On Windows:
+
+```sh
+gemini mcp add --scope user probevia cmd -- /c probevia mcp --project C:\Users\me\shop
+```
+
+`gemini mcp list` should say Connected. If it says Disabled, start `gemini` in that folder and choose to trust it first. See the [Gemini CLI documentation](https://geminicli.com/docs/tools/mcp-server).
+
+## Kiro
+
+Put the same JSON as for Claude Desktop in `~/.kiro/settings/mcp.json` for all folders, or in `.kiro/settings/mcp.json` for the open folder only. Kiro connects when you save the file. See the [Kiro documentation](https://kiro.dev/docs/mcp/configuration/).
+
+## Other AI tools
+
+A tool that is set up with `mcpServers` can use the Claude Desktop JSON. With the Probevia app and no `probevia` command, use the `command` and `args` from the text you copy in the app.
+
 ## Try it
 
 - "Open the home page, search for headphones, take a screenshot and tell me what you find."
