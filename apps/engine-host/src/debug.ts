@@ -69,7 +69,9 @@ export class DebugService {
       labels: params.labels as Record<ElementKind, string>,
       breakpoints,
       events: {
-        changed: send,
+        changed: (state) => {
+          if (state.status !== "closed") send(state);
+        },
         pointed: (element) =>
           this.#send({ type: "debugPointed", element: element ?? null }),
         picked: (element) =>
@@ -81,7 +83,7 @@ export class DebugService {
       .catch((error: Error) => ({ error: error.message }))
       .then(({ error }) => {
         this.#current = undefined;
-        if (error !== undefined) send(debug.state, error);
+        send(debug.state, error);
       });
     this.#current = { debug, ended };
   }

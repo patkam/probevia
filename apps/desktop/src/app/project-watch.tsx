@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppState } from "./app-state.js";
 import { useEngine } from "./engine.js";
+import { oneAtATime } from "./one-at-a-time.js";
 import { usePlatform } from "./platform.js";
 
 export function ProjectWatch() {
@@ -21,13 +22,20 @@ export function ProjectWatch() {
     void client?.call("project.watch", { path }).catch(() => undefined);
   }, [client, path]);
 
+  const refresh = useMemo(
+    () =>
+      oneAtATime((changed: string) =>
+        queries.invalidateQueries({ queryKey: [changed] }),
+      ),
+    [queries],
+  );
+
   useEffect(
     () =>
       onEvent((event) => {
-        if (event.type !== "projectChanged") return;
-        void queries.invalidateQueries({ queryKey: [event.path] });
+        if (event.type === "projectChanged") void refresh(event.path);
       }),
-    [onEvent, queries],
+    [onEvent, refresh],
   );
 
   useEffect(() => {
