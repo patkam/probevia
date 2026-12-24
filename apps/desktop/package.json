@@ -36,6 +36,7 @@
   },
   "devDependencies": {
     "@probevia/engine-host": "workspace:*",
+    "@probevia/fonts": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.1",
     "@testing-library/react": "^16.3.3",

@@ -1,0 +1,11 @@
+{
+  "name": "@probevia/fonts",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The Kanit font, kept with the code so that the app and the report work offline",
+  "type": "module",
+  "license": "OFL-1.1",
+  "exports": {
+    "./kanit.css": "./kanit.css"
+  }
+}

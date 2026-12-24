@@ -136,4 +136,4 @@ pnpm test
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The Kanit font is under the [SIL Open Font License](packages/fonts/files/OFL.txt).
