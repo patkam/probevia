@@ -71,6 +71,15 @@ const flowParams = flowFileShape.params.unwrap();
 
 const dataFile = { path, data: dataSourceSchema, version: nonEmptyString };
 
+const stepPlace = {
+  phase: z.enum(["beforeEach", "steps", "afterEach"]),
+  index: z.int().min(0),
+};
+
+const breakpoints = z.array(z.strictObject(stepPlace));
+
+const labels = z.record(z.enum(elementKinds), z.string());
+
 export const methodParams = {
   "engine.info": z.strictObject({}),
   "project.summary": z.strictObject({ path }),
@@ -80,6 +89,7 @@ export const methodParams = {
     changes: z.array(configChange).min(1),
   }),
   "project.changeUrl": z.strictObject({ path, url: nonEmptyString }),
+  "mcp.latestLog": z.strictObject({ path }),
   "project.create": z.strictObject({
     location: path,
     name: nonEmptyString,
@@ -178,7 +188,7 @@ export const methodParams = {
     variables: variablesSchema.optional(),
     replay: z.array(stepSchema).optional(),
     record: z.boolean(),
-    labels: z.record(z.enum(elementKinds), z.string()),
+    labels,
   }),
   "record.status": z.strictObject({
     status: z.enum(["recording", "paused", "picking"]),
@@ -191,6 +201,22 @@ export const methodParams = {
     as: z.enum(["test", "flow"]).optional(),
   }),
   "record.close": z.strictObject({}),
+  "debug.start": z.strictObject({
+    path,
+    file: nonEmptyString,
+    environment: nonEmptyString.optional(),
+    row: dataRow.optional(),
+    breakpoints,
+    labels,
+  }),
+  "debug.resume": z.strictObject({
+    until: z.enum(["nextStep", "breakpoint"]),
+    changes: z.array(z.strictObject({ ...stepPlace, step: stepSchema })),
+  }),
+  "debug.breakpoints": z.strictObject({ breakpoints }),
+  "debug.pick": z.strictObject({ picking: z.boolean() }),
+  "debug.tryLocator": z.strictObject({ locator: locatorSchema }),
+  "debug.stop": z.strictObject({}),
   "thumbnail.read": z.strictObject({ path, file: nonEmptyString }),
   "run.results": z.strictObject({ path, runId: nonEmptyString }),
   "run.saveHar": z.strictObject({
@@ -257,6 +283,7 @@ export interface MethodResults {
   "project.settings": ProjectSettings;
   "project.update": ProjectSettings;
   "project.changeUrl": ProjectSettings;
+  "mcp.latestLog": { file: string | null };
   "project.create": ProjectSummary;
   "project.watch": null;
   "project.runs": RunPage;
@@ -289,6 +316,12 @@ export interface MethodResults {
   "record.tryLocator": LocatorTrial;
   "record.save": { file: string };
   "record.close": { steps: Step[] };
+  "debug.start": null;
+  "debug.resume": null;
+  "debug.breakpoints": null;
+  "debug.pick": null;
+  "debug.tryLocator": LocatorTrial;
+  "debug.stop": null;
   "thumbnail.read": { image: string | null };
   "run.results": RunResults;
   "run.saveHar": null;

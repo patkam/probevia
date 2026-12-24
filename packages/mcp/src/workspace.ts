@@ -19,6 +19,8 @@ export interface WorkspaceOptions {
 }
 
 const defaultResultsDir = "probevia-results";
+const turnedOff =
+  "MCP server ของ project นี้ปิดอยู่ ให้คนเปิดในแอป Probevia ที่หน้าตั้งค่า หรือแก้ mcp.enabled ใน probevia.config.yaml เป็น true แล้วสั่งใหม่ได้เลย";
 const notReviewed =
   "project นี้เพิ่งสร้างผ่าน MCP ให้คนตรวจ probevia.config.yaml แล้วเปิด MCP server ใหม่ก่อน จึงจะเปิดเว็บหรือ run test ได้";
 
@@ -31,6 +33,7 @@ export class Workspace {
   readonly #envName: string | undefined;
   readonly #created = new Set<string>();
   #resultsDir: string;
+  #isEnabled = true;
 
   constructor(options: WorkspaceOptions) {
     this.dir = options.project;
@@ -57,7 +60,13 @@ export class Workspace {
       ...(envName === undefined ? {} : { envName }),
     });
     this.#resultsDir = project.config.settings.resultsDir;
+    this.#isEnabled = project.config.mcpEnabled;
     return project;
+  }
+
+  async checkEnabled(): Promise<void> {
+    await this.load().catch(() => undefined);
+    if (!this.#isEnabled) throw new ProbeviaError({ message: turnedOff });
   }
 
   async loadReviewed(envName?: string): Promise<ProjectContext> {

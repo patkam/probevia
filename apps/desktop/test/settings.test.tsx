@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { loadProject } from "@probevia/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, it } from "vitest";
@@ -258,4 +258,50 @@ it("downloads browsers in Settings, and goes back to the automatic choice", asyn
   await waitFor(async () =>
     expect(await readFile(file, "utf8")).not.toContain("browser:"),
   );
+});
+
+it("sets up the MCP server for an AI", async () => {
+  const path = await shop();
+  const { user, calls } = await openSettings(path);
+  const configured = async () => (await loadProject({ cwd: path })).config;
+  const card = within(
+    await screen.findByRole("region", { name: "MCP server ให้ AI ใช้ Probevia" }),
+  );
+  expect(card.getByText(/"mcpServers"/).textContent).toContain(path);
+  await user.click(card.getByRole("button", { name: "คัดลอกข้อความ" }));
+  expect(JSON.parse(await navigator.clipboard.readText())).toMatchObject({
+    mcpServers: { probevia: { command: "/app/node" } },
+  });
+  await user.click(card.getByRole("button", { name: "เพิ่ม" }));
+  const domain = () => label("โดเมนที่ให้ AI เปิดได้");
+  await user.type(await domain(), "https://a.example.com/{Enter}");
+  await card.findByText(/ต้องเป็นโดเมน/);
+  await user.clear(await domain());
+  await user.type(await domain(), "shop.example.com{Enter}");
+  await card.findByText("มีโดเมนนี้ในรายการแล้ว");
+  await user.type(await domain(), "{Escape}");
+  await user.click(card.getByRole("button", { name: "เพิ่ม" }));
+  await user.type(await domain(), "localhost:3000{Enter}");
+  await user.click(await button("เอา shop.example.com ออก"));
+  await waitFor(async () =>
+    expect((await configured()).allowlist).toEqual(["localhost:3000"]),
+  );
+  await user.click(await button("เอา localhost:3000 ออก"));
+  await card.findByText(/ยังไม่มีโดเมน/);
+
+  await user.click(card.getByRole("checkbox", { name: "เปิด" }));
+  await button("MCP server ปิดอยู่");
+  expect((await configured()).mcpEnabled).toBe(false);
+  await user.click(nav("เทสต์ทั้งหมด"));
+  await user.click(await button("MCP server ปิดอยู่"));
+  await user.click(await screen.findByRole("checkbox", { name: "เปิด" }));
+  await button("MCP server เปิดอยู่");
+
+  await user.click(await button("เปิดดู MCP log"));
+  await screen.findByText(/ยังไม่มี log/);
+  const log = join(path, "probevia-results/mcp-log/2026-01-02.jsonl");
+  await mkdir(dirname(log), { recursive: true });
+  await writeFile(log, "");
+  await user.click(await button("เปิดดู MCP log"));
+  await waitFor(() => expect(calls.shown).toEqual([log]));
 });

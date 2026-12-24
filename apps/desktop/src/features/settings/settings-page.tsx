@@ -27,6 +27,7 @@ import { useChecks } from "../projects/checks.js";
 import { BrowserSelect } from "./browser-select.js";
 import { BrowsersCard } from "./browsers-card.js";
 import { LanguageCard } from "./language-card.js";
+import { McpCard } from "./mcp-card.js";
 
 type Save = (...changes: ConfigChange[]) => Promise<boolean>;
 
@@ -583,8 +584,9 @@ function ProjectSections({ path }: { path: string }) {
           <BrowsersCard />
           <SecretsSection secrets={data.secrets} />
         </div>
-        <div className="flex min-w-0 flex-[1_1_440px] flex-col">
+        <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-3.5">
           <EnvironmentsSection settings={data} save={save} />
+          <McpCard path={path} mcp={data.mcp} save={save} />
         </div>
       </div>
     </>

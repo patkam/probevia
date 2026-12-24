@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AssetFolder } from "./asset-folder.js";
+import type { ResolvedSettings } from "./config.js";
 import { findFfmpeg } from "./convert-video.js";
 import { testFileName } from "./discover.js";
 import { DownloadFolder } from "./download-folder.js";
@@ -23,6 +24,7 @@ import type {
   TestResult,
 } from "./run-results.js";
 import { saveRecording } from "./save-recording.js";
+import type { StepDebugger } from "./step-debugger.js";
 import { type AttemptOutcome, TestAttempt } from "./test-attempt.js";
 
 interface RunContext {
@@ -189,6 +191,36 @@ export async function run(
   }
 }
 
+export async function debugTest(
+  prepared: PreparedRun,
+  driver: Driver,
+  debug: StepDebugger,
+): Promise<{ error?: string }> {
+  const { config } = prepared.project;
+  const settings: ResolvedSettings = {
+    ...config.settings,
+    capture: { ...config.settings.capture, screenshots: "off", video: "off" },
+    network: false,
+    storage: false,
+    retries: 0,
+  };
+  try {
+    const { tests } = await run(
+      {
+        ...prepared,
+        project: { ...prepared.project, config: { ...config, settings } },
+        tests: [debug.test],
+      },
+      driver,
+      { debug, signal: debug.signal },
+    );
+    const [{ error, stopped = false } = {}] = tests;
+    return error === undefined || stopped ? {} : { error };
+  } finally {
+    debug.ended();
+  }
+}
+
 async function runTests(
   prepared: PreparedRun,
   driver: Driver,
@@ -237,7 +269,11 @@ async function runTests(
     await rm(recordingDir, { recursive: true, force: true, maxRetries: 3 });
     process.off("exit", removeRecordings);
   }
-  await removeOldRuns(resultsDir, keepRuns, folder.dir);
+  if (options.debug) {
+    await rm(folder.dir, { recursive: true, force: true, maxRetries: 3 });
+  } else {
+    await removeOldRuns(resultsDir, keepRuns, folder.dir);
+  }
   const stopped =
     tests.length < prepared.tests.length ||
     tests.some((test) => test.stopped === true);

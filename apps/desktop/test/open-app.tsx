@@ -144,6 +144,7 @@ export async function openApp(options: OpenOptions = {}) {
                 processEnv: {},
                 isBrowserInstalled: () => true,
                 downloadBrowser: async () => true,
+                cli: ["/app/node", "/app/cli.mjs"],
                 ...engine,
               },
               send,

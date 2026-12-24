@@ -74,5 +74,23 @@
   "downloading": "กำลังดาวน์โหลด {{browser}}",
   "downloadStarting": "กำลังเริ่มดาวน์โหลด",
   "downloadProgress": "ไฟล์ที่ {{file}} · {{percent}}% ของ {{megabytes}} MB",
-  "downloadFailed": "ดาวน์โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่"
+  "downloadFailed": "ดาวน์โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่",
+  "mcp": {
+    "title": "MCP server ให้ AI ใช้ Probevia",
+    "on": "เปิด",
+    "help": "ให้ Claude หรือ AI อื่นเปิดเว็บ รันเทสต์ และร่างเทสต์ใหม่ให้คุณตรวจ ทำงานบนเครื่องนี้ และบันทึกทุกคำสั่งลง log",
+    "offHelp": "ปิดอยู่ AI ที่เชื่อมไว้จะสั่งอะไรไม่ได้จนกว่าจะเปิด",
+    "setup": "คัดลอกไปวางในการตั้งค่า Claude Desktop",
+    "setupHelp": "ใน Claude Desktop เปิด Settings > Developer > Edit Config วางข้อความนี้ในไฟล์ แล้วปิดโปรแกรมให้สนิทและเปิดใหม่ ถ้ามี mcpServers อยู่แล้วให้เพิ่มเฉพาะส่วน probevia",
+    "copy": "คัดลอกข้อความ",
+    "allowlist": "AI เปิดได้เฉพาะโดเมนในรายการนี้",
+    "noDomains": "ยังไม่มีโดเมน AI จะเปิดเว็บไหนไม่ได้",
+    "add": "เพิ่ม",
+    "domain": "โดเมนที่ให้ AI เปิดได้",
+    "domainHint": "เช่น staging.example.com",
+    "openLog": "เปิดดู MCP log",
+    "noLog": "ยังไม่มี log เพราะ AI ยังไม่เคยสั่งอะไร"
+  },
+  "badDomain": "ต้องเป็นโดเมน เช่น shop.example.com, *.staging.example.com หรือ localhost:3000",
+  "domainTaken": "มีโดเมนนี้ในรายการแล้ว"
 }

@@ -1,6 +1,3 @@
-import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import type { ElementKind, Locator, Step } from "@probevia/schema";
 import type { ProjectContext } from "./config.js";
 import type {
@@ -14,12 +11,13 @@ import type {
   WatchMode,
   WatchProblem,
 } from "./driver.js";
+import { passwordVariable, writeLocators, writeText } from "./literal-text.js";
 import {
-  passwordVariable,
-  withFallback,
-  writeLocators,
-  writeText,
-} from "./literal-text.js";
+  locatorOf,
+  type PickedForStep,
+  saveThumbnail,
+  toPickedForStep,
+} from "./picked-element.js";
 import {
   type PreparedTest,
   type PrepareStepsOptions,
@@ -27,10 +25,6 @@ import {
 } from "./prepare.js";
 import { timeoutFor } from "./test-attempt.js";
 import { withinTime } from "./within-time.js";
-
-export const thumbnailsFolder = ".probevia/thumbs";
-
-const mostFallbacks = 3;
 
 export type RecordingStatus =
   "opening" | "recording" | "paused" | "picking" | "closed";
@@ -48,15 +42,6 @@ export interface RecordingState {
   recordedMs: number;
   problems: readonly RecordingProblem[];
   replayStopped?: ReplayStop;
-}
-
-export interface PickedForStep extends NamedElement {
-  locator: Locator;
-  text: string;
-  value?: string;
-  visible: boolean;
-  enabled: boolean;
-  thumbnail?: string;
 }
 
 export interface RecordingEvents {
@@ -280,8 +265,8 @@ export class RecordingSession {
       return { press: action.key };
     }
     const found = action.element as FoundElement;
-    const locator = this.#locatorOf(found);
-    const thumbnail = await this.#saveThumbnail(found.picture);
+    const locator = locatorOf(found, project);
+    const thumbnail = await saveThumbnail(found.picture, project);
     const options = thumbnail === undefined ? {} : { thumbnail };
     switch (action.type) {
       case "click":
@@ -304,40 +289,10 @@ export class RecordingSession {
     }
   }
 
-  #locatorOf({ locators }: FoundElement): Locator {
-    const [primary, ...others] = writeLocators(locators, this.#options.project);
-    if (!primary) throw new Error("no locator");
-    return withFallback([primary, ...others], mostFallbacks) as Locator;
-  }
-
-  async #saveThumbnail(
-    picture: Uint8Array | undefined,
-  ): Promise<string | undefined> {
-    if (!picture) return undefined;
-    const { root } = this.#options.project.config;
-    const hash = createHash("sha256").update(picture).digest("hex");
-    const path = `${thumbnailsFolder}/${hash.slice(0, 16)}.png`;
-    await mkdir(join(root, thumbnailsFolder), { recursive: true });
-    await writeFile(join(root, path), picture);
-    return path;
-  }
-
   async #picked(element: PickedElement | undefined): Promise<void> {
     const { project, events } = this.#options;
     try {
-      if (!element) return events.picked(undefined);
-      const { kind, name, text, value, visible, enabled, picture } = element;
-      const thumbnail = await this.#saveThumbnail(picture);
-      events.picked({
-        kind,
-        name: project.secrets.mask(name),
-        locator: this.#locatorOf(element),
-        text: writeText(text, project),
-        ...(value === undefined ? {} : { value: writeText(value, project) }),
-        visible,
-        enabled,
-        ...(thumbnail === undefined ? {} : { thumbnail }),
-      });
+      events.picked(element && (await toPickedForStep(element, project)));
     } finally {
       await this.#session?.setMode(
         this.#resting === "recording" ? "record" : "off",

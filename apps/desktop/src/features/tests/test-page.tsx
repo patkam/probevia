@@ -1,8 +1,9 @@
 import type { TestSummary } from "@probevia/protocol";
-import { Play, Tags } from "lucide-react";
+import { Play, StepForward, Tags } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentRun } from "../../app/current-run.js";
+import { useDebugging } from "../../app/debugging.js";
 import { useDraft } from "../../app/drafts.js";
 import { useProjectQuery } from "../../app/engine.js";
 import { FailureText, useAttempt } from "../../app/failures.js";
@@ -11,6 +12,7 @@ import { Button, LinkButton } from "../../components/ui/button.js";
 import { Card, EmptyCard, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
 import { PageHeader } from "../../components/ui/page-header.js";
+import { useStartDebugging } from "../editor/debug-panel.js";
 import { canSave, ReviewNotice, StepEditor } from "../editor/step-editor.js";
 import { UndoButtons } from "../editor/undo.js";
 import { EnvironmentSelect } from "../runs/environment.js";
@@ -49,6 +51,10 @@ function TestDetails({
   const start = useStartRun();
   const attempt = useAttempt();
   const run = useCurrentRun();
+  const startDebugging = useStartDebugging(path, test, dataRow);
+  const { debug } = useDebugging().current;
+  const isDebugging =
+    debug !== undefined && debug.status !== "done" && debug.status !== "closed";
   const [editing, setEditing] = useState(false);
   const { file, name, tags } = test;
   const editor = useDraft(path, file);
@@ -65,6 +71,12 @@ function TestDetails({
   const runTest = async () => {
     if (unsaved && !(await save())) return;
     start({ path, tests: [test], files: [file] });
+  };
+  const cannotStart =
+    run?.status === "running" || isDebugging || (unsaved && !savable);
+  const runByStep = async () => {
+    if (!isReady || (unsaved && !(await save()))) return;
+    startDebugging(editor.draft.steps);
   };
   return (
     <>
@@ -84,9 +96,15 @@ function TestDetails({
             {t(unsaved ? "editor:save" : "editor:saved")}
           </Button>
         )}
+        {isReady && (
+          <Button disabled={cannotStart} onClick={() => void runByStep()}>
+            <StepForward size={14} aria-hidden />
+            {t("editor:runByStep")}
+          </Button>
+        )}
         <Button
           look="primary"
-          disabled={run?.status === "running" || (unsaved && !savable)}
+          disabled={cannotStart}
           onClick={() => void runTest()}
         >
           <Play size={14} fill="currentColor" aria-hidden />

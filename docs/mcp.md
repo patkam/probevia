@@ -4,6 +4,58 @@
 
 `probevia mcp` ให้ AI อย่าง Claude เปิดเว็บ ร่าง test, run test และอ่านผลผ่าน [Model Context Protocol](https://modelcontextprotocol.io) ทำงานบนเครื่องของคุณผ่าน stdio
 
+## ตั้งค่าจากแอป desktop
+
+ถ้าใช้[แอป desktop](desktop-app.md) ไม่ต้องติดตั้งคำสั่ง `probevia` แยก
+
+1. เปิด project ในแอป ไปที่ "ตั้งค่า" แล้วหาส่วน "MCP server ให้ AI ใช้ Probevia"
+2. กด "คัดลอกข้อความ" ข้อความมี path ของแอปและ project บนเครื่องคุณอยู่แล้ว
+3. วางใน `claude_desktop_config.json` ตามหัวข้อ [Claude Desktop](#claude-desktop) แล้วปิด Claude Desktop ให้สนิทและเปิดใหม่
+
+ข้อความบน Windows หน้าตาแบบนี้
+
+```json
+{
+  "mcpServers": {
+    "probevia": {
+      "command": "C:\\Users\\me\\AppData\\Local\\Probevia\\probevia-node.exe",
+      "args": [
+        "C:\\Users\\me\\AppData\\Local\\Probevia\\engine\\dist\\cli.mjs",
+        "mcp",
+        "--project",
+        "C:\\Users\\me\\shop"
+      ]
+    }
+  }
+}
+```
+
+macOS
+
+```json
+{
+  "mcpServers": {
+    "probevia": {
+      "command": "/Applications/Probevia.app/Contents/MacOS/probevia-node",
+      "args": [
+        "/Applications/Probevia.app/Contents/Resources/engine/dist/cli.mjs",
+        "mcp",
+        "--project",
+        "/Users/me/shop"
+      ]
+    }
+  }
+}
+```
+
+- Claude Desktop เปิด MCP server เอง ไม่ต้องเปิดแอป Probevia ค้างไว้
+- เอาเครื่องหมายหน้า "เปิด" ออกเพื่อหยุดรับคำสั่งจาก AI ใน project นี้ มีผลกับคำสั่งถัดไปทันที แอปเก็บค่านี้เป็น [`mcp.enabled`](config.md#mcp)
+- เพิ่มหรือลบโดเมนที่ AI เปิดได้ในส่วนเดียวกัน มีผลทันทีเช่นกัน
+- ถ้าย้ายแอปหรือ project ให้คัดลอกข้อความใหม่ บน macOS ให้ย้ายแอปเข้า Applications ก่อนคัดลอก
+- ปิด Claude Desktop ก่อนอัปเดตหรือลบแอป เพราะ MCP server ใช้ไฟล์ของแอปอยู่
+
+ถ้าไม่ใช้แอป ทำตามหัวข้อถัดไป
+
 ## เตรียมเครื่อง
 
 1. [ติดตั้ง Probevia](install.md) แล้วลอง `probevia --version` ใน terminal ใหม่
@@ -105,12 +157,29 @@ test ที่ AI บันทึกมี `needsReview: true` และยั�
 - **ไม่พบคำสั่ง `probevia` หรือ `spawn probevia ENOENT`:** โปรแกรมหาคำสั่งใน PATH ไม่เจอ เปิด Claude ใหม่หลังติดตั้ง ถ้ายังไม่ได้ ใส่ path เต็มแทนคำว่า `probevia` หาได้ด้วย `where probevia` บน Windows หรือ `which probevia` บน macOS
 - **ไม่เห็น `probevia` ใน Claude Desktop:** ตรวจว่า JSON ถูกต้องและปิดโปรแกรมสนิทแล้ว ดู log `mcp-server-probevia.log` ที่ `%APPDATA%\Claude\logs` หรือ `~/Library/Logs/Claude`
 - **บอกว่ายังไม่ได้ลง browser ทั้งที่ลงแล้ว:** ถ้าตั้ง `PLAYWRIGHT_BROWSERS_PATH` ไว้ โปรแกรมอาจไม่ส่งค่านี้ต่อ ให้ใส่ใน `env` ข้าง `args` ของ config
+- **บอกว่า MCP server ปิดอยู่:** เปิดในหน้าตั้งค่าของแอป หรือตั้ง `mcp.enabled` เป็น `true` แล้วสั่งใหม่
 - **ไม่อนุญาตให้เปิดเว็บ:** เพิ่มโดเมนใน `mcp.allowlist` แล้วสั่งใหม่ได้เลย ไม่ต้องเปิด server ใหม่
 - **ไม่พบโฟลเดอร์ project:** ใช้ path เต็มหลัง `--project`
 
 ## English
 
 `probevia mcp` lets an AI such as Claude open your site, draft tests, run them and read the results over the [Model Context Protocol](https://modelcontextprotocol.io). It runs on your computer over stdio. Tool descriptions and messages are in Thai, and Claude answers in your language.
+
+### Set up from the desktop app
+
+With the [desktop app](desktop-app.md) (Thai) you do not need the `probevia` command.
+
+1. Open your project in the app, go to Settings and find "MCP server for AI".
+2. Press "Copy text". The text already has the paths of the app and your project. It looks like the [Windows and macOS examples above](#ตั้งค่าจากแอป-desktop).
+3. Paste it into `claude_desktop_config.json` as described in [Set up Claude Desktop](#set-up-claude-desktop), quit Claude Desktop completely and open it again.
+
+- Claude Desktop starts the MCP server itself, so the Probevia app does not have to stay open.
+- Untick "On" to stop taking commands from the AI in this project. It applies from the next command. The app saves it as [`mcp.enabled`](config.md#mcp).
+- Add or remove the domains that the AI may open in the same place. That also applies at once.
+- If you move the app or the project, copy the text again. On macOS, move the app to Applications first.
+- Quit Claude Desktop before you update or remove the app, because the MCP server uses the app's files.
+
+Without the app, follow the next sections.
 
 ### Before you start
 
@@ -172,5 +241,6 @@ Tests that the AI saves have `needsReview: true` and no `expect` steps yet. Revi
 - **`probevia` not found, or `spawn probevia ENOENT`:** the app cannot find the command in its PATH. Restart Claude after installing. If that does not help, use the full path instead of `probevia`. Find it with `where probevia` on Windows or `which probevia` on macOS.
 - **`probevia` is missing in Claude Desktop:** check that the JSON is valid and that you quit the app completely. Read `mcp-server-probevia.log` in `%APPDATA%\Claude\logs` or `~/Library/Logs/Claude`.
 - **It says that no browser is installed, but one is:** if you set `PLAYWRIGHT_BROWSERS_PATH`, the app may not pass it on. Add it under `env`, next to `args`.
+- **It says that the MCP server is off:** turn it on in the Settings of the app, or set `mcp.enabled` to `true`, and ask again.
 - **A site is not allowed:** add its domain to `mcp.allowlist` and ask again. No restart is needed.
 - **The project folder is not found:** use a full path after `--project`.

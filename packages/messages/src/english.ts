@@ -277,6 +277,9 @@ export const english: Readonly<Record<string, string>> = {
     "The tags of a TypeScript test can be changed only in its file",
   'มีไฟล์ {0} อยู่ในชุด "{1}" แล้ว': 'The suite "{1}" already has a file named {0}',
   "browser ที่ใช้ลองปิดไปแล้ว": "The browser used for trying it is closed",
+  "browser นี้ run ทีละ step ไม่ได้": "This browser cannot run step by step",
+  "ไม่ได้หยุดรออยู่ที่ step ไหน": "The test is not waiting at a step",
+  ลองได้ตอนที่หยุดรออยู่เท่านั้น: "You can only try it while the test is waiting",
   "browser นี้อัดการใช้งานไม่ได้": "This browser cannot record what you do",
   "ใส่ URL ที่จะเริ่มแบบเต็ม เช่น https://shop.example.com":
     "Enter the full start URL, such as https://shop.example.com",

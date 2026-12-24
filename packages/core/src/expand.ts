@@ -43,6 +43,7 @@ export interface ExpandedStep {
   origin: StepOrigin;
   complete?: CompleteStep;
   pools?: readonly string[];
+  fileStep?: number;
 }
 
 export interface ExpandOptions {
@@ -76,6 +77,7 @@ interface Frame extends Reader {
   calls: FlowCall[];
   field: StepField;
   timeout?: string;
+  fileStep?: number;
 }
 
 export const lastDownloadName = "lastDownload";
@@ -260,7 +262,12 @@ export function expandSteps(
     };
   };
 
-  const visitUse = (frame: Frame, step: StepOf<"use">, path: Path) => {
+  const visitUse = (
+    frame: Frame,
+    step: StepOf<"use">,
+    path: Path,
+    fileStep: number,
+  ) => {
     const problem = problemWith(frame, step.use);
     if (problem !== undefined) {
       report(frame.calls, [frame.source.at([...path, "use"], problem)]);
@@ -284,6 +291,7 @@ export function expandSteps(
       steps: loaded.flow.steps,
       field: "steps",
       calls,
+      fileStep,
       ...(timeout === undefined ? {} : { timeout }),
     });
   };
@@ -292,8 +300,9 @@ export function expandSteps(
     for (const [index, step] of frame.steps.entries()) {
       if (!isEnabled(step)) continue;
       const path = [frame.field, index];
+      const { fileStep = index } = frame;
       if ("use" in step) {
-        visitUse(frame, step, path);
+        visitUse(frame, step, path, fileStep);
         continue;
       }
       const resolved = resolve(frame, step, path);
@@ -313,6 +322,7 @@ export function expandSteps(
       const pools = poolsOf(frame, resolved.runtimeNames);
       expanded.push({
         step: withTimeout(resolved.value),
+        fileStep,
         ...(pools.length > 0 ? { pools } : {}),
         ...(resolved.runtimeNames.length > 0
           ? {

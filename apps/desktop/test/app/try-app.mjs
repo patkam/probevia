@@ -4,6 +4,7 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright-core";
+import { checkMcp } from "./mcp.mjs";
 import {
   closeWindow,
   descendantsOf,
@@ -46,6 +47,17 @@ async function prepareProject() {
     join(dataFolder, identifier, "probevia.json"),
     JSON.stringify({ state }),
   );
+  return project;
+}
+
+async function checkBundledMcp(project) {
+  const contents = resolve(command, "../..");
+  const cli = join(contents, "Resources/engine/dist/cli.mjs");
+  const probevia = {
+    command: join(contents, "MacOS/probevia-node"),
+    args: [cli, "mcp", "--project", project],
+  };
+  await checkMcp(JSON.stringify({ mcpServers: { probevia } }));
 }
 
 async function openApp() {
@@ -123,6 +135,10 @@ async function runOneTest(page) {
   await page.getByRole("table").waitFor();
   await page.screenshot({ path: join(pictures, "tests.png") });
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const mcp = page.getByRole("region", { name: "MCP server for AI" });
+  await checkMcp(await mcp.locator("pre").textContent());
+  await mcp.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(pictures, "settings-mcp.png") });
   await page.getByRole("button", { name: "ไทย" }).first().click();
   await page.getByRole("heading", { name: "ตั้งค่า" }).waitFor();
   await page.screenshot({ path: join(pictures, "settings-th.png") });
@@ -138,7 +154,7 @@ async function startAllTests(page) {
 }
 
 await mkdir(pictures, { recursive: true });
-await prepareProject();
+const project = await prepareProject();
 const shop = spawn(process.execPath, [
   join(root, "examples/demo-shop/server.mjs"),
 ]);
@@ -150,6 +166,7 @@ try {
   }
   await closeAndCheck(first, closeWindow);
   if (!args.includes("dev")) {
+    if (process.platform === "darwin") await checkBundledMcp(project);
     const second = await openApp();
     if (second.page) await startAllTests(second.page);
     await closeAndCheck(second, (pid) => process.kill(pid, "SIGKILL"));

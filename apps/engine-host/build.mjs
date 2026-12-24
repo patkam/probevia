@@ -13,8 +13,12 @@ const separate = ["playwright-core", "ffmpeg-static"];
 await rm(out, { recursive: true, force: true });
 await mkdir(bundle, { recursive: true });
 await build({
-  entryPoints: [join(root, "src/main.ts")],
-  outfile: join(bundle, "main.mjs"),
+  entryPoints: {
+    main: join(root, "src/main.ts"),
+    cli: join(packages, "cli/src/main.ts"),
+  },
+  outdir: bundle,
+  outExtension: { ".js": ".mjs" },
   bundle: true,
   platform: "node",
   format: "esm",
