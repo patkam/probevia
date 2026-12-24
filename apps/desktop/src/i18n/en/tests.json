@@ -35,7 +35,7 @@
   "noMatch": "No tests match the filters",
   "clearFilters": "Clear filters",
   "problems": "These files cannot be read",
-  "editTitle": "Edit name, tags and suite",
+  "editTitle": "Name and tags",
   "tags": "Tags",
   "tagsHelp": "Type and press Enter to add",
   "addTag": "Add tag",
