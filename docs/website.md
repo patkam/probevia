@@ -26,13 +26,14 @@ release notes เขียนภาษาไทยก่อน แล้วต�
 
 ## Deploy บน Vercel
 
-สร้างสอง project จาก repo เดียวกัน ตั้ง Root Directory เป็น `apps/web` และ `apps/docs` ค่าที่เหลืออยู่ใน `vercel.json`
+มีสอง project จาก repo เดียวกัน คือ `probevia` (Root Directory `apps/web`, <https://probevia.vercel.app>) และ `probevia-docs` (`apps/docs`, <https://probevia-docs.vercel.app>) ค่าที่เหลืออยู่ใน `vercel.json` ทุกครั้งที่ merge เข้า `main` เว็บอัปเดตเอง
 
-| ค่า                     | ใส่ที่                       | ความหมาย                             |
-| ---------------------- | ------------------------- | ------------------------------------ |
-| `NEXT_PUBLIC_WEB_URL`  | ทั้งสอง project             | ที่อยู่ของเว็บไซต์ เช่น `https://...`       |
-| `NEXT_PUBLIC_DOCS_URL` | ทั้งสอง project             | ที่อยู่ของ Docs                          |
-| `GITHUB_TOKEN`         | project ของ `apps/web`    | ไม่บังคับ ใช้เมื่อติด rate limit ของ GitHub |
-| `WEB_DEPLOY_HOOK`      | secret ของ GitHub Actions | URL ของ Deploy Hook ของ `apps/web`   |
+| ค่า                             | ใส่ที่                       | ความหมาย                               |
+| ------------------------------ | ------------------------- | -------------------------------------- |
+| `NEXT_PUBLIC_WEB_URL`          | ทั้งสอง project             | ที่อยู่ของเว็บไซต์ เช่น `https://...`         |
+| `NEXT_PUBLIC_DOCS_URL`         | ทั้งสอง project             | ที่อยู่ของ Docs                            |
+| `ENABLE_EXPERIMENTAL_COREPACK` | ทั้งสอง project             | ใส่ `1` ให้ Vercel ใช้ pnpm รุ่นเดียวกับ repo |
+| `GITHUB_TOKEN`                 | project ของ `apps/web`    | ไม่บังคับ ใช้เมื่อติด rate limit ของ GitHub   |
+| `WEB_DEPLOY_HOOK`              | secret ของ GitHub Actions | URL ของ Deploy Hook ของ `apps/web`     |
 
 Vercel ข้ามการ build เมื่อไม่มีไฟล์ที่เกี่ยวข้องเปลี่ยน ถ้าไม่ได้ตั้ง `WEB_DEPLOY_HOOK` ต้องกด Redeploy เองหลังออกรุ่นใหม่
