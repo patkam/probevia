@@ -20,6 +20,7 @@ const pages: Record<string, string> = {
 <a href="/terms" target="_blank">เงื่อนไข</a>
 <a href="/terms" target="_blank" rel="noopener noreferrer">เงื่อนไขแบบปลอดภัย</a>
 <button onclick="setTimeout(() => window.open('/pay'), 300)">จ่ายเงิน</button>
+<button onclick="window.open('/closing')">ปิดเอง</button>
 <output id="said"></output>
 <p id="order">เลขที่คำสั่งซื้อ:  #A-1042  วันนี้</p>
 <p id="late"></p><p id="empty"></p>
@@ -29,6 +30,8 @@ setTimeout(() => { late.textContent = 'รหัส 77' }, 400)</script>`,
   "/leave": `<h1>ร่าง</h1><input aria-label="หัวข้อ">
 <script>addEventListener("beforeunload", (event) => event.preventDefault())</script>`,
   "/terms": "<h1>เงื่อนไขการใช้งาน</h1><p>ข้อ 1</p>",
+  "/closing": `<h1>กำลังปิด</h1><p id="none"></p>
+<script>setTimeout(() => window.close(), 600)</script>`,
   "/pay": `<h1>ชำระเงิน</h1><button onclick="window.close()">ยืนยัน</button>
 <script>addEventListener("keydown", ({ key }) => key === "Escape" && window.close())</script>`,
 };
@@ -208,6 +211,21 @@ it(
       "ไม่มีแท็บที่ 2 ตอนนี้เปิดอยู่ 1 แท็บ",
     );
     await expect(run({ tab: "close" })).rejects.toThrow("เหลือแท็บเดียว");
+  },
+  newBrowserTestMs,
+);
+
+it.each<[string, Step]>([
+  ["looks for an element", heading("ร้านค้า")],
+  ["checks the address", { expect: { url: { matches: "/$" } } }],
+  ["reads a value", { read: { from: { css: "#order" }, saveAs: "order" } }],
+  ["clicks", click("ไม่ถาม")],
+])(
+  "goes on in the tab before when the tab closes while a step %s",
+  async (_, step) => {
+    await run(click("ปิดเอง"), { tab: 2 }, heading("กำลังปิด"));
+    await run(step);
+    await run(heading("ร้านค้า"));
   },
   newBrowserTestMs,
 );

@@ -44,8 +44,24 @@ export class StepRunner {
   }
 
   async execute(step: Step, context: StepContext): Promise<void> {
-    const page = this.#page;
-    const clock = new StepClock(context);
+    let page = this.#page;
+    const clock = new StepClock(context, () => page.isClosed());
+    for (;;) {
+      try {
+        return await this.#run(step, page, clock, context);
+      } catch (error) {
+        if (!page.isClosed() || this.#tabs.open.length === 0) throw error;
+        page = this.#page;
+      }
+    }
+  }
+
+  async #run(
+    step: Step,
+    page: Page,
+    clock: StepClock,
+    context: StepContext,
+  ): Promise<void> {
     if ("goto" in step) return this.#goto(step.goto, clock);
     if ("click" in step) {
       return this.#act(step.click, clock, (element, timeout) =>

@@ -8,9 +8,11 @@ const longestFallbackDelayMs = 2000;
 export class StepClock {
   readonly #started = performance.now();
   readonly #context: StepContext;
+  readonly #pageClosed: () => boolean;
 
-  constructor(context: StepContext) {
+  constructor(context: StepContext, pageClosed = () => false) {
     this.#context = context;
+    this.#pageClosed = pageClosed;
   }
 
   get remainingMs(): number {
@@ -32,6 +34,7 @@ export class StepClock {
     for (;;) {
       const problem = await check().catch(toStepError);
       if (problem === undefined) return;
+      if (this.#pageClosed()) throw problem;
       if (this.#context.signal.aborted || this.remainingMs <= intervalMs) {
         throw problem.reworded(
           (message) => `${message} (รอ ${this.#context.timeoutMs} ms)`,
