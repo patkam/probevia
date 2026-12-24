@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
@@ -6,8 +7,15 @@ import {
   type SessionOptions,
 } from "@probevia/core";
 import type { Step } from "@probevia/schema";
-import { chromium, firefox, webkit } from "playwright-core";
+import {
+  type BrowserContext,
+  chromium,
+  firefox,
+  type Page,
+  webkit,
+} from "playwright-core";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { Dialogs } from "../src/dialogs.js";
 import { webDriver } from "../src/index.js";
 import { StepRunner } from "../src/steps.js";
 import { Tabs } from "../src/tabs.js";
@@ -37,6 +45,8 @@ setTimeout(() => { late.textContent = 'รหัส 77' }, 400)</script>`,
   "/leave": `<h1>ร่าง</h1><input aria-label="หัวข้อ">
 <script>addEventListener("beforeunload", (event) => event.preventDefault())</script>`,
   "/terms": "<h1>เงื่อนไขการใช้งาน</h1><p>ข้อ 1</p>",
+  "/leaving": `<p id="going"></p>
+<script>setTimeout(() => going.remove(), 300)</script>`,
   "/closing": `<h1>กำลังปิด</h1><p id="none"></p>
 <script>setTimeout(() => window.close(), 600)</script>`,
   "/pay": `<h1>ชำระเงิน</h1><button onclick="window.close()">ยืนยัน</button>
@@ -222,35 +232,76 @@ it(
   newBrowserTestMs,
 );
 
-it(
-  "accepts a key that closes the tab before the browser says so",
-  async () => {
-    const browser = await { chromium, firefox, webkit }[testedBrowser].launch();
+async function withTwoTabs(
+  use: (tabs: Tabs, first: Page, second: Page) => Promise<void>,
+): Promise<void> {
+  const browser = await { chromium, firefox, webkit }[testedBrowser].launch();
+  try {
     const context = await browser.newContext();
     const first = await context.newPage();
     const tabs = new Tabs(first);
-    const page = await context.newPage();
-    tabs.visit(page);
-    vi.spyOn(page.keyboard, "press").mockImplementation(async () => {
-      setTimeout(() => page.close(), 50);
-      throw new Error("Protocol error (Input.dispatchKeyEvent): Page closed");
-    });
-    await new StepRunner(tabs, {} as SessionOptions).execute(
-      { press: "Escape" },
-      {
-        timeoutMs: 5000,
-        signal: AbortSignal.timeout(5000),
-        usedFallback: () => {},
-        attachScreenshot: async () => {},
-        saveValue: () => {},
-        saveDownload: async () => {},
-      },
-    );
-    expect(tabs.open).toEqual([first]);
+    const second = await context.newPage();
+    tabs.visit(second);
+    await use(tabs, first, second);
+  } finally {
     await browser.close();
-  },
+  }
+}
+
+const runIn = (tabs: Tabs, step: Step) =>
+  new StepRunner(tabs, {} as SessionOptions).execute(step, {
+    timeoutMs: 5000,
+    signal: AbortSignal.timeout(5000),
+    usedFallback: () => {},
+    attachScreenshot: async () => {},
+    saveValue: () => {},
+    saveDownload: async () => {},
+  });
+
+it(
+  "accepts a key that closes the tab before the browser says so",
+  () =>
+    withTwoTabs(async (tabs, first, second) => {
+      vi.spyOn(second.keyboard, "press").mockImplementation(async () => {
+        setTimeout(() => second.close(), 50);
+        throw new Error("Protocol error (Input.dispatchKeyEvent): Page closed");
+      });
+      await runIn(tabs, { press: "Escape" });
+      expect(tabs.open).toEqual([first]);
+    }),
   newBrowserTestMs,
 );
+
+it(
+  "closes a tab even when the browser cannot bring the other one to the front",
+  () =>
+    withTwoTabs(async (tabs, first) => {
+      const show = vi
+        .spyOn(first, "bringToFront")
+        .mockRejectedValue(new Error("page.bringToFront: Target crashed"));
+      await runIn(tabs, { tab: "close" });
+      expect(show).toHaveBeenCalledOnce();
+      expect(tabs.current).toBe(first);
+    }),
+  newBrowserTestMs,
+);
+
+it("ignores a dialog that is gone before its answer", async () => {
+  const context = new EventEmitter();
+  new Dialogs(context as unknown as BrowserContext);
+  const dismiss = vi.fn().mockRejectedValue(new Error("No dialog is showing"));
+  context.emit("dialog", { type: () => "alert", dismiss });
+  await expect
+    .poll(() => dismiss.mock.settledResults[0]?.type)
+    .toBe("rejected");
+});
+
+it("keeps the reason of a failed read when the element goes away", async () => {
+  await run({ goto: "/leaving" });
+  await expect(
+    run(800, { read: { from: { css: "#going" }, saveAs: "x" } }),
+  ).rejects.toThrow("ไม่มีข้อความให้เก็บ");
+});
 
 it.each<[string, Step]>([
   ["looks for an element", heading("ร้านค้า")],
