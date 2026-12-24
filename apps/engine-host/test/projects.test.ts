@@ -122,6 +122,20 @@ describe("settings", () => {
     expect(JSON.stringify(settings)).not.toContain("very-secret");
   });
 
+  it("saves a secret without answering with it", async () => {
+    const { client } = await engine();
+    const path = await shop({
+      "tests/a.probe.yaml":
+        "name: a\nsteps:\n  - type: { into: { label: x }, text: '${env.QA_PASSWORD}' }\n",
+    });
+    const secret = { path, name: "QA_PASSWORD", value: "very-secret" };
+    expect(await client.call("secret.save", secret)).toBeNull();
+    const settings = await client.call("project.settings", { path });
+    expect(settings.secrets).toEqual([{ name: "QA_PASSWORD", missingIn: [] }]);
+    const broken = client.call("secret.save", { ...secret, value: "a\nb" });
+    await expect(broken).rejects.toMatchObject({ reason: "invalidRequest" });
+  });
+
   it("writes changes that the CLI then reads", async () => {
     const { client } = await engine();
     const path = await shop();

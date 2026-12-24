@@ -69,7 +69,7 @@ function ProjectScreen({ screen, path }: { screen: Screen; path: string }) {
         />
       );
     case "settings":
-      return <SettingsPage path={path} />;
+      return <SettingsPage path={path} secret={screen.secret} />;
     case "projects":
       return <ManageProjectsPage />;
   }

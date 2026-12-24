@@ -89,6 +89,11 @@ export const methodParams = {
     changes: z.array(configChange).min(1),
   }),
   "project.changeUrl": z.strictObject({ path, url: nonEmptyString }),
+  "secret.save": z.strictObject({
+    path,
+    name: z.string().regex(/^[A-Za-z_]\w*$/),
+    value: z.string().regex(/^[^\r\n]+$/),
+  }),
   "mcp.latestLog": z.strictObject({ path }),
   "project.create": z.strictObject({
     location: path,
@@ -283,6 +288,7 @@ export interface MethodResults {
   "project.settings": ProjectSettings;
   "project.update": ProjectSettings;
   "project.changeUrl": ProjectSettings;
+  "secret.save": null;
   "mcp.latestLog": { file: string | null };
   "project.create": ProjectSummary;
   "project.watch": null;

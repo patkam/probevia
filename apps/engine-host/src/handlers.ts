@@ -11,6 +11,7 @@ import {
   openData,
   removeDataRow,
   saveFlow,
+  saveSecret,
   saveSteps,
   setDataCell,
   setKeepSession,
@@ -106,6 +107,10 @@ export function createHandlers(
         await changeUrl(path, url);
         return settingsOf(path);
       }),
+    "secret.save": async ({ path, ...secret }) => {
+      await inTurn(() => saveSecret(path, secret, processEnv));
+      return null;
+    },
     "project.create": (params) => create(params, defaultBrowser()),
     "project.watch": async ({ path }) => {
       watcher.watch(path);
