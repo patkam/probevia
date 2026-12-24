@@ -4,6 +4,7 @@ import { discoverTests, isTypeScriptTest, testFileName } from "./discover.js";
 import { suiteOf } from "./edit-test.js";
 import { findFlowUsage, loadFlows } from "./flows.js";
 import { readText } from "./replace-file.js";
+import { type LastResult, listLastResults } from "./run-history.js";
 import { parseTest, type StepField, stepFields } from "./test-loader.js";
 import { TypeScriptFile } from "./typescript-source.js";
 
@@ -11,6 +12,7 @@ export interface SurveyedTest {
   file: string;
   suite: string;
   name: string;
+  namedInCode: boolean;
   tags: string[];
   browsers?: Browser[];
   steps?: { phase: StepField; step: Step }[];
@@ -36,6 +38,7 @@ async function survey(root: string, file: string): Promise<SurveyedTest[]> {
     return source.outline().map(({ name, tags }) => ({
       ...place,
       name: name ?? testFileName(file),
+      namedInCode: name === undefined,
       tags,
       written: "typescript",
       needsReview: false,
@@ -50,6 +53,7 @@ async function survey(root: string, file: string): Promise<SurveyedTest[]> {
     {
       ...place,
       name: test.name,
+      namedInCode: false,
       tags: test.tags ?? [],
       ...(test.browsers ? { browsers: test.browsers } : {}),
       steps,
@@ -87,4 +91,35 @@ export async function surveyTests(root: string): Promise<TestSurvey> {
     })),
     problems,
   };
+}
+
+export function findWritten(
+  tests: readonly SurveyedTest[],
+  file: string,
+  name: string,
+): SurveyedTest | undefined {
+  const inFile = tests.filter((test) => test.file === file);
+  return (
+    inFile.find((test) => !test.namedInCode && test.name === name) ??
+    inFile.find(({ namedInCode }) => namedInCode)
+  );
+}
+
+export async function lastResultsOf(
+  resultsDir: string,
+  tests: readonly SurveyedTest[],
+): Promise<Map<SurveyedTest, LastResult>> {
+  const found = new Map<SurveyedTest, LastResult>();
+  for (const { file, name, ...result } of await listLastResults(resultsDir)) {
+    const test = findWritten(tests, file, name);
+    if (!test) continue;
+    const other = found.get(test);
+    const [newest, older] =
+      other && other.startedAt > result.startedAt
+        ? [other, result]
+        : [result, other];
+    const failed = older?.runId === newest.runId && older.status === "failed";
+    found.set(test, failed ? { ...newest, status: "failed" } : newest);
+  }
+  return found;
 }
