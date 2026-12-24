@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 const [older, newer, signature] = process.argv
   .slice(2)
@@ -50,7 +51,23 @@ async function msiexec(action, target) {
     console.error(text.split("\n").slice(-120).join("\n"));
     throw new Error(`msiexec ${action} ended with ${status}`);
   }
-  return ((performance.now() - begin) / 1000).toFixed(1);
+  const seconds = ((performance.now() - begin) / 1000).toFixed(1);
+  if (action === "/i") {
+    check(
+      "it does not search every open file of the computer",
+      (await readFile(log, "utf16le")).includes(
+        "Disabled by MSIRESTARTMANAGERCONTROL property",
+      ),
+    );
+  }
+  return seconds;
+}
+
+function leaveOpen(folder) {
+  const start = (name, ...args) =>
+    spawn(join(folder, name), args, { stdio: "ignore" });
+  start("probevia-desktop.exe");
+  start("probevia-node.exe", "-e", "setInterval(() => {}, 1000)");
 }
 
 async function sizeOf(folder) {
@@ -151,7 +168,12 @@ check(
 tryCommand(manifest.version, "smoke");
 tryIn(InstallLocation, "try-app.mjs", "--reopen");
 
-console.log(`older version is back in ${await msiexec("/i", older)} s`);
+leaveOpen(InstallLocation);
+await sleep(15_000);
+console.log(
+  `older version is back in ${await msiexec("/i", older)} s, over an open app`,
+);
+spawnSync("taskkill", ["/F", "/IM", "probevia-*"], { stdio: "inherit" });
 check(
   `it is ${before.DisplayVersion} again`,
   installedApps()[0].DisplayVersion === before.DisplayVersion,

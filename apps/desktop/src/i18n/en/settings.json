@@ -139,7 +139,7 @@
     "dialogTitle": "Update to Probevia {{version}}",
     "youHave": "You have version {{version}}. Your projects and results stay after the update.",
     "whatIsNew": "What is new",
-    "howItGoes": "After the download the app closes, installs and opens again. Any probevia command or MCP server still running closes too. If Windows asks for administrator rights, choose Yes.",
+    "howItGoes": "After the download the app closes, installs and opens again. On some computers this takes several minutes, so wait and do not open the app yourself. Any probevia command or MCP server still running closes too. If Windows asks for administrator rights, choose Yes.",
     "later": "Later",
     "install": "Update and reopen",
     "busy": "Wait for the run or recording to finish, or stop it, before you update",
