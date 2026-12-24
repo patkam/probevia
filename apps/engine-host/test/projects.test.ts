@@ -289,13 +289,20 @@ describe("watching", () => {
 
   it("tells when the folder of a run is deleted", async () => {
     const { client, next } = await engine();
-    const run = "probevia-results/20261223-000001-aaaaaa";
-    const path = await shop({ [`${run}/notes.txt`]: "" });
+    const runs = Array.from(
+      { length: 20 },
+      (_, index) => `probevia-results/20261223-0000${index + 10}-aaaaaa`,
+    );
+    const path = await shop(
+      Object.fromEntries(runs.map((run) => [`${run}/notes.txt`, ""])),
+    );
     await new Promise((resolve) => setTimeout(resolve, 1000));
     await client.call("project.watch", { path });
-    const change = next("projectChanged");
-    await rm(join(path, run), { recursive: true });
-    expect(await change).toMatchObject({ path });
+    const remove = async () => {
+      const run = runs.pop();
+      if (run) await rm(join(path, run), { recursive: true });
+    };
+    expect(await seenChange(next, remove)).toMatchObject({ path });
   });
 
   it("says nothing when the app only reads the results", async () => {
