@@ -4,7 +4,11 @@ import { type DriverSession, defaultSettings } from "@probevia/core";
 import type { Step } from "@probevia/schema";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { webDriver } from "../src/index.js";
-import { newBrowserStepMs, testedBrowser } from "./tested-browser.js";
+import {
+  newBrowserStepMs,
+  newBrowserTestMs,
+  testedBrowser,
+} from "./tested-browser.js";
 
 const pages: Record<string, string> = {
   "/": `<h1>ร้านค้า</h1>
@@ -25,7 +29,8 @@ setTimeout(() => { late.textContent = 'รหัส 77' }, 400)</script>`,
   "/leave": `<h1>ร่าง</h1><input aria-label="หัวข้อ">
 <script>addEventListener("beforeunload", (event) => event.preventDefault())</script>`,
   "/terms": "<h1>เงื่อนไขการใช้งาน</h1><p>ข้อ 1</p>",
-  "/pay": `<h1>ชำระเงิน</h1><button onclick="window.close()">ยืนยัน</button>`,
+  "/pay": `<h1>ชำระเงิน</h1><button onclick="window.close()">ยืนยัน</button>
+<script>addEventListener("keydown", ({ key }) => key === "Escape" && window.close())</script>`,
 };
 
 let server: Server;
@@ -184,14 +189,28 @@ it("works in a new tab and comes back", async () => {
   await run({ tab: "close" });
 });
 
-it("waits for a tab that opens late, and returns when it closes itself", async () => {
-  await run(click("จ่ายเงิน"), { tab: 2 }, heading("ชำระเงิน"), click("ยืนยัน"));
-  await run({ tab: 1 }, heading("ร้านค้า"));
-  await expect(run(300, { tab: 2 })).rejects.toThrow(
-    "ไม่มีแท็บที่ 2 ตอนนี้เปิดอยู่ 1 แท็บ",
-  );
-  await expect(run({ tab: "close" })).rejects.toThrow("เหลือแท็บเดียว");
-});
+it(
+  "waits for a tab that opens late, and returns when it closes itself",
+  async () => {
+    await run(click("จ่ายเงิน"), { tab: 2 }, heading("ชำระเงิน"), click("ยืนยัน"));
+    await run({ tab: 1 }, heading("ร้านค้า"));
+    await run(
+      click("จ่ายเงิน"),
+      { tab: 2 },
+      {
+        press: { key: "Enter", into: { role: "button", name: "ยืนยัน" } },
+      },
+    );
+    await run(heading("ร้านค้า"));
+    await run(click("จ่ายเงิน"), { tab: 2 }, heading("ชำระเงิน"));
+    await run({ press: "Escape" }, heading("ร้านค้า"));
+    await expect(run(300, { tab: 2 })).rejects.toThrow(
+      "ไม่มีแท็บที่ 2 ตอนนี้เปิดอยู่ 1 แท็บ",
+    );
+    await expect(run({ tab: "close" })).rejects.toThrow("เหลือแท็บเดียว");
+  },
+  newBrowserTestMs,
+);
 
 it("reads text, a field and a part of a text", async () => {
   await run(

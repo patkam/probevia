@@ -28,17 +28,24 @@ export async function readValue(
   if (await isPasswordField(element)) {
     throw new StepError(`${description}: เก็บค่าจากช่องรหัสผ่านไม่ได้`);
   }
+  let problem: StepError | undefined;
   await clock.poll(async () => {
-    const text = collapse(await shownIn(element, clock.remainingMs));
+    const shown = await shownIn(element, clock.remainingMs).catch((error) => {
+      if (problem) return undefined;
+      throw error;
+    });
+    if (shown === undefined) return problem;
+    const text = collapse(shown);
     const value = partOf(text, match);
     if (value !== undefined) {
       saveValue(saveAs, value);
       return undefined;
     }
-    return new StepError(
+    problem = new StepError(
       text === ""
         ? `${description}: ไม่มีข้อความให้เก็บ`
         : `${description}: ไม่พบส่วนที่ตรงกับ /${match}/ ใน "${text}"`,
     );
+    return problem;
   });
 }
