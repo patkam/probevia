@@ -34,6 +34,7 @@ jobs:
           - os: macos
             app: apps/desktop/src-tauri/target/release/bundle/macos/Probevia.app/Contents/MacOS/probevia-desktop
             bundle: apps/desktop/src-tauri/target/release/bundle/macos/Probevia.app
+            build: --bundles app
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4

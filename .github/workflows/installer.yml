@@ -115,9 +115,50 @@ jobs:
           path: app-pictures
           retention-days: 14
 
+  mac:
+    name: .dmg on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            chip: aarch64
+          - os: macos-15-intel
+            chip: x64
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: build the .dmg
+        run: |
+          sw_vers
+          pnpm tauri build --bundles dmg
+      - name: keep only what a new Mac has
+        run: |
+          rm -rf apps/desktop/src-tauri/target/release/bundle/macos ~/Library/Caches/ms-playwright
+          ls -d /Applications/Google\ Chrome.app
+      - name: install the app from the .dmg and run tests with it
+        run: node apps/desktop/test/app/try-dmg.mjs apps/desktop/src-tauri/target/release/bundle/dmg/*_${{ matrix.chip }}.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-${{ matrix.chip }}
+          path: apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
-    needs: try
+    needs: [try, mac]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -129,6 +170,11 @@ jobs:
         with:
           name: msi
           path: msi
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: dmg-*
+          path: dmg
+          merge-multiple: true
       - name: draft the release
         run: |
           version=$(jq -r .version apps/desktop/package.json)
@@ -137,8 +183,10 @@ jobs:
             exit 1
           fi
           test -f "msi/Probevia_${version}_x64_en-US.msi"
+          test -f "dmg/Probevia_${version}_aarch64.dmg"
+          test -f "dmg/Probevia_${version}_x64.dmg"
           if gh release view "v$version" > /dev/null 2>&1; then
             echo "::notice::the release v$version is already there, so it was left as it is"
             exit 0
           fi
-          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Probevia $version" --notes-file "docs/releases/$version.md" msi/*.msi
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Probevia $version" --notes-file "docs/releases/$version.md" msi/*.msi dmg/*.dmg

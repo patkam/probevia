@@ -1,7 +1,7 @@
 # ติดตั้ง
 
-- **QA ที่ใช้แอป:** ใช้[ตัวติดตั้งของแอป](#แอปบน-windows) มีคำสั่ง `probevia` มาด้วย
-- **ใช้แค่ terminal หรือใช้ macOS:** ใช้[สคริปต์](#cli-ด้วยสคริปต์)
+- **QA ที่ใช้แอป:** ใช้ตัวติดตั้งของแอปบน [Windows](#แอปบน-windows) หรือ [macOS](#แอปบน-macos)
+- **ใช้แค่ terminal:** ใช้[สคริปต์](#cli-ด้วยสคริปต์)
 
 ## แอปบน Windows
 
@@ -20,6 +20,20 @@ test ใช้ Chrome หรือ Edge ที่มีในเครื่อ�
 - **เคยลง CLI ด้วยสคริปต์:** คำสั่ง `probevia` จะเป็นของตัวที่อยู่ก่อนใน PATH ให้[ถอนตัวที่ลงด้วยสคริปต์](#ถอนการติดตั้ง)ถ้าไม่ใช้แล้ว
 
 ขนาดไฟล์และเวลาติดตั้งอยู่ใน [release notes](releases/0.1.0.md)
+
+## แอปบน macOS
+
+ไฟล์ `.dmg` สำหรับ macOS 14 (Sonoma) ขึ้นไป มีสองไฟล์ เลือกตามชิปของเครื่อง ดูได้ที่เมนู Apple > About This Mac ไม่ต้องลง Node.js หรือ Rust เพิ่ม
+
+1. ดาวน์โหลด `Probevia_รุ่น_aarch64.dmg` สำหรับ Apple silicon หรือ `Probevia_รุ่น_x64.dmg` สำหรับ Intel จาก [Releases](https://github.com/patkam/probevia/releases) ถ้ายังไม่มีไฟล์ของ macOS ให้เปิดผลล่าสุดของ [workflow installer](https://github.com/patkam/probevia/actions/workflows/installer.yml) แล้วดาวน์โหลด artifact ชื่อ `dmg-aarch64` หรือ `dmg-x64`
+2. เปิดไฟล์ แล้วลาก Probevia ไปที่ Applications
+3. เปิด Probevia จาก Applications ครั้งแรก macOS จะไม่ยอมเปิด เพราะ Apple ยังไม่ได้ตรวจแอปนี้ ให้ปิดข้อความนั้น แล้วไปที่ System Settings > Privacy & Security เลื่อนลงมากด **Open Anyway** ทำครั้งเดียว และทำเฉพาะกับไฟล์ที่ดาวน์โหลดจาก repo นี้
+
+test ใช้ Chrome หรือ Edge ที่มีในเครื่อง ถ้าไม่มีทั้งคู่ ดาวน์โหลด Chromium ได้ในหน้าตั้งค่าของแอป
+
+- **คำสั่ง `probevia`:** แอปบน macOS ไม่ได้เพิ่มคำสั่งใน terminal ให้ ถ้าจะใช้ ให้ลง [CLI ด้วยสคริปต์](#cli-ด้วยสคริปต์)
+- **อัปเดต:** ปิดแอป แล้วลากรุ่นใหม่ทับใน Applications project และรายการ project ในแอปอยู่เหมือนเดิม
+- **ถอน:** ลาก Probevia จาก Applications ไปที่ถังขยะ โฟลเดอร์ project ของคุณไม่ถูกลบ การตั้งค่าของแอปอยู่ใน `~/Library/Application Support/dev.probevia.desktop` และ browser ที่ดาวน์โหลดอยู่ใน `~/Library/Caches/ms-playwright` ลบเองได้
 
 ## CLI ด้วยสคริปต์
 

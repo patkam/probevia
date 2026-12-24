@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { chmod, copyFile, cp, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -27,3 +28,16 @@ await chmod(node, 0o755);
 await cp(join(app, "../engine-host/dist"), join(target, "files"), {
   recursive: true,
 });
+
+if (process.platform === "darwin") {
+  const identity = process.env.APPLE_SIGNING_IDENTITY || "-";
+  const time = identity === "-" ? "--timestamp=none" : "--timestamp";
+  execFileSync(
+    "codesign",
+    [
+      ...["--force", "--options", "runtime", time, "--sign", identity],
+      join(target, "files/node_modules/ffmpeg-static/ffmpeg"),
+    ],
+    { stdio: "inherit" },
+  );
+}
