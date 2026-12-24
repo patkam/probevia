@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Directory Id="CommandFolder" Name="cli">
+        <Component Id="ProbeviaCommand" Guid="b1f3a0c4-7d25-4f0e-8c61-52f9d7e3a918" Win64="yes">
+          <File Id="ProbeviaCommandFile" Source="$(sys.SOURCEFILEDIR)probevia.cmd" KeyPath="yes" />
+          <Environment Id="ProbeviaCommandPath" Name="PATH" Value="[CommandFolder]" Action="set" Part="last" System="yes" Permanent="no" />
+        </Component>
+      </Directory>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

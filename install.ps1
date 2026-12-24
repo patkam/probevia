@@ -25,7 +25,13 @@ param([switch]$Uninstall)
   $mark = Join-Path $installHome 'installed-by-script'
 
   function Invoke-Tool([string]$Command, [string[]]$Arguments) {
-    & $Command @Arguments | Out-Host
+    $previousEncoding = [Console]::OutputEncoding
+    try {
+      [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
+      & $Command @Arguments | Out-Host
+    } finally {
+      [Console]::OutputEncoding = $previousEncoding
+    }
     if ($LASTEXITCODE -ne 0) {
       throw "ติดตั้งไม่สำเร็จ: $Command จบด้วย exit code $LASTEXITCODE"
     }

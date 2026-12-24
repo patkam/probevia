@@ -32,6 +32,8 @@ curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | s
 
 The script needs no administrator rights. It downloads Node.js if you have none, builds Probevia from this repository, adds `probevia` to your PATH. Tests run in the Chrome or Edge you already have; if you have neither, the script installs Chromium. Run it again to update. [More about installing and uninstalling](docs/install.md) (Thai)
 
+The desktop app for Windows 10 and 11 is one `.msi` file with everything in it, including the `probevia` command. No release is out yet; until then, take the newest build from the `msi` artifact of the [installer workflow](https://github.com/patkam/probevia/actions/workflows/installer.yml), which needs a GitHub account. The file is not signed, so Windows warns you: choose **More info**, then **Run anyway**. [More about the installer](docs/install.md#แอปบน-windows) (Thai)
+
 Probevia is not on npm yet. Once it is, `npm i -g probevia` will do the same for people who already have Node.js.
 
 ## Quick start

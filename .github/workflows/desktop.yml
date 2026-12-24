@@ -30,7 +30,7 @@ jobs:
         include:
           - os: windows
             app: apps/desktop/src-tauri/target/release/probevia-desktop.exe
-            bundle: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+            build: --no-bundle
           - os: macos
             app: apps/desktop/src-tauri/target/release/bundle/macos/Probevia.app/Contents/MacOS/probevia-desktop
             bundle: apps/desktop/src-tauri/target/release/bundle/macos/Probevia.app
@@ -47,7 +47,7 @@ jobs:
       - name: pnpm install
         run: pnpm install --frozen-lockfile
       - name: build the app
-        run: pnpm tauri build
+        run: pnpm tauri build ${{ matrix.build }}
       - name: cargo test
         run: cargo test --release --manifest-path apps/desktop/src-tauri/Cargo.toml
       - name: build the CLI

@@ -1,0 +1,128 @@
+name: installer
+
+on:
+  push:
+    branches: [main]
+    tags: [v*]
+  pull_request:
+    paths:
+      - apps/desktop/package.json
+      - apps/desktop/scripts/**
+      - apps/desktop/src-tauri/**
+      - apps/desktop/test/app/**
+      - apps/engine-host/**
+      - packages/cli/**
+      - .github/workflows/installer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: build the installer
+        run: pnpm tauri build
+      - name: keep it for the release
+        shell: bash
+        run: |
+          mkdir msi older
+          mv apps/desktop/src-tauri/target/release/bundle/msi/*.msi msi/
+      - name: build an older version to update from
+        shell: bash
+        run: |
+          echo '{ "version": "0.0.9" }' > older.json
+          pnpm tauri build --config ../../older.json
+          mv apps/desktop/src-tauri/target/release/bundle/msi/*.msi older/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msi
+          path: msi/*.msi
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: older-msi
+          path: older/*.msi
+          if-no-files-found: error
+          retention-days: 1
+
+  try:
+    needs: build
+    name: try on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v5
+        with:
+          name: msi
+          path: msi
+      - uses: actions/download-artifact@v5
+        with:
+          name: older-msi
+          path: older
+      - name: let the test reach the page of the app
+        shell: pwsh
+        run: |
+          cmd /c ver
+          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name probevia-desktop.exe -Value "--remote-debugging-port=9333" -Force
+      - name: install, update, run tests and uninstall
+        shell: bash
+        run: node apps/desktop/test/app/try-installer.mjs older/*.msi msi/*.msi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}
+          path: app-pictures
+          retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: try
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: msi
+          path: msi
+      - name: draft the release
+        run: |
+          test -f "msi/Probevia_${TAG#v}_x64_en-US.msi"
+          gh release create "$TAG" --draft --verify-tag --title "Probevia ${TAG#v}" --notes-file "docs/releases/${TAG#v}.md" msi/*.msi

@@ -1,5 +1,28 @@
 # ติดตั้ง
 
+- **QA ที่ใช้แอป:** ใช้[ตัวติดตั้งของแอป](#แอปบน-windows) มีคำสั่ง `probevia` มาด้วย
+- **ใช้แค่ terminal หรือใช้ macOS:** ใช้[สคริปต์](#cli-ด้วยสคริปต์)
+
+## แอปบน Windows
+
+ไฟล์ `.msi` ไฟล์เดียวสำหรับ Windows 10 และ 11 แบบ x64 ไม่ต้องลง Node.js, Rust หรือ browser เพิ่ม ต้องใช้สิทธิ์ผู้ดูแลเครื่องตอนติดตั้ง
+
+1. ดาวน์โหลด `Probevia_รุ่น_x64_en-US.msi` จาก [Releases](https://github.com/patkam/probevia/releases) ถ้ายังไม่มี release ให้เปิดผลล่าสุดของ [workflow installer](https://github.com/patkam/probevia/actions/workflows/installer.yml) แล้วดาวน์โหลด artifact ชื่อ `msi`
+2. เปิดไฟล์ ถ้าขึ้น "Windows protected your PC" ให้กด **More info** แล้วกด **Run anyway** คำเตือนนี้ขึ้นเพราะไฟล์ยังไม่ได้ sign ให้ใช้เฉพาะไฟล์ที่ดาวน์โหลดจาก repo นี้
+3. กด Next จนจบ แล้วเปิด Probevia จาก Start menu
+4. ถ้าจะใช้คำสั่ง `probevia` ให้เปิด terminal ใหม่หลังติดตั้ง
+
+test ใช้ Chrome หรือ Edge ที่มีในเครื่อง ถ้าไม่มีทั้งคู่ ดาวน์โหลด Chromium ได้ในหน้าตั้งค่าของแอป
+
+- **อัปเดต:** เปิด `.msi` รุ่นใหม่ทับได้เลย project และรายการ project ในแอปอยู่เหมือนเดิม
+- **ถอน:** Settings > Apps > Installed apps > Probevia > Uninstall โฟลเดอร์ project ของคุณไม่ถูกลบ การตั้งค่าของแอปอยู่ใน `%APPDATA%\dev.probevia.desktop` และ browser ที่ดาวน์โหลดอยู่ใน `%LOCALAPPDATA%\ms-playwright` ลบเองได้
+- **เคยลงแอปรุ่นทดลองที่เป็น `.exe`:** ถอนรุ่นนั้นด้วย จะก่อนหรือหลังลง `.msi` ก็ได้ ไม่อย่างนั้นจะมี Probevia สองตัวในเครื่อง CLI ที่ลงด้วยสคริปต์อยู่โฟลเดอร์เดียวกับรุ่นนั้นแต่ไม่หายไปด้วย
+- **เคยลง CLI ด้วยสคริปต์:** คำสั่ง `probevia` จะเป็นของตัวที่อยู่ก่อนใน PATH ให้[ถอนตัวที่ลงด้วยสคริปต์](#ถอนการติดตั้ง)ถ้าไม่ใช้แล้ว
+
+ขนาดไฟล์และเวลาติดตั้งอยู่ใน [release notes](releases/0.1.0.md)
+
+## CLI ด้วยสคริปต์
+
 คำสั่งเดียว ใช้ได้บนเครื่องที่ยังไม่มี Node.js และไม่ต้องใช้สิทธิ์ผู้ดูแลเครื่อง
 
 Windows (PowerShell)
@@ -16,7 +39,7 @@ curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | s
 
 สคริปต์ของ macOS ใช้บน Linux ได้ด้วย เพิ่ม `--with-deps` ตอนลง browser ถ้าเครื่องยังไม่มี library ที่ browser ต้องใช้
 
-## สิ่งที่สคริปต์ทำ
+### สิ่งที่สคริปต์ทำ
 
 1. ใช้ Node.js ที่มีอยู่ถ้ารุ่นใช้ได้ ไม่อย่างนั้นดาวน์โหลด Node.js LTS จาก nodejs.org และตรวจ checksum
 2. ดาวน์โหลดโค้ดของ Probevia จาก GitHub แล้ว build
@@ -27,7 +50,7 @@ curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | s
 
 run ซ้ำได้ จะได้ Probevia รุ่นล่าสุดจาก `main`
 
-## ตัวเลือก
+### ตัวเลือก
 
 ตั้งเป็น environment variable ก่อน run
 
@@ -38,7 +61,7 @@ run ซ้ำได้ จะได้ Probevia รุ่นล่าสุด�
 | `PROBEVIA_REF`       | branch, tag หรือ commit ที่จะติดตั้ง                                                                       | `main`  |
 | `PROBEVIA_EDIT_PATH` | ใส่ `0` เพื่อไม่ให้แก้ PATH                                                                                | `1`     |
 
-## ถอนการติดตั้ง
+### ถอนการติดตั้ง
 
 Windows
 
@@ -54,6 +77,6 @@ curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | s
 
 project, test และผลการ run ของคุณไม่ถูกแตะ browser ของ Playwright ยังอยู่ เพราะโปรแกรมอื่นอาจใช้ร่วมกัน
 
-## หลังเผยแพร่บน npm
+### หลังเผยแพร่บน npm
 
 ตอนนี้ Probevia ยังไม่อยู่บน npm สคริปต์จึงต้อง build จากโค้ด เมื่อเผยแพร่แล้ว ขั้นที่ 2 จะเหลือแค่ลง package และคนที่มี Node.js อยู่แล้วจะใช้ `npm i -g probevia` ได้
