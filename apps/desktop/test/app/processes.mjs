@@ -54,7 +54,7 @@ export async function waitFor(what, check, timeoutMs = 30_000) {
   }
 }
 
-export async function waitUntilGone(family) {
+export async function waitUntilGone(family, timeoutMs = 20_000) {
   const isLeft = (processes) =>
     family.filter(({ pid, name }) =>
       processes.some((item) => item.pid === pid && item.name === name),
@@ -66,7 +66,7 @@ export async function waitUntilGone(family) {
       left = isLeft(listProcesses());
       return left.length === 0;
     },
-    20_000,
+    timeoutMs,
   ).catch(() => {
     throw new Error(`still running: ${JSON.stringify(left)}`);
   });

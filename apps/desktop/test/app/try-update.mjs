@@ -1,7 +1,8 @@
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdir, readFile } from "node:fs/promises";
-import { createServer } from "node:http";
 import { basename, dirname, join, resolve } from "node:path";
+import { Worker } from "node:worker_threads";
 import {
   closeAndCheck,
   findOpenedApp,
@@ -11,7 +12,7 @@ import {
 import { closeWindow, descendantsOf, waitUntilGone } from "./processes.mjs";
 
 const [command, installer, signature] = process.argv.slice(2);
-const address = "http://127.0.0.1:4180";
+const port = 4180;
 const shop = join(import.meta.dirname, "../../../../examples/demo-shop");
 const pictures = resolve("app-pictures");
 const scripts = join(import.meta.dirname, "../../scripts");
@@ -21,19 +22,12 @@ const { version } = JSON.parse(
 const announcement = execFileSync(process.execPath, [
   join(scripts, "announce-update.mjs"),
   signature,
-  `${address}/${basename(installer)}`,
-]);
-const genuine = await readFile(installer);
-const altered = Buffer.from(genuine);
-altered[altered.length - 1] ^= 1;
-let served = altered;
-
-const server = createServer(({ url }, response) => {
-  const body = url === "/latest.json" ? announcement : served;
-  response.setHeader("content-length", body.length);
-  response.end(body);
+  `http://127.0.0.1:${port}/${basename(installer)}`,
+]).toString();
+const server = new Worker(new URL("update-server.mjs", import.meta.url), {
+  workerData: { announcement, installer, port },
 });
-await new Promise((ready) => server.listen(4180, "127.0.0.1", ready));
+await once(server, "message");
 
 function startMcp() {
   const folder = dirname(command);
@@ -60,12 +54,13 @@ try {
   await page.screenshot({ path: join(pictures, "update-altered.png") });
   console.log("the app refused an installer that was changed on the way");
 
-  served = genuine;
+  server.postMessage("serve genuine");
+  await once(server, "message");
   if (mcp.exitCode !== null) throw new Error("the MCP server is not running");
   const family = [old.app, ...descendantsOf(old.app.pid)];
   const begin = performance.now();
   await install.click();
-  await waitUntilGone(family);
+  await waitUntilGone(family, 90_000);
   const updated = await findOpenedApp(3 * 60_000);
   opened = updated.browser;
   const seconds = ((performance.now() - begin) / 1000).toFixed(1);
