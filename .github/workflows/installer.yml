@@ -49,17 +49,7 @@ jobs:
         shell: bash
         run: |
           key="$RUNNER_TEMP/only-for-this-test.key"
-          pnpm tauri signer generate --ci --password "" --write-keys "$key"
-          jq -n --arg pubkey "$(cat "$key.pub")" '{
-            version: "0.0.9",
-            plugins: {
-              updater: {
-                endpoints: ["http://127.0.0.1:4180/latest.json"],
-                pubkey: $pubkey,
-                dangerousInsecureTransportProtocol: true
-              }
-            }
-          }' > older.json
+          bash apps/desktop/test/app/prepare-older.sh "$key"
           pnpm tauri build --config ../../older.json
           mv apps/desktop/src-tauri/target/release/bundle/msi/*.msi older/
           version=$(jq -r .version apps/desktop/package.json)
@@ -139,8 +129,10 @@ jobs:
         include:
           - os: macos-15
             chip: aarch64
+            system: darwin-aarch64
           - os: macos-15-intel
             chip: x64
+            system: darwin-x86_64
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -158,21 +150,45 @@ jobs:
           sw_vers
           pnpm tauri build --no-bundle
           for try in 1 2 3; do
-            if pnpm tauri bundle --bundles dmg; then exit 0; fi
+            if pnpm tauri bundle --bundles app,dmg; then break; fi
+            if [ "$try" = 3 ]; then exit 1; fi
             echo "::warning::macOS did not make the .dmg on try $try"
             sleep 20
           done
-          exit 1
+      - name: keep it for the release, and pack the app for the apps that update themselves
+        run: |
+          bundle=apps/desktop/src-tauri/target/release/bundle
+          version=$(jq -r .version apps/desktop/package.json)
+          mkdir dmg older
+          mv $bundle/dmg/*.dmg dmg/
+          COPYFILE_DISABLE=1 tar -czf "dmg/Probevia_${version}_${{ matrix.chip }}.app.tar.gz" -C $bundle/macos Probevia.app
+      - name: build an older version to update from
+        run: |
+          key="$RUNNER_TEMP/only-for-this-test.key"
+          bash apps/desktop/test/app/prepare-older.sh "$key"
+          pnpm tauri build --bundles app --config ../../older.json
+          mv apps/desktop/src-tauri/target/release/bundle/macos/Probevia.app older/
+          version=$(jq -r .version apps/desktop/package.json)
+          pnpm tauri signer sign --private-key-path "$key" --password "" --app-version "$version" "$PWD"/dmg/*.app.tar.gz
+          mv dmg/*.sig older/
       - name: keep only what a new Mac has
         run: |
           rm -rf apps/desktop/src-tauri/target/release/bundle/macos ~/Library/Caches/ms-playwright
           ls -d /Applications/Google\ Chrome.app
       - name: install the app from the .dmg and run tests with it
-        run: node apps/desktop/test/app/try-dmg.mjs apps/desktop/src-tauri/target/release/bundle/dmg/*_${{ matrix.chip }}.dmg
+        run: node apps/desktop/test/app/try-dmg.mjs dmg/*.dmg
+      - name: update from inside the app
+        run: node apps/desktop/test/app/try-mac-update.mjs older/Probevia.app dmg/*.app.tar.gz older/*.sig ${{ matrix.system }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}
+          path: app-pictures
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: dmg-${{ matrix.chip }}
-          path: apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          path: dmg/*
           if-no-files-found: error
           retention-days: 14
 
@@ -202,7 +218,7 @@ jobs:
           pattern: dmg-*
           path: dmg
           merge-multiple: true
-      - name: sign the installer for the apps that update themselves
+      - name: sign the files for the apps that update themselves
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
@@ -211,11 +227,19 @@ jobs:
             exit 1
           fi
           version=$(jq -r .version apps/desktop/package.json)
-          file="Probevia_${version}_x64_en-US.msi"
-          pnpm tauri signer sign --password "" --app-version "$version" "$PWD/msi/$file"
-          node apps/desktop/scripts/check-signature.mjs "msi/$file" "msi/$file.sig"
-          node apps/desktop/scripts/announce-update.mjs "msi/$file.sig" \
-            "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/$file" > msi/latest.json
+          files=(
+            "windows-x86_64 msi/Probevia_${version}_x64_en-US.msi"
+            "darwin-aarch64 dmg/Probevia_${version}_aarch64.app.tar.gz"
+            "darwin-x86_64 dmg/Probevia_${version}_x64.app.tar.gz"
+          )
+          announced=()
+          for item in "${files[@]}"; do
+            read -r system file <<< "$item"
+            pnpm tauri signer sign --password "" --app-version "$version" "$PWD/$file"
+            node apps/desktop/scripts/check-signature.mjs "$file" "$file.sig"
+            announced+=("$system" "$file.sig" "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/$(basename "$file")")
+          done
+          node apps/desktop/scripts/announce-update.mjs "${announced[@]}" > msi/latest.json
       - name: draft the release
         run: |
           version=$(jq -r .version apps/desktop/package.json)
@@ -230,4 +254,4 @@ jobs:
             echo "::notice::the release v$version is already there, so it was left as it is"
             exit 0
           fi
-          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Probevia $version" --notes-file "docs/releases/$version.md" msi/*.msi msi/latest.json dmg/*.dmg
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Probevia $version" --notes-file "docs/releases/$version.md" msi/*.msi msi/latest.json dmg/*.dmg dmg/*.app.tar.gz

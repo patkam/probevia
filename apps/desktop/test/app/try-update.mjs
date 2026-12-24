@@ -1,9 +1,7 @@
-import { execFileSync, spawn } from "node:child_process";
-import { once } from "node:events";
+import { spawn } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
-import { Worker } from "node:worker_threads";
+import { dirname, join, resolve } from "node:path";
 import {
   closeAndCheck,
   findOpenedApp,
@@ -11,24 +9,15 @@ import {
   showWhereItStopped,
 } from "./opened-app.mjs";
 import { closeWindow, descendantsOf, waitUntilGone } from "./processes.mjs";
+import { startUpdateServer } from "./start-update-server.mjs";
 
 const [command, installer, signature] = process.argv.slice(2);
-const port = 4180;
 const shop = join(import.meta.dirname, "../../../../examples/demo-shop");
 const pictures = resolve("app-pictures");
-const scripts = join(import.meta.dirname, "../../scripts");
 const { version } = JSON.parse(
   await readFile(join(import.meta.dirname, "../../package.json"), "utf8"),
 );
-const announcement = execFileSync(process.execPath, [
-  join(scripts, "announce-update.mjs"),
-  signature,
-  `http://127.0.0.1:${port}/${basename(installer)}`,
-]).toString();
-const server = new Worker(new URL("update-server.mjs", import.meta.url), {
-  workerData: { announcement, installer, port },
-});
-await once(server, "message");
+const server = await startUpdateServer("windows-x86_64", installer, signature);
 
 function startMcp() {
   const folder = dirname(command);
@@ -55,8 +44,7 @@ try {
   await page.screenshot({ path: join(pictures, "update-altered.png") });
   console.log("the app refused an installer that was changed on the way");
 
-  server.postMessage("serve genuine");
-  await once(server, "message");
+  await server.serveGenuine();
   if (mcp.exitCode !== null) throw new Error("the MCP server is not running");
   const family = [old.app, ...descendantsOf(old.app.pid)];
   const begin = performance.now();

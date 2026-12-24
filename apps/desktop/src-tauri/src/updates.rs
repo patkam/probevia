@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::time::Duration;
 
 use serde::Serialize;
@@ -30,7 +31,42 @@ fn close_running_commands() {
 }
 
 #[cfg(not(windows))]
-fn close_running_commands() {}
+fn close_running_commands() {
+    let Ok(app) = std::env::current_exe() else {
+        return;
+    };
+    let _ = std::process::Command::new("pkill")
+        .arg("-f")
+        .arg(app.with_file_name("probevia-node"))
+        .status();
+}
+
+#[cfg(windows)]
+fn open_new_version(_app: &AppHandle) {}
+
+#[cfg(not(windows))]
+fn open_new_version(app: &AppHandle) {
+    app.state::<Engine>().stop();
+    close_running_commands();
+    app.request_restart();
+}
+
+fn is_installed_on_mac(program: &Path) -> bool {
+    let path = program.to_string_lossy();
+    path.contains(".app/Contents/MacOS/")
+        && !path.contains("/AppTranslocation/")
+        && !path.starts_with("/Volumes/")
+}
+
+fn can_update() -> bool {
+    match bundle_type() {
+        Some(BundleType::Msi) => true,
+        Some(BundleType::App) => {
+            std::env::current_exe().is_ok_and(|program| is_installed_on_mac(&program))
+        }
+        _ => false,
+    }
+}
 
 #[derive(Default)]
 pub struct Updates(Mutex<Option<Update>>);
@@ -58,7 +94,7 @@ pub struct Downloaded {
 pub fn app_version(app: AppHandle) -> AppVersion {
     AppVersion {
         version: app.package_info().version.to_string(),
-        can_update: matches!(bundle_type(), Some(BundleType::Msi)),
+        can_update: can_update(),
     }
 }
 
@@ -92,6 +128,7 @@ pub async fn find_update(
 
 #[tauri::command]
 pub async fn install_update(
+    app: AppHandle,
     updates: State<'_, Updates>,
     progress: Channel<Downloaded>,
 ) -> Result<(), String> {
@@ -108,5 +145,27 @@ pub async fn install_update(
         )
         .await
         .map_err(|error| error.to_string())?;
-    update.install(installer).map_err(|error| error.to_string())
+    update
+        .install(installer)
+        .map_err(|error| error.to_string())?;
+    open_new_version(&app);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn updates_only_a_mac_app_that_was_moved_to_a_folder() {
+        let program = "Probevia.app/Contents/MacOS/probevia-desktop";
+        let is_installed = |folder: &str| is_installed_on_mac(&Path::new(folder).join(program));
+        assert!(is_installed("/Applications"));
+        assert!(is_installed("/Users/qa/Applications"));
+        assert!(!is_installed("/Volumes/Probevia"));
+        assert!(!is_installed("/private/var/folders/x/AppTranslocation/1/d"));
+        assert!(!is_installed_on_mac(Path::new(
+            "/src/target/debug/probevia-desktop"
+        )));
+    }
 }

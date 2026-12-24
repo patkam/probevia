@@ -2,9 +2,8 @@ import { Redo2, Undo2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { OpenDraft } from "../../app/drafts.js";
+import { isMac } from "../../app/is-mac.js";
 import { Button } from "../../components/ui/button.js";
-
-const isMac = () => /mac/i.test(navigator.platform);
 
 type KeyPress = Pick<
   KeyboardEvent,
