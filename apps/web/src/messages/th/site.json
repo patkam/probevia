@@ -1,7 +1,7 @@
 {
   "nav": {
     "home": "หน้าแรก",
-    "docs": "Docs",
+    "docs": "คู่มือ",
     "download": "ดาวน์โหลด",
     "changelog": "Changelog",
     "menu": "เมนู",
@@ -131,7 +131,7 @@
     },
     "endHeading": "เริ่มอัดเทสต์แรกของคุณ",
     "endLead": "ใช้ Chrome หรือ Edge ที่มีอยู่แล้วในเครื่องได้เลย",
-    "docs": "อ่าน Docs"
+    "docs": "อ่านคู่มือ"
   },
   "demo": {
     "description": "ตัวอย่างการทำงาน: Probevia อัดการค้นหาสินค้าใน browser ได้ 5 step แล้วรันผ่านทุก step",
