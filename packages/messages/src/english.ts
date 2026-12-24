@@ -291,6 +291,18 @@ export const english: Readonly<Record<string, string>> = {
     "The name of a TypeScript test can be changed only in its file",
   "ทำสำเนา test ที่เขียนเป็น TypeScript ในแอปไม่ได้ ให้คัดลอกไฟล์แล้วแก้ชื่อในไฟล์":
     "A TypeScript test cannot be duplicated in the app. Copy the file and change the name in it",
+  "export test ที่เขียนเป็น TypeScript ในแอปไม่ได้ ให้คัดลอกไฟล์พร้อมไฟล์ที่ import เอง":
+    "The app cannot export a test written in TypeScript. Copy its file and the files it imports yourself",
+  "ไฟล์นี้ใหญ่เกินไป import ได้ไม่เกิน {0} ไฟล์ และรวมกันไม่เกิน {1} MB":
+    "This file is too large. An import can have up to {0} files and {1} MB in all",
+  "เปิดไฟล์ .zip นี้ไม่ได้ ไฟล์อาจเสีย":
+    "This .zip file could not be opened. It may be damaged",
+  "import ได้เฉพาะไฟล์ .yaml, .yml และ .zip":
+    "Only .yaml, .yml and .zip files can be imported",
+  "ไม่มี test ที่ import ได้ในไฟล์ที่เลือก":
+    "The chosen files have no tests that can be imported",
+  "เก็บทั้งคู่ไม่ได้ เพราะเปลี่ยนชื่อในไฟล์นี้จากแอปไม่ได้ ให้เลือกข้ามหรือเขียนทับแทน":
+    "Both cannot be kept, because the app cannot change the names inside this file. Choose to skip or replace it instead",
   '"{0}" ไม่ใช่ test file': '"{0}" is not a test file',
   "แก้ tag ของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น":
     "The tags of a TypeScript test can be changed only in its file",

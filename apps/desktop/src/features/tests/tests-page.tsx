@@ -19,7 +19,9 @@ import { Cell, HeadCell, Table } from "../../components/ui/table.js";
 import { EnvironmentSelect } from "../runs/environment.js";
 import { useStartRun } from "../runs/start-run.js";
 import { EditTestDialog } from "./edit-test-dialog.js";
+import { ExportTestsButton } from "./export-tests.js";
 import { filterTests, sortedUnique, type TestFilters } from "./filter-tests.js";
+import { ImportTests } from "./import-tests.js";
 import { RunAllButton } from "./run-all-button.js";
 import { RunFailedButton } from "./run-failed-button.js";
 import { TestActions } from "./test-actions.js";
@@ -279,6 +281,8 @@ export function TestsPage({ path }: { path: string }) {
   return (
     <>
       <PageHeader title={t("layout:tests")} above={path}>
+        <ImportTests path={path} />
+        <ExportTestsButton path={path} />
         <EnvironmentSelect path={path} />
         <RunFailedButton path={path} />
         <RunAllButton path={path} />

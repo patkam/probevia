@@ -8,10 +8,14 @@ import {
   displayPath,
   duplicateTest,
   type EnvironmentVariables,
+  exportTests,
+  importTests,
   listDataFiles,
   markReviewed,
   moveTest,
   openData,
+  planExport,
+  planImport,
   removeDataRow,
   renameTest,
   saveFlow,
@@ -35,6 +39,7 @@ import { BrowserDownloads, type DownloadBrowser } from "./browsers.js";
 import { toTestData } from "./data.js";
 import { DebugService } from "./debug.js";
 import { listFlows, openFlow, openTest } from "./editor.js";
+import { toProblem } from "./failures.js";
 import type { FileShare } from "./file-share.js";
 import { latestMcpLog } from "./mcp.js";
 import {
@@ -150,6 +155,20 @@ export function createHandlers(
       await inTurn(() => setTestTags(path, file, tags));
       return null;
     },
+    "tests.exportPlan": ({ path, files }) =>
+      inTurn(() => planExport(path, files)),
+    "tests.export": async ({ path, files, to }) => {
+      await inTurn(() => exportTests(path, files, to));
+      return null;
+    },
+    "tests.importPlan": ({ path, from }) =>
+      inTurn(async () => {
+        const plan = await planImport(path, from, processEnv);
+        return { ...plan, problems: plan.problems.map(toProblem) };
+      }),
+    "tests.import": async ({ path, from, version, choices }) => ({
+      files: await inTurn(() => importTests(path, from, version, choices)),
+    }),
     "tests.move": async ({ path, file, suite }) => ({
       file: displayPath(await moveTest(path, file, suite), path),
     }),

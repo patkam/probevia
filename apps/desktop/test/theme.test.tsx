@@ -46,6 +46,8 @@ it.each([
     saveState: async () => {},
     pickFolder: never,
     pickCsvFile: never,
+    pickTestFiles: async () => [],
+    onFileDrop: () => () => {},
     pickSaveFile: never,
     showInFolder: never,
     openReport: never,

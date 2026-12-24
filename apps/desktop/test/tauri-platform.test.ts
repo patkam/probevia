@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
+
+import { emit } from "@tauri-apps/api/event";
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import type { FileDrop } from "../src/app/platform.js";
 import { tauriPlatform } from "../src/app/tauri-platform.js";
 
 afterEach(clearMocks);
@@ -14,16 +17,37 @@ it("asks the app shell for everything outside the page", async () => {
     "plugin:dialog|open": null,
   };
   mockWindows("main");
-  mockIPC((command, args) => {
-    asked.push([command, args]);
-    return answers[command];
-  });
+  mockIPC(
+    (command, args) => {
+      asked.push([command, args]);
+      return answers[command];
+    },
+    { shouldMockEvents: true },
+  );
   const platform = tauriPlatform();
   expect(await platform.connectEngine()).toEqual({ port: 1, token: "t" });
   expect(await platform.loadState()).toEqual({ projects: [] });
   await platform.saveState({ projects: [1] });
   expect(await platform.pickFolder("Folder")).toBeUndefined();
   expect(await platform.pickCsvFile("CSV")).toBeUndefined();
+  expect(await platform.pickTestFiles("Tests")).toEqual([]);
+  const drops: FileDrop[] = [];
+  const stop = platform.onFileDrop((drop) => drops.push(drop));
+  await vi.waitFor(async () => {
+    await emit("tauri://drag-leave", null);
+    expect(drops).not.toEqual([]);
+  });
+  drops.length = 0;
+  const position = { x: 1, y: 1 };
+  await emit("tauri://drag-enter", { paths: ["/a.zip"], position });
+  await emit("tauri://drag-leave", null);
+  await emit("tauri://drag-drop", { paths: ["/a.zip"], position });
+  expect(drops).toEqual([
+    { type: "over" },
+    { type: "leave" },
+    { type: "drop", files: ["/a.zip"] },
+  ]);
+  stop();
   await platform.showInFolder("/a");
   await platform.openReport("/a/report.html");
   await platform.setTitle("Probevia");
