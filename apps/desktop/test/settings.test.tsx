@@ -369,6 +369,16 @@ it("downloads browsers in Settings, and goes back to the automatic choice", asyn
   );
 });
 
+it("asks to move the app before Claude is told where it is", async () => {
+  const path = await shop();
+  const place = "/private/var/folders/x/AppTranslocation/1/d/Probevia.app";
+  await openApp({ projects: [path], cli: [`${place}/node`, "/app/cli.mjs"] });
+  await screen.findByRole("table");
+  nav("ตั้งค่า").click();
+  await screen.findByText(/ลากแอปไปไว้ใน Applications/);
+  expect(screen.queryByRole("button", { name: "คัดลอกข้อความ" })).toBeNull();
+});
+
 it("sets up the MCP server for an AI", async () => {
   const path = await shop();
   const { user, calls } = await openSettings(path);

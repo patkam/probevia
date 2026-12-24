@@ -11,7 +11,7 @@ import {
   useRefreshProject,
 } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
-import { useLanguage } from "../../app/language.js";
+import { useFormat } from "../../app/format.js";
 import { screenOf, useNavigation } from "../../app/navigation.js";
 import { type CurrentRecording, useRecording } from "../../app/recording.js";
 import { Button } from "../../components/ui/button.js";
@@ -33,7 +33,7 @@ function readUrl(text: string): string | undefined {
 
 function StartForm({ path, isFlow }: { path: string; isFlow: boolean }) {
   const { t } = useTranslation("recorder");
-  const language = useLanguage();
+  const format = useFormat();
   const { saved } = useAppState();
   const openBrowser = useOpenBrowser(path);
   const { data: project } = useProjectQuery("project.summary", { path });
@@ -55,10 +55,7 @@ function StartForm({ path, isFlow }: { path: string; isFlow: boolean }) {
   const isBad = url !== undefined && !isProjectUrl && !wantedUrl;
   const defaultName = () =>
     t(isFlow ? "defaultFlowName" : "defaultName", {
-      time: new Date().toLocaleString(language, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }),
+      time: format.date(new Date().toISOString()),
     });
 
   const begin = async () => {

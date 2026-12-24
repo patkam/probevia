@@ -90,6 +90,7 @@
     "offHelp": "ปิดอยู่ AI ที่เชื่อมไว้จะสั่งอะไรไม่ได้จนกว่าจะเปิด",
     "setup": "คัดลอกไปวางในการตั้งค่า Claude Desktop",
     "setupHelp": "ใน Claude Desktop เปิด Settings > Developer > Edit Config วางข้อความนี้ในไฟล์ แล้วปิดโปรแกรมให้สนิทและเปิดใหม่ ถ้ามี mcpServers อยู่แล้วให้เพิ่มเฉพาะส่วน probevia",
+    "moveFirst": "macOS เปิด Probevia จากที่ชั่วคราว Claude จะหาแอปไม่เจอหลังปิดแอป ปิด Probevia ใช้ Finder ลากแอปไปไว้ใน Applications แล้วเปิดใหม่",
     "copy": "คัดลอกข้อความ",
     "allowlist": "AI เปิดได้เฉพาะโดเมนในรายการนี้",
     "noDomains": "ยังไม่มีโดเมน AI จะเปิดเว็บไหนไม่ได้",

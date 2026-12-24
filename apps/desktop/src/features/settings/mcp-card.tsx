@@ -13,6 +13,8 @@ import { FieldProblem, Input } from "../../components/ui/input.js";
 import { Tick } from "../../components/ui/tick.js";
 import { useChecks } from "../projects/checks.js";
 
+const temporaryPlace = /\/AppTranslocation\/|\/Volumes\/Probevia/;
+
 type Save = (...changes: ConfigChange[]) => Promise<boolean>;
 
 function NewDomain({
@@ -184,13 +186,19 @@ export function McpCard({
       <p className="text-soft">{t(enabled ? "mcp.help" : "mcp.offHelp")}</p>
       <div className="flex flex-col gap-1.5">
         <h3 className="text-soft">{t("mcp.setup")}</h3>
-        <pre className="select-text whitespace-pre-wrap rounded bg-console p-3 font-mono text-console-ink text-xs [overflow-wrap:anywhere]">
-          {setupText}
-        </pre>
-        <div>
-          <CopyButton label={t("mcp.copy")} text={setupText} />
-        </div>
-        <p className="text-muted text-xs">{t("mcp.setupHelp")}</p>
+        {temporaryPlace.test(setupText) ? (
+          <p>{t("mcp.moveFirst")}</p>
+        ) : (
+          <>
+            <pre className="select-text whitespace-pre-wrap rounded bg-console p-3 font-mono text-console-ink text-xs [overflow-wrap:anywhere]">
+              {setupText}
+            </pre>
+            <div>
+              <CopyButton label={t("mcp.copy")} text={setupText} />
+            </div>
+            <p className="text-muted text-xs">{t("mcp.setupHelp")}</p>
+          </>
+        )}
       </div>
       <Allowlist allowlist={allowlist} save={save} />
       <LogLink path={path} />
