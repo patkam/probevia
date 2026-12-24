@@ -193,4 +193,8 @@ it("says why it cannot start", async () => {
       },
     }),
   );
+  const ends = events.filter(
+    (event) => event.type === "debugChanged" && event.debug.status === "closed",
+  );
+  expect(ends).toHaveLength(1);
 });
