@@ -183,14 +183,11 @@ it("says why it cannot start", async () => {
   });
   await expect(start("tests/code.probe.ts")).rejects.toBeDefined();
   await start(file);
-  const isBroken = (event: EngineEvent) =>
-    event.type === "debugChanged" && event.debug.error !== undefined;
+  const isClosed = (event: EngineEvent) =>
+    event.type === "debugChanged" && event.debug.status === "closed";
   await vi.waitFor(() =>
-    expect(events.find(isBroken)).toMatchObject({
-      debug: {
-        status: "closed",
-        error: { key: "browser นี้ run ทีละ step ไม่ได้" },
-      },
+    expect(events.find(isClosed)).toMatchObject({
+      debug: { error: { key: "browser นี้ run ทีละ step ไม่ได้" } },
     }),
   );
 });

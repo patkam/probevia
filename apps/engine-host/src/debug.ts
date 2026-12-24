@@ -77,12 +77,9 @@ export class DebugService {
       },
     });
     send(debug.state);
-    const ended = debugTest(prepared, this.#driver, debug)
-      .catch((error: Error) => ({ error: error.message }))
-      .then(({ error }) => {
-        this.#current = undefined;
-        if (error !== undefined) send(debug.state, error);
-      });
+    const ended = debugTest(prepared, this.#driver, debug).then(() => {
+      this.#current = undefined;
+    });
     this.#current = { debug, ended };
   }
 
@@ -111,7 +108,7 @@ export class DebugService {
         ? { row: { number: row.number, label: secrets.mask(row.label) } }
         : {}),
     };
-    return ({ status, next, passed }: DebugState, error?: string) => {
+    return ({ status, next, passed, error }: DebugState) => {
       const debug: Debugging = {
         ...about,
         status,

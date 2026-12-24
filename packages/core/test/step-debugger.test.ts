@@ -162,7 +162,8 @@ it("waits before every step with the browser open", async () => {
   });
   expect(close).not.toHaveBeenCalled();
   debug.stop();
-  expect(await ended).toEqual({});
+  await ended;
+  expect(debug.state.error).toBeUndefined();
   expect(close).toHaveBeenCalledOnce();
   expect(debug.state.status).toBe("closed");
   const kept = await readdir(join(cwd, "probevia-results"));
@@ -259,7 +260,8 @@ it("stays at a step that failed, so that it can be corrected", async () => {
   expect(passed).toEqual([{ phase: "steps", index: 0 }]);
   expect(executed).toHaveLength(2);
   debug.stop();
-  expect(await ended).toEqual({});
+  await ended;
+  expect(debug.state.error).toBeUndefined();
 });
 
 it("goes into reusable steps, but stops once at their breakpoint", async () => {
@@ -340,7 +342,8 @@ it("ends when it is stopped in the middle of a step", async () => {
   await debug.resume("breakpoint", []);
   expect(debug.state.status).toBe("running");
   debug.stop();
-  expect(await ended).toEqual({});
+  await ended;
+  expect(debug.state.error).toBeUndefined();
   expect(close).toHaveBeenCalledOnce();
 });
 
@@ -354,7 +357,9 @@ it("tells why the browser did not open", async () => {
     labels,
     events: { changed: () => {}, pointed: () => {}, picked: () => {} },
   });
-  const { error } = await debugTest(prepared, { open: vi.fn() }, another);
-  expect(error).toBe("browser นี้ run ทีละ step ไม่ได้");
-  expect(another.state.status).toBe("closed");
+  await debugTest(prepared, { open: vi.fn() }, another);
+  expect(another.state).toMatchObject({
+    status: "closed",
+    error: "browser นี้ run ทีละ step ไม่ได้",
+  });
 });

@@ -37,6 +37,7 @@ export interface DebugState {
   status: DebugStatus;
   next?: NextStep;
   passed: readonly StepPlace[];
+  error?: string;
 }
 
 export type ResumeUntil = "nextStep" | "breakpoint";
@@ -67,6 +68,7 @@ export class StepDebugger {
   #until: ResumeUntil = "nextStep";
   #status: DebugStatus = "opening";
   #next: NextStep | undefined;
+  #error: string | undefined;
   #session: WatchedSession | undefined;
   #goOn: (() => void) | undefined;
 
@@ -88,6 +90,7 @@ export class StepDebugger {
       status: this.#status,
       ...(this.#next ? { next: this.#next } : {}),
       passed: [...this.#passed],
+      ...(this.#error === undefined ? {} : { error: this.#error }),
     };
   }
 
@@ -195,8 +198,9 @@ export class StepDebugger {
     this.#goOn?.();
   }
 
-  ended(): void {
+  ended(error?: string): void {
     this.#next = undefined;
+    this.#error = error;
     this.#become("closed");
   }
 

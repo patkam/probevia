@@ -195,7 +195,7 @@ export async function debugTest(
   prepared: PreparedRun,
   driver: Driver,
   debug: StepDebugger,
-): Promise<{ error?: string }> {
+): Promise<void> {
   const { config } = prepared.project;
   const settings: ResolvedSettings = {
     ...config.settings,
@@ -204,6 +204,7 @@ export async function debugTest(
     storage: false,
     retries: 0,
   };
+  let failure: string | undefined;
   try {
     const { tests } = await run(
       {
@@ -215,10 +216,11 @@ export async function debugTest(
       { debug, signal: debug.signal },
     );
     const [{ error, stopped = false } = {}] = tests;
-    return error === undefined || stopped ? {} : { error };
-  } finally {
-    debug.ended();
+    if (!stopped) failure = error;
+  } catch (error) {
+    failure = (error as Error).message;
   }
+  debug.ended(failure);
 }
 
 async function runTests(
