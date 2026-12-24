@@ -1,5 +1,6 @@
 import { type Language, languages } from "@probevia/ui";
 import type { Metadata } from "next";
+import { messagesOf } from "./messages";
 
 interface PageInfo {
   language: Language;
@@ -14,7 +15,8 @@ export function pageInfo({
   title,
   description,
 }: PageInfo): Metadata {
-  const fullTitle = `${title} · Probevia Docs`;
+  const { site } = messagesOf(language).nav;
+  const fullTitle = path ? `${title} · ${site}` : site;
   return {
     title: fullTitle,
     description,
