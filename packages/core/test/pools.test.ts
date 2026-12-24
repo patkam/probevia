@@ -477,6 +477,40 @@ it("adds rows from another file or from pasted text", async () => {
   );
 });
 
+const asThaiWindows = (text: string) =>
+  Uint8Array.from(text, (char) => {
+    const code = char.charCodeAt(0);
+    return code < 128 ? code : code - 0x0e00 + 0xa0;
+  });
+
+it("keeps the Thai text of a CSV that Excel saved on a Thai Windows", async () => {
+  const { cwd, opened } = await shop({});
+  const place = await opened("dev");
+  const given = join(cwd, "in.csv");
+  await writeFile(given, asThaiWindows("ชื่อ\r\nสมชาย\r\n"));
+  expect(await importPool(place, "new", { file: given })).toMatchObject({
+    added: 1,
+  });
+  const file = join(cwd, "pools/dev/new.csv");
+  expect(await readFile(file, "utf8")).toBe("ชื่อ\nสมชาย\n");
+});
+
+it("reads and extends a pool that was saved as Thai Windows text", async () => {
+  const { cwd, opened } = await shop({ "pools/dev/new.csv": "" });
+  const place = await opened("dev");
+  const file = join(cwd, "pools/dev/new.csv");
+  await writeFile(file, asThaiWindows("ชื่อ\nสมชาย\n"));
+  expect(
+    await importPool(place, "new", { text: "ชื่อ\nสมชาย\nสมหญิง\n" }),
+  ).toMatchObject({ added: 1, repeated: 1 });
+  expect(
+    (await readPoolRows(place, "new")).map(({ values }) => values),
+  ).toEqual([{ ชื่อ: "สมชาย" }, { ชื่อ: "สมหญิง" }]);
+  expect([...(await readFile(file))]).toEqual([
+    ...asThaiWindows("ชื่อ\nสมชาย\nสมหญิง\n"),
+  ]);
+});
+
 it("chooses the environment like a run does", async () => {
   const { opened } = await shop({ [phone]: seed(1) });
   const place = await opened();

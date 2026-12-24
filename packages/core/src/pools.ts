@@ -2,6 +2,7 @@ import { basename, join, resolve } from "node:path";
 import type { ProjectConfig } from "@probevia/schema";
 import { poolNameSchema } from "@probevia/schema";
 import { defaultSettings } from "./config.js";
+import { decodeCsv } from "./csv-file.js";
 import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
 import {
   addToSeed,
@@ -15,7 +16,7 @@ import {
   withoutEnvironment,
 } from "./pool-files.js";
 import { type PoolCounts, type PoolRowState, PoolStore } from "./pool-store.js";
-import { readText } from "./replace-file.js";
+import { readBytes } from "./replace-file.js";
 import { openPoolDatabase } from "./run-pools.js";
 import { didYouMean } from "./suggest.js";
 
@@ -187,7 +188,7 @@ export async function importPool(
 
 async function readImport(file: string): Promise<string> {
   try {
-    return await readText(file);
+    return decodeCsv(await readBytes(file)).text;
   } catch {
     throw new ProbeviaError({ file, message: "อ่านไฟล์นี้ไม่ได้" });
   }

@@ -10,6 +10,7 @@ import {
   variableNameSchema,
 } from "@probevia/schema";
 import { type CsvError, parse } from "csv-parse/sync";
+import { decodeCsv, encodeCsv } from "./csv-file.js";
 import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
 import { safeFileName } from "./file-names.js";
 import { replaceFile } from "./replace-file.js";
@@ -151,7 +152,7 @@ export function parseSeed(
 }
 
 export function readSeed(name: string, file: string): PoolSeed {
-  return parseSeed(name, file, readFileSync(file, "utf8"));
+  return parseSeed(name, file, decodeCsv(readFileSync(file)).text);
 }
 
 function namesIn(folder: string): string[] {
@@ -216,9 +217,13 @@ export async function addToSeed(
   file: string,
   given: PoolSeed,
 ): Promise<SeedImport> {
-  const existing = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const existing = decodeCsv(
+    existsSync(file) ? readFileSync(file) : Buffer.alloc(0),
+  );
   const current =
-    existing.trim() === "" ? undefined : parseSeed(given.name, file, existing);
+    existing.text.trim() === ""
+      ? undefined
+      : parseSeed(given.name, file, existing.text);
   const columns = current?.columns ?? given.columns;
   if ([...columns].sort().join() !== [...given.columns].sort().join()) {
     throw new ProbeviaError({
@@ -228,7 +233,9 @@ export async function addToSeed(
   }
   const known = new Set(current?.rows.map(({ key }) => key));
   const added = given.rows.filter(({ key }) => !known.has(key));
-  const start = current ? existing.replace(/\n?$/, "\n") : writeLine(columns);
+  const start = current
+    ? existing.text.replace(/\n?$/, "\n")
+    : writeLine(columns);
   const text =
     start +
     added
@@ -236,7 +243,7 @@ export async function addToSeed(
         writeLine(columns.map((column) => values[column] as string)),
       )
       .join("");
-  if (existsSync(file)) await replaceFile(file, text);
+  if (existsSync(file)) await replaceFile(file, encodeCsv(text, existing));
   else {
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, text, { flag: "wx" });
