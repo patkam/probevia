@@ -14,6 +14,16 @@ Files that end in `.probe.ts` live in `tests/` next to the YAML ones and run wit
 - `p.unique.id`, `p.unique.number` and `p.unique.email` are different in every run.
 - `p.pool.account.email` takes a row from a data pool.
 
+## Autocomplete in your editor
+
+Tests run without installing anything. To let your editor complete and check steps, install [`@probevia/test`](https://www.npmjs.com/package/@probevia/test) in the project. This needs Node.js.
+
+```sh
+npm install --save-dev @probevia/test
+```
+
+Use the same version as your Probevia, so that the steps your editor offers are the steps it can run.
+
 ## Before and after each test
 
 ```ts
@@ -34,4 +44,3 @@ afterEach(async (p) => {
 - Types are not checked during a run. Let your editor or `tsc` do that.
 - Code outside `test` runs each time the file is loaded. Prepare data inside `test`.
 - The app shows TypeScript tests and runs them, but cannot edit them.
-- `@probevia/test` is not on npm yet. Tests run without it, but your editor cannot complete names outside the Probevia repository.

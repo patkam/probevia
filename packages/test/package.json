@@ -1,12 +1,16 @@
 {
   "name": "@probevia/test",
   "version": "0.1.3",
-  "description": "Types and autocomplete for Probevia tests written in TypeScript (*.probe.ts)",
+  "description": "Write Probevia web tests in TypeScript, with autocomplete and type checking for every step",
   "keywords": [
     "probevia",
     "testing",
     "e2e",
+    "end-to-end",
+    "web-testing",
     "test-automation",
+    "browser-automation",
+    "qa",
     "typescript"
   ],
   "homepage": "https://probevia-docs.vercel.app",

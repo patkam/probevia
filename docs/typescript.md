@@ -63,4 +63,10 @@ afterEach(async (p) => {
 
 ## การเติมคำใน VS Code
 
-`@probevia/test` ยังไม่ได้เผยแพร่บน npm การเติมคำจึงใช้ได้ใน repo นี้ก่อน ดูตัวอย่างใน [examples/demo-shop/tsconfig.json](../examples/demo-shop/tsconfig.json) ส่วนการ run ไม่ต้องลง package เพิ่ม
+ติดตั้ง [`@probevia/test`](https://www.npmjs.com/package/@probevia/test) ในโปรเจกต์ ใช้เวอร์ชันเดียวกับ Probevia ส่วนการ run ไม่ต้องติดตั้ง package เพิ่ม
+
+```sh
+npm install --save-dev @probevia/test
+```
+
+ตัวอย่างใน repo นี้ใช้ `paths` ชี้ไปที่ source แทน ดู [examples/demo-shop/tsconfig.json](../examples/demo-shop/tsconfig.json)
