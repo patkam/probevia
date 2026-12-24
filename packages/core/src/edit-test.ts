@@ -8,7 +8,12 @@ import { safeFileName } from "./file-names.js";
 import { readText, replaceFile } from "./replace-file.js";
 import { parseTest } from "./test-loader.js";
 import { testsFolder } from "./write-test.js";
-import { deleteYamlLine, insertYamlAfter, setYamlList } from "./yaml-edit.js";
+import {
+  deleteYamlLine,
+  insertYamlAfter,
+  setYamlList,
+  setYamlValue,
+} from "./yaml-edit.js";
 
 export function insideTests(root: string, path: string): string {
   const folder = join(root, testsFolder);
@@ -48,6 +53,19 @@ export async function markReviewed(root: string, path: string): Promise<void> {
     path,
     "test ที่เขียนเป็น TypeScript แก้ได้ในไฟล์เท่านั้น",
     (text) => deleteYamlLine(text, "needsReview"),
+  );
+}
+
+export async function renameTest(
+  root: string,
+  path: string,
+  name: string,
+): Promise<void> {
+  await editYamlTest(
+    root,
+    path,
+    "แก้ชื่อของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น",
+    (text) => setYamlValue(text, ["name"], name.trim()),
   );
 }
 

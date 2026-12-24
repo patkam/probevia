@@ -1,6 +1,6 @@
 import type { TestSummary } from "@probevia/protocol";
 import { browserSchema } from "@probevia/schema";
-import { Play, Tags } from "lucide-react";
+import { Pencil, Play } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentRun } from "../../app/current-run.js";
@@ -125,7 +125,7 @@ function TestRow({
             disabled={unsaved}
             onClick={onEdit}
           >
-            <Tags size={14} aria-hidden />
+            <Pencil size={14} aria-hidden />
           </Button>
         </span>
       </Cell>

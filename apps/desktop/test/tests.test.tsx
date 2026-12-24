@@ -51,7 +51,7 @@ it("searches and filters as you type", async () => {
 it("edits tags and moves a test into a suite", async () => {
   const path = await shop(files);
   const { user } = await openApp({ projects: [path] });
-  await user.click(await button("แก้ tag และชุดของ Find a product"));
+  await user.click(await button("แก้ชื่อเทสต์ tag และชุดของ Find a product"));
   await user.click(await button("เอา #search ออก"));
   const tag = screen.getByLabelText("Tag");
   await user.type(tag, "#ใหม่{Enter}ด่วน");
@@ -64,15 +64,16 @@ it("edits tags and moves a test into a suite", async () => {
 
   await user.click(await button("เขียนโค้ด"));
   await screen.findByText(/เทสต์นี้เขียนเป็นโค้ด TypeScript/);
-  await user.click(await button("Tag และชุดเทสต์"));
-  await screen.findByText(/แก้ tag ของเทสต์ TypeScript/);
+  await user.click(await button("แก้ชื่อเทสต์ tag และชุด"));
+  expect(screen.getByLabelText("ชื่อเทสต์")).toHaveProperty("disabled", true);
+  await screen.findByText(/แก้ชื่อและ tag ของเทสต์ TypeScript/);
   await user.type(screen.getByLabelText("ชุด"), "code");
   await user.click(await button("บันทึก"));
   await screen.findByText("tests/code/code.probe.ts");
   await stat(join(path, "tests/code/code.probe.ts"));
   await writeFile(join(path, "tests/code/smoke.probe.yaml"), "taken");
   await user.click(await button("เทสต์ทั้งหมด"));
-  await user.click(await button("แก้ tag และชุดของ เปิดหน้าแรก"));
+  await user.click(await button("แก้ชื่อเทสต์ tag และชุดของ เปิดหน้าแรก"));
   await user.type(screen.getByLabelText("ชุด"), "code");
   await user.click(await button("บันทึก"));
   await within(await screen.findByRole("dialog")).findByText(
@@ -80,6 +81,30 @@ it("edits tags and moves a test into a suite", async () => {
   );
   await user.click(await button("ยกเลิก"));
   await screen.findByText("อ่านไฟล์เหล่านี้ไม่ได้");
+});
+
+it("renames a test from the list and from its page", async () => {
+  const path = await shop(files);
+  const { user } = await openApp({ projects: [path] });
+  await user.click(await button("แก้ชื่อเทสต์ tag และชุดของ Find a product"));
+  await user.clear(screen.getByLabelText("ชื่อเทสต์"));
+  await screen.findByText("ต้องมีชื่อเทสต์");
+  expect(screen.getByRole("button", { name: "บันทึก" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+  await user.type(screen.getByLabelText("ชื่อเทสต์"), "{Enter}ค้นหาสินค้า");
+  await user.click(await button("บันทึก"));
+  await user.click(await button("เปิด ค้นหาสินค้า"));
+  await screen.findByRole("heading", { name: "ค้นหาสินค้า" });
+  await user.click(await button("แก้ชื่อเทสต์ tag และชุด"));
+  await user.type(screen.getByLabelText("ชื่อเทสต์"), " 2{Enter}");
+  await screen.findByRole("heading", { name: "ค้นหาสินค้า 2" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  const text = await readFile(join(path, "tests/find.probe.yaml"), "utf8");
+  expect(text).toBe(
+    files["tests/find.probe.yaml"].replace("Find a product", "ค้นหาสินค้า 2"),
+  );
 });
 
 it("shows the steps of a test and warns about shell commands", async () => {

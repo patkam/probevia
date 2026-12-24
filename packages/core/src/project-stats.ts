@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Browser } from "@probevia/schema";
-import { withHistory } from "./run-history.js";
+import { identityColumn, identityOf, withHistory } from "./run-history.js";
 import { findWritten, type SurveyedTest, surveyTests } from "./survey-tests.js";
 
 export interface DayStats {
@@ -64,7 +64,7 @@ const failed = "1";
 
 function readLatest(
   database: DatabaseSync,
-  { file, name, browser, row_number }: TestRow,
+  { browser, row_number, ...test }: TestRow,
 ): { id: number; failure: LastFailure } {
   const { id, run_id, error, step } = database
     .prepare(
@@ -72,11 +72,16 @@ function readLatest(
          (SELECT min(position) FROM step_results
           WHERE test_id = id AND status = 'failed') AS step
        FROM test_results
-       WHERE file = ? AND name = ? AND browser = ? AND row_number IS ?
+       WHERE file = ? AND ${identityColumn} = ? AND browser = ? AND row_number IS ?
          AND stopped = 0
        ORDER BY started_at DESC, id DESC LIMIT 1`,
     )
-    .get(file, name, browser, row_number) as unknown as LatestRow;
+    .get(
+      test.file,
+      identityOf(test),
+      browser,
+      row_number,
+    ) as unknown as LatestRow;
   return {
     id,
     failure: {
@@ -94,6 +99,7 @@ interface TestRow {
   name: string;
   browser: Browser;
   row_number: number | null;
+  latest: string;
   flaky: number;
   outcomes: string;
 }
@@ -112,16 +118,18 @@ const countChanges = (outcomes: string) =>
 function readTests(database: DatabaseSync, from: string): TestStats[] {
   const rows = database
     .prepare(
-      `SELECT file, name, browser, row_number, max(flaky) AS flaky,
+      `SELECT file, name, browser, row_number, max(started_at) AS latest,
+         sum(flaky) > 0 AS flaky,
          group_concat(status = 'failed', '' ORDER BY started_at, id) AS outcomes
        FROM test_results
        WHERE started_at >= ? AND stopped = 0
-       GROUP BY file, name, browser, row_number ORDER BY file, name`,
+       GROUP BY file, ${identityColumn}, browser, row_number
+       ORDER BY file, name`,
     )
     .all(from) as unknown as TestRow[];
   const same = new Map<string, TestRow[]>();
   for (const row of rows) {
-    const key = JSON.stringify([row.file, row.name]);
+    const key = JSON.stringify([row.file, identityOf(row)]);
     same.set(key, [...(same.get(key) ?? []), row]);
   }
   return [...same.values()].map((group) => {
@@ -131,7 +139,9 @@ function readTests(database: DatabaseSync, from: string): TestStats[] {
       .map((row) => readLatest(database, row))
       .sort((one, other) => other.id - one.id);
     const changes = outcomes.reduce((sum, text) => sum + countChanges(text), 0);
-    const { file, name } = group[0] as TestRow;
+    const { file, name } = group.reduce((one, other) =>
+      other.latest > one.latest ? other : one,
+    );
     return {
       file,
       name,
@@ -203,15 +213,20 @@ export async function readOverview(
     );
     const everRan = (test: SurveyedTest) =>
       namesIn
-        .all(test.file, test.namedInCode ? null : test.name)
+        .all(
+          test.file,
+          test.namedInCode || test.written === "yaml" ? null : test.name,
+        )
         .some(
           ({ name }) => findWritten(written, test.file, String(name)) === test,
         );
     return {
       ...stats,
-      tests: stats.tests.filter(({ file, name }) =>
-        findWritten(written, file, name),
-      ),
+      tests: stats.tests.flatMap((test) => {
+        const found = findWritten(written, test.file, test.name);
+        if (!found) return [];
+        return found.namedInCode ? test : { ...test, name: found.name };
+      }),
       written: written.length + new Set(problems.map(({ file }) => file)).size,
       neverRun: written
         .filter((test) => !everRan(test))

@@ -282,15 +282,16 @@ describe("tests", () => {
     ]);
   });
 
-  it("changes tags and moves a test", async () => {
+  it("changes the name and tags, and moves a test", async () => {
     const { client } = await engine();
     const path = await shop();
     const file = "tests/smoke.probe.yaml";
+    await client.call("tests.rename", { path, file, name: "ใหม่" });
     await client.call("tests.setTags", { path, file, tags: ["แรก"] });
     const moved = await client.call("tests.move", { path, file, suite: "ชุด" });
     expect(moved).toEqual({ file: "tests/ชุด/smoke.probe.yaml" });
     const { tests } = await client.call("tests.list", { path });
-    expect(tests).toMatchObject([{ suite: "ชุด", tags: ["แรก"] }]);
+    expect(tests).toMatchObject([{ name: "ใหม่", suite: "ชุด", tags: ["แรก"] }]);
   });
 });
 

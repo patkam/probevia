@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Results, StepReport, TestReport } from "@probevia/schema";
 import { expect, it } from "vitest";
 import {
+  lastResults,
   listRuns,
   openRun,
   readOverview,
@@ -92,6 +93,39 @@ it("lists the latest runs of one test in one browser", async () => {
     { ...run, runId: "r1", status: "passed" },
   ]);
   expect(await testHistory(dir, test, 1)).toHaveLength(1);
+});
+
+it("keeps the results of a YAML test that got a new name", async () => {
+  const yaml = "tests/a.probe.yaml";
+  const old = { file: yaml, name: "old" };
+  const dir = await project({
+    [yaml]: "name: newest\nsteps:\n  - goto: /\n",
+    [`results/${file(1)}`]: report("r1", [{ ...old, status: "failed" }], {
+      startedAt: at(1),
+    }),
+    [`results/${file(2)}`]: report("r2", [{ ...old, name: "new" }], {
+      startedAt: at(2),
+    }),
+  });
+  const resultsDir = join(dir, "results");
+  const test = { file: yaml, name: "newest" };
+  const runs = await testHistory(
+    resultsDir,
+    { ...test, browser: "chromium" },
+    8,
+  );
+  expect(runs.map(({ runId }) => runId)).toEqual(["r2", "r1"]);
+  const last = await lastResults(resultsDir);
+  expect(last(yaml, "newest")).toMatchObject({ runId: "r2" });
+  const from = new Date(at(1));
+  expect((await readProjectStats(resultsDir, from)).tests).toMatchObject([
+    { name: "new", runs: 2 },
+  ]);
+  const overview = await readOverview(dir, resultsDir, from);
+  expect(overview).toMatchObject({
+    neverRun: [],
+    tests: [{ ...test, runs: 2, failures: 1, failing: false }],
+  });
 });
 
 it("keeps the rows of a table apart", async () => {

@@ -101,7 +101,7 @@ export function findWritten(
   const inFile = tests.filter((test) => test.file === file);
   return (
     inFile.find((test) => !test.namedInCode && test.name === name) ??
-    inFile.find(({ namedInCode }) => namedInCode)
+    inFile.find((test) => test.namedInCode || test.written === "yaml")
   );
 }
 

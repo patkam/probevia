@@ -653,12 +653,12 @@ describe("saving", () => {
     await add(user, "เปิดหน้า");
     await fill(user, "URL", "/cart");
     expect(
-      screen.getByRole("button", { name: "Tag และชุดเทสต์" }),
+      screen.getByRole("button", { name: "แก้ชื่อเทสต์ tag และชุด" }),
     ).toHaveProperty("disabled", true);
     await user.click(nav("เทสต์ทั้งหมด"));
     await screen.findByText("ยังไม่บันทึก");
     expect(
-      screen.getByRole("button", { name: "แก้ tag และชุดของ ซื้อของ" }),
+      screen.getByRole("button", { name: "แก้ชื่อเทสต์ tag และชุดของ ซื้อของ" }),
     ).toHaveProperty("disabled", true);
     await user.click(await button("เปิด ซื้อของ"));
     await screen.findByText("/cart");

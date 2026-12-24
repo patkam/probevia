@@ -11,6 +11,10 @@ export function isTypeScriptTest(file: string): boolean {
   return file.endsWith(typeScriptSuffix);
 }
 
+export function isYamlTest(file: string): boolean {
+  return file.endsWith(yamlSuffix);
+}
+
 function isTestFile(file: string): boolean {
   return testSuffixes.some((suffix) => file.endsWith(suffix));
 }

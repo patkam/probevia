@@ -126,6 +126,11 @@ export const methodParams = {
   }),
   "project.overview": z.strictObject({ path, from: z.iso.datetime() }),
   "tests.list": z.strictObject({ path }),
+  "tests.rename": z.strictObject({
+    path,
+    file: nonEmptyString,
+    name: nonEmptyString,
+  }),
   "tests.setTags": z.strictObject({
     path,
     file: nonEmptyString,
@@ -313,6 +318,7 @@ export interface MethodResults {
   "project.runs": RunPage;
   "project.overview": ProjectOverview;
   "tests.list": TestList;
+  "tests.rename": null;
   "tests.setTags": null;
   "tests.move": { file: string };
   "test.open": OpenedTest;
