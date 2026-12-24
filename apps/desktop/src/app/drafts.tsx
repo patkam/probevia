@@ -87,6 +87,10 @@ export function useUnsavedTests(path: string): (file: string) => boolean {
   };
 }
 
+export function useUnsavedCount(): number {
+  return Object.values(useDraftStore().drafts).filter(isUnsaved).length;
+}
+
 const emptyFlow: OpenedSteps = {
   file: newFlowFile,
   name: "",

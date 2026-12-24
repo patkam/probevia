@@ -53,5 +53,14 @@
         "componentRefs": ["ProbeviaCommand"]
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/patkam/probevia/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZCOUVEMjU5QkY1MzY3RkMKUldUOFoxTy9XZEtlK3p6MXNodHJlNjdzTXUyNm9GN1c5d20wdXBKdTNRNGhXWHFzZU1PU3lnZTYK",
+      "requireSignedVersion": true
+    }
   }
 }

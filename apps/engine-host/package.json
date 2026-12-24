@@ -1,7 +1,7 @@
 {
   "name": "@probevia/engine-host",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Node process that the desktop app talks to",
   "type": "module",
   "license": "MIT",

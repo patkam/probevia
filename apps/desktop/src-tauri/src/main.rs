@@ -2,9 +2,11 @@
 
 mod engine;
 mod files;
+mod updates;
 
 use engine::Engine;
 use tauri::{Manager, RunEvent};
+use updates::Updates;
 
 fn main() {
     tauri::Builder::default()
@@ -18,11 +20,16 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Engine::default())
+        .manage(Updates::default())
         .invoke_handler(tauri::generate_handler![
             engine::engine_connection,
             files::show_project,
-            files::open_report
+            files::open_report,
+            updates::app_version,
+            updates::find_update,
+            updates::install_update
         ])
         .build(tauri::generate_context!())
         .expect("the app could not start")

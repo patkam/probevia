@@ -54,6 +54,9 @@ it.each([
       asked.push(theme);
       throw new Error("refused");
     },
+    appVersion: never,
+    findUpdate: never,
+    installUpdate: never,
   };
   await act(() => startApp(platform, place));
   const theme = state?.theme ?? "system";

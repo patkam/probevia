@@ -32,6 +32,7 @@ it("starts even when the saved state cannot be read", async () => {
     connectEngine: () => new Promise(() => {}),
     setTitle: async () => {},
     setTheme: async () => {},
+    appVersion: async () => ({ version: "0.1.0", canUpdate: false }),
   } as Partial<Platform> as Platform;
   await act(() => startApp(platform, root));
   expect(screen.getByRole("heading").textContent).toBe("Start with a project");

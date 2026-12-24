@@ -48,9 +48,23 @@ jobs:
       - name: build an older version to update from
         shell: bash
         run: |
-          echo '{ "version": "0.0.9" }' > older.json
+          key="$RUNNER_TEMP/only-for-this-test.key"
+          pnpm tauri signer generate --ci --password "" --write-keys "$key"
+          jq -n --arg pubkey "$(cat "$key.pub")" '{
+            version: "0.0.9",
+            plugins: {
+              updater: {
+                endpoints: ["http://127.0.0.1:4180/latest.json"],
+                pubkey: $pubkey,
+                dangerousInsecureTransportProtocol: true
+              }
+            }
+          }' > older.json
           pnpm tauri build --config ../../older.json
           mv apps/desktop/src-tauri/target/release/bundle/msi/*.msi older/
+          version=$(jq -r .version apps/desktop/package.json)
+          pnpm tauri signer sign --private-key-path "$key" --password "" --app-version "$version" "$PWD"/msi/*.msi
+          mv msi/*.sig older/
       - uses: actions/upload-artifact@v4
         with:
           name: msi
@@ -60,7 +74,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: older-msi
-          path: older/*.msi
+          path: older/*
           if-no-files-found: error
           retention-days: 1
 
@@ -107,7 +121,7 @@ jobs:
           New-ItemProperty -Path $key -Name probevia-desktop.exe -Value "--remote-debugging-port=9333" -Force
       - name: install, update, run tests and uninstall
         shell: bash
-        run: node apps/desktop/test/app/try-installer.mjs older/*.msi msi/*.msi
+        run: node apps/desktop/test/app/try-installer.mjs older/*.msi msi/*.msi older/*.sig
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -125,10 +139,31 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v5
         with:
           name: msi
           path: msi
+      - name: sign the installer for the apps that update themselves
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::the secret TAURI_SIGNING_PRIVATE_KEY is missing, see docs/desktop-app.md"
+            exit 1
+          fi
+          version=$(jq -r .version apps/desktop/package.json)
+          file="Probevia_${version}_x64_en-US.msi"
+          pnpm tauri signer sign --password "" --app-version "$version" "$PWD/msi/$file"
+          node apps/desktop/scripts/check-signature.mjs "msi/$file" "msi/$file.sig"
+          node apps/desktop/scripts/announce-update.mjs "msi/$file.sig" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/$file" > msi/latest.json
       - name: draft the release
         run: |
           version=$(jq -r .version apps/desktop/package.json)
@@ -141,4 +176,4 @@ jobs:
             echo "::notice::the release v$version is already there, so it was left as it is"
             exit 0
           fi
-          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Probevia $version" --notes-file "docs/releases/$version.md" msi/*.msi
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Probevia $version" --notes-file "docs/releases/$version.md" msi/*.msi msi/latest.json
