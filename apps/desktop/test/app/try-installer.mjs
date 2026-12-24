@@ -103,12 +103,12 @@ function tryCommand(version) {
   ]);
   try {
     probevia("init", "smoke", "--url", "http://127.0.0.1:4173", "--yes");
-    console.log(
-      execFileSync("cmd", ["/d", "/c", "probevia", "run"], {
-        cwd: join(work, "smoke"),
-        encoding: "utf8",
-      }),
-    );
+    const printed = execFileSync("cmd", ["/d", "/c", "probevia", "run"], {
+      cwd: join(work, "smoke"),
+      encoding: "utf8",
+    });
+    console.log(printed);
+    check("it used the Edge of Windows", printed.includes("· msedge"));
   } finally {
     shop.kill();
   }
