@@ -57,6 +57,7 @@ export function DownloadPage({ release }: { release?: Release | undefined }) {
       system: "mac",
       title: text("mac"),
       needs: needNames.map((name) => text(`macNeeds.${name}`)),
+      choose: macFiles.length > 1 ? text("chooseChip") : undefined,
       files: macFiles,
       help:
         macFiles.length > 0 ? (
