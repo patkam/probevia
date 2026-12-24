@@ -53,6 +53,10 @@ export * from "./file-names.js";
 export * from "./flows.js";
 export * from "./kept-session.js";
 export * from "./live-session.js";
+export {
+  type PickedForStep,
+  thumbnailsFolder,
+} from "./picked-element.js";
 export { loadPools, type PoolLibrary } from "./pool-files.js";
 export * from "./pools.js";
 export * from "./prepare.js";
@@ -71,6 +75,7 @@ export {
   looksSecret,
   SecretRegistry,
 } from "./secrets.js";
+export * from "./step-debugger.js";
 export * from "./step-error.js";
 export * from "./survey-tests.js";
 export * from "./test-loader.js";

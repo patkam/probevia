@@ -42,6 +42,7 @@ export interface ResolvedConfig {
   targets: Record<string, { baseUrl: string }>;
   variables: Record<string, string>;
   settings: ResolvedSettings;
+  mcpEnabled: boolean;
   allowlist: string[];
   pools: Record<string, PoolSettings>;
 }
@@ -93,6 +94,7 @@ const knownKeys = [
   "frameRate",
   "fullPage",
   ...Object.keys(poolSettingsSchema.shape),
+  "enabled",
   "allowlist",
   "allowAddTargets",
 ];
@@ -249,6 +251,7 @@ export async function loadProject(
           ...settings,
           resultsDir: resolve(cwd, settings.resultsDir),
         },
+        mcpEnabled: true,
         allowlist: [],
         pools: {},
       },
@@ -306,6 +309,7 @@ export async function loadProject(
       targets,
       variables: variables.value,
       settings: { ...settings, resultsDir: resolve(root, settings.resultsDir) },
+      mcpEnabled: config.mcp?.enabled ?? true,
       allowlist: config.mcp?.allowlist ?? defaultAllowlist(targets),
       pools: config.pools ?? {},
     },

@@ -1,4 +1,5 @@
 import {
+  allowedDomain,
   configSchema,
   durationSchema,
   settingsSchema,
@@ -33,6 +34,12 @@ export function useChecks() {
     newName: (value: string, taken: readonly string[]) =>
       required(value) ??
       (taken.includes(value.trim()) ? t("nameTaken") : undefined),
+    newDomain: (value: string, taken: readonly string[]) =>
+      allowedDomain.test(value)
+        ? taken.includes(value)
+          ? t("settings:domainTaken")
+          : undefined
+        : t("settings:badDomain"),
     timeout: ((value) =>
       durationSchema.safeParse(value).success
         ? undefined

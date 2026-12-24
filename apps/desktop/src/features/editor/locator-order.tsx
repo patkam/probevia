@@ -6,9 +6,7 @@ import {
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCall } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
-import { useRecording } from "../../app/recording.js";
 import { Button } from "../../components/ui/button.js";
 import { Chip } from "../../components/ui/chip.js";
 import {
@@ -16,22 +14,20 @@ import {
   locatorsIn,
   locatorText,
 } from "../inspector/locator-text.js";
+import { useLocatorTrial } from "../inspector/locator-trial.js";
 
 const keyOf = (locator: SimpleLocator) => JSON.stringify(locator);
 
 function useCounts(locators: readonly SimpleLocator[]) {
-  const call = useCall();
   const attempt = useAttempt();
-  const { current } = useRecording();
-  const { purpose, recording } = current;
+  const { canTry, tryLocator } = useLocatorTrial();
   const [counts, setCounts] = useState<ReadonlyMap<string, number>>(new Map());
-  const canTry = purpose.for === "point" && recording?.status === "paused";
   const tryAll = () =>
     attempt(async () => {
       const found = new Map<string, number>();
       for (const locator of locators) {
         if (!locatorSchema.safeParse(locator).success) continue;
-        const { count } = await call("record.tryLocator", { locator });
+        const { count } = await tryLocator(locator);
         found.set(keyOf(locator), count);
       }
       setCounts(found);

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AppStateProvider } from "./app-state.js";
 import { BrowserWatch } from "./browsers.js";
 import { CurrentRunProvider } from "./current-run.js";
+import { DebugProvider } from "./debugging.js";
 import { DraftsProvider } from "./drafts.js";
 import { EngineProvider } from "./engine.js";
 import { Layout } from "./layout.js";
@@ -40,11 +41,13 @@ export function App({
             <CurrentRunProvider>
               <DraftsProvider>
                 <RecordingProvider>
-                  <NavigationProvider>
-                    <ProjectWatch />
-                    <BrowserWatch />
-                    <Layout />
-                  </NavigationProvider>
+                  <DebugProvider>
+                    <NavigationProvider>
+                      <ProjectWatch />
+                      <BrowserWatch />
+                      <Layout />
+                    </NavigationProvider>
+                  </DebugProvider>
                 </RecordingProvider>
               </DraftsProvider>
             </CurrentRunProvider>

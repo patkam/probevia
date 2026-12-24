@@ -35,8 +35,12 @@ interface RunRequest {
   files?: string[];
 }
 
+interface CheckedRequest extends Pick<RunRequest, "path" | "tests"> {
+  firstBrowserOnly?: boolean;
+}
+
 type Question =
-  | { ask: "commands"; request: RunRequest; dangerous: TestSummary[] }
+  | { ask: "commands"; go: () => Promise<void>; dangerous: TestSummary[] }
   | {
       ask: "browser";
       again: () => Promise<void>;
@@ -46,9 +50,14 @@ type Question =
     };
 
 type StartRun = (request: RunRequest) => void;
+type WhenReady = (
+  request: CheckedRequest,
+  action: (environment: string | undefined) => Promise<void>,
+) => void;
 type WithBrowser = (path: string, action: () => Promise<void>) => Promise<void>;
 
 const StartRunContext = createContext<StartRun | undefined>(undefined);
+const WhenReadyContext = createContext<WhenReady | undefined>(undefined);
 const WithBrowserContext = createContext<WithBrowser | undefined>(undefined);
 
 export function StartRunProvider({ children }: { children: ReactNode }) {
@@ -91,8 +100,11 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
     await action();
   };
 
-  const start = async (request: RunRequest) => {
-    const { path, tests, files } = request;
+  const checkBrowsers = async (
+    request: CheckedRequest,
+    action: (environment: string | undefined) => Promise<void>,
+  ) => {
+    const { path, tests, firstBrowserOnly } = request;
     const [project, list] = await Promise.all([
       queries.fetchQuery(queryOf("project.summary", { path })),
       queries.fetchQuery(queryOf("tests.list", { path })),
@@ -100,27 +112,36 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
     const wanted = new Set(tests.map(({ file }) => file));
     const browsers = list.tests
       .filter(({ file }) => wanted.has(file))
-      .flatMap((test) => test.browsers);
+      .flatMap(({ browsers: all }) =>
+        firstBrowserOnly ? all.slice(0, 1) : all,
+      );
     for (const browser of new Set(browsers)) {
-      if (await isMissing(browser, project, () => start(request))) return;
+      const again = () => checkBrowsers(request, action);
+      if (await isMissing(browser, project, again)) return;
     }
     close();
-    const environment = chosenEnvironment(saved, project);
-    await call("run.start", {
-      path,
-      language,
-      ...(files ? { files } : {}),
-      ...(environment === undefined ? {} : { environment }),
-    });
-    go({ name: "run" });
+    await action(chosenEnvironment(saved, project));
   };
 
-  const ask: StartRun = (request) => {
+  const whenReady: WhenReady = (request, action) => {
     const dangerous = request.tests.filter((test) => test.runsCommands);
+    const next = () => checkBrowsers(request, action);
     if (dangerous.length > 0) {
-      setQuestion({ ask: "commands", request, dangerous });
-    } else void attempt(() => start(request));
+      setQuestion({ ask: "commands", go: next, dangerous });
+    } else void attempt(next);
   };
+
+  const start: StartRun = (request) =>
+    whenReady(request, async (environment) => {
+      const { path, files } = request;
+      await call("run.start", {
+        path,
+        language,
+        ...(files ? { files } : {}),
+        ...(environment === undefined ? {} : { environment }),
+      });
+      go({ name: "run" });
+    });
 
   const download = async (browser: DownloadableBrowser) => {
     setQuestion((now) =>
@@ -142,8 +163,10 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <StartRunContext value={ask}>
-      <WithBrowserContext value={withBrowser}>{children}</WithBrowserContext>
+    <StartRunContext value={start}>
+      <WhenReadyContext value={whenReady}>
+        <WithBrowserContext value={withBrowser}>{children}</WithBrowserContext>
+      </WhenReadyContext>
       {question?.ask === "commands" && (
         <Dialog
           title={t("tests:confirmTitle")}
@@ -155,7 +178,7 @@ export function StartRunProvider({ children }: { children: ReactNode }) {
                 look="primary"
                 onClick={() => {
                   close();
-                  void attempt(() => start(question.request));
+                  void attempt(question.go);
                 }}
               >
                 {t("tests:confirmRun")}
@@ -268,6 +291,12 @@ export function useStartRun(): StartRun {
   const start = useContext(StartRunContext);
   if (!start) throw new Error("no run provider");
   return start;
+}
+
+export function useWhenReady(): WhenReady {
+  const whenReady = useContext(WhenReadyContext);
+  if (!whenReady) throw new Error("no run provider");
+  return whenReady;
 }
 
 export function useWithBrowser(): WithBrowser {

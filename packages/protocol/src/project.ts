@@ -110,7 +110,14 @@ export interface ProjectSettings {
   capture: CaptureSettings;
   network: boolean;
   resultsDir: string;
+  mcp: McpSettings;
   secrets: SecretState[];
+}
+
+export interface McpSettings {
+  enabled: boolean;
+  allowlist: string[];
+  setupText: string;
 }
 
 export interface BrowserDownload {

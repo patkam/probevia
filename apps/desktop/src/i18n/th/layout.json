@@ -18,5 +18,8 @@
   "engineFailed": "เปิด engine ไม่ได้",
   "engineFailedHelp": "engine เป็นส่วนที่อ่านโปรเจกต์และรันเทสต์ กดลองใหม่ ถ้ายังไม่ได้ให้ปิดแล้วเปิดแอปอีกครั้ง",
   "offline": "ทำงานในเครื่องนี้",
-  "running": "กำลังรัน {{done}}/{{total}}"
+  "running": "กำลังรัน {{done}}/{{total}}",
+  "debugging": "กำลังรันทีละ step: {{file}}",
+  "mcpOn": "MCP server เปิดอยู่",
+  "mcpOff": "MCP server ปิดอยู่"
 }

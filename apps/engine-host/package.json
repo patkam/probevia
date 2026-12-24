@@ -17,6 +17,7 @@
   "dependencies": {
     "@probevia/core": "workspace:*",
     "@probevia/driver-web": "workspace:*",
+    "@probevia/mcp": "workspace:*",
     "@probevia/messages": "workspace:*",
     "@probevia/protocol": "workspace:*",
     "@probevia/reporter": "workspace:*",

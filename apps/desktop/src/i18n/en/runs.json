@@ -28,7 +28,7 @@
   "loggedIn": "Already logged in",
   "current": "See the current run",
   "noRun": "Nothing has run since the app opened",
-  "busy": "A run is already in progress. Wait for it to finish.",
+  "busy": "A run is already in progress. Wait for it to finish or stop it first.",
   "noTests": "There are no tests to run in this environment",
   "missingBrowser": "{{browser}} is not on this computer yet",
   "missingBrowserHelp": "This test needs {{browser}}. Download it for Probevia to use, about 100 to 300 MB, once. It then continues by itself.",

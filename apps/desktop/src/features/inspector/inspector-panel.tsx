@@ -7,7 +7,6 @@ import type { Locator, SimpleLocator, Step } from "@probevia/schema";
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCall } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
 import { Card } from "../../components/ui/card.js";
@@ -24,6 +23,7 @@ import {
   wayOf,
   withMain,
 } from "./locator-text.js";
+import { useLocatorTrial } from "./locator-trial.js";
 import { clickStep, textStep, valueStep, visibleStep } from "./picked-steps.js";
 import { Thumbnail } from "./thumbnail.js";
 
@@ -186,7 +186,7 @@ function LocatorSection({
   onChange(locator: Locator): void;
 }) {
   const { t } = useTranslation("inspector");
-  const call = useCall();
+  const { tryLocator } = useLocatorTrial();
   const attempt = useAttempt();
   const [trial, setTrial] = useState<LocatorTrial>();
   const [editing, setEditing] = useState(false);
@@ -198,7 +198,7 @@ function LocatorSection({
     const turn = latest.current;
     setTrial(undefined);
     await attempt(async () => {
-      const result = await call("record.tryLocator", { locator: wanted });
+      const result = await tryLocator(wanted);
       if (turn === latest.current) setTrial(result);
     });
   };

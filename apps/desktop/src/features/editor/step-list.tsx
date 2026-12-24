@@ -21,12 +21,14 @@ import { isEnabled } from "@probevia/schema";
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   GripVertical,
   Trash2,
   TriangleAlert,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import type { DebugOf } from "../../app/debugging.js";
 import {
   type DraftStep,
   isCompleteStep,
@@ -62,6 +64,55 @@ function useFocusNext() {
   };
 }
 
+interface StopMark {
+  isSet: boolean;
+  isNext: boolean;
+  isPassed: boolean;
+  onToggle(): void;
+}
+
+function StepNumber({
+  number,
+  stop,
+}: {
+  number: number;
+  stop: StopMark | undefined;
+}) {
+  const { t } = useTranslation("editor");
+  const shape =
+    "mt-0.5 flex h-6 min-w-6.5 shrink-0 items-center justify-center rounded-[3px] text-xs";
+  if (!stop) {
+    return <span className={classNames(shape, "bg-hairline")}>{number}</span>;
+  }
+  const { isSet, isNext, isPassed, onToggle } = stop;
+  return (
+    <button
+      type="button"
+      aria-pressed={isSet}
+      aria-label={t("breakpoint", { number })}
+      title={t(isSet ? "removeBreakpoint" : "addBreakpoint")}
+      onClick={onToggle}
+      className={classNames(
+        shape,
+        isSet
+          ? "bg-[#b3261e] text-white"
+          : "bg-hairline hover:outline-2 hover:outline-[#b3261e]",
+        isNext && "outline-2 outline-accent outline-offset-1",
+      )}
+    >
+      {number}
+      {isPassed && (
+        <Check
+          size={12}
+          role="img"
+          aria-label={t("stepDone")}
+          className={isSet ? "text-white" : "text-passed"}
+        />
+      )}
+    </button>
+  );
+}
+
 interface RowProps {
   path: string;
   item: DraftStep;
@@ -69,6 +120,7 @@ interface RowProps {
   count: number;
   selected: boolean;
   problem: UseProblem | undefined;
+  stop: StopMark | undefined;
   onSelect(): void;
   onMove(by: 1 | -1): void;
   onToggle(enabled: boolean): void;
@@ -82,6 +134,7 @@ function StepRow({
   count,
   selected,
   problem,
+  stop,
   onSelect,
   onMove,
   onToggle,
@@ -95,6 +148,7 @@ function StepRow({
   return (
     <li
       ref={sortable.setNodeRef}
+      aria-current={stop?.isNext ? "step" : undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={classNames(
         "flex items-start gap-2 border-hairline border-b px-2 py-1.5 last:border-b-0",
@@ -113,9 +167,7 @@ function StepRow({
       >
         <GripVertical size={16} aria-hidden />
       </button>
-      <span className="mt-0.5 flex h-6 w-6.5 shrink-0 items-center justify-center rounded-[3px] bg-hairline text-xs">
-        {number}
-      </span>
+      <StepNumber number={number} stop={stop} />
       <button
         type="button"
         id={partId(id, "sentence")}
@@ -218,11 +270,13 @@ function PhaseSteps({
   phase,
   titled,
   editor,
+  debug,
 }: {
   path: string;
   phase: StepPhase;
   titled: boolean;
   editor: OpenDraft;
+  debug: DebugOf;
 }) {
   const { t } = useTranslation(["editor", "tests"]);
   const { draft, changeStep, removeStep, moveStep, select } = editor;
@@ -269,6 +323,16 @@ function PhaseSteps({
                   count={steps.length}
                   selected={id === draft.selected}
                   problem={problems.get(item)}
+                  stop={
+                    draft.flow
+                      ? undefined
+                      : {
+                          isSet: debug.stops.has(id),
+                          isNext: debug.next?.id === id,
+                          isPassed: debug.passed.has(id),
+                          onToggle: () => debug.toggleStop(id),
+                        }
+                  }
                   onSelect={() => select(id)}
                   onToggle={(enabled) =>
                     changeStep(id, withEnabled(step, enabled))
@@ -298,9 +362,11 @@ function PhaseSteps({
 export function StepList({
   path,
   editor,
+  debug,
 }: {
   path: string;
   editor: OpenDraft;
+  debug: DebugOf;
 }) {
   const { t } = useTranslation("editor");
   const { steps } = editor.draft;
@@ -315,6 +381,7 @@ export function StepList({
       phase={phase}
       titled={used.length > 1 || phase !== "steps"}
       editor={editor}
+      debug={debug}
     />
   ));
 }

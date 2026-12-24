@@ -18,6 +18,7 @@ import type { RefuseNavigation } from "./driver.js";
 import type { StepOrigin } from "./expand.js";
 import type { PreparedTest } from "./prepare.js";
 import type { RunFolder } from "./run-folder.js";
+import type { StepDebugger } from "./step-debugger.js";
 
 export type StepStatus = "passed" | "failed" | "skipped";
 
@@ -118,4 +119,5 @@ export interface RunOptions {
   headed?: boolean;
   events?: RunEvents;
   signal?: AbortSignal;
+  debug?: StepDebugger;
 }

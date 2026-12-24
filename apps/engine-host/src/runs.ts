@@ -26,7 +26,7 @@ import { writeReports } from "@probevia/reporter";
 
 type Send = (event: EngineEvent) => void;
 
-function masked<Value>(value: Value, secrets: SecretRegistry): Value {
+export function masked<Value>(value: Value, secrets: SecretRegistry): Value {
   const visit = (item: unknown): unknown => {
     if (typeof item === "string") return secrets.mask(item);
     if (Array.isArray(item)) return item.map(visit);
@@ -79,6 +79,10 @@ export class RunService {
     this.#driver = driver;
     this.#processEnv = processEnv;
     this.#send = send;
+  }
+
+  get isBusy(): boolean {
+    return this.#busy;
   }
 
   async start(params: ParamsOf<"run.start">): Promise<{ runId: string }> {

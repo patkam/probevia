@@ -142,6 +142,20 @@ it("lists every tool and logs every call, also wrong ones", async () => {
   expect(lines[3].result.length).toBeLessThanOrEqual(501);
 });
 
+it("does nothing while it is turned off", async () => {
+  await createProject({ dir, name: "shop", url });
+  const config = join(dir, "probevia.config.yaml");
+  const text = await readFile(config, "utf8");
+  await writeFile(config, `${text}\nmcp: { enabled: false }\n`);
+  const off = { ok: false, text: expect.stringContaining("ปิดอยู่") };
+  expect(await ai.call("list_tests")).toEqual(off);
+  expect(await ai.call("add_target", { name: "a", url })).toEqual(off);
+  await writeFile(config, "broken: [");
+  expect(await ai.call("list_tests")).toEqual(off);
+  await writeFile(config, text);
+  expect((await ai.call("list_tests")).ok).toBe(true);
+});
+
 it("says when the project folder is missing", async () => {
   const lost = await connect({ project: join(dir, "none") });
   expect((await lost.call("list_tests")).text).toContain("ไม่พบโฟลเดอร์");

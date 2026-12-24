@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useDebugOf } from "../../app/debugging.js";
 import { isCompleteStep, stepsIn } from "../../app/draft-model.js";
 import type { OpenDraft } from "../../app/drafts.js";
 import { useCall, useRefreshProject } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
 import { Button } from "../../components/ui/button.js";
 import { Notice } from "../../components/ui/card.js";
+import { DebugTrialContext } from "../inspector/locator-trial.js";
 import { StepText } from "../tests/step-text.js";
 import { AddStep } from "./add-step.js";
+import { DebugPanel } from "./debug-panel.js";
 import { useCallProblems } from "./flow-calls.js";
 import { BrowserButtons, PointingSession } from "./pointing.js";
 import { StepList } from "./step-list.js";
@@ -144,25 +147,29 @@ export function StepEditor({
 }) {
   const { draft, unsaved, changedOutside, addSteps } = editor;
   const selected = draft.steps.find(({ id }) => id === draft.selected);
+  const debug = useDebugOf(path, editor);
   return (
-    <>
+    <DebugTrialContext
+      value={debug.isOpen ? { canTry: debug.isWaiting } : undefined}
+    >
       {changedOutside && <ChangedOutside editor={editor} />}
       {unsaved && <Unfinished editor={editor} />}
       <CallProblems path={path} editor={editor} />
       <div className="flex flex-wrap items-start gap-3.5">
         <div className="flex min-w-0 flex-[3_1_440px] flex-col gap-2">
-          <StepList path={path} editor={editor} />
+          <StepList path={path} editor={editor} debug={debug} />
           <AddStep onAdd={(step) => addSteps([step])} />
           <BrowserButtons path={path} editor={editor} />
           {children}
         </div>
         <div className="flex min-w-[300px] flex-[2_1_320px] flex-col gap-3.5">
+          <DebugPanel path={path} editor={editor} debug={debug} />
           <PointingSession path={path} editor={editor} />
           {selected && (
             <StepPanel path={path} item={selected} editor={editor} />
           )}
         </div>
       </div>
-    </>
+    </DebugTrialContext>
   );
 }

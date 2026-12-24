@@ -247,5 +247,36 @@
   "fileNotEmpty": "ไฟล์ต้องไม่ว่าง",
   "noDownload": "ยังไม่มี step เก็บไฟล์ที่ดาวน์โหลดก่อน step นี้",
   "noDownloadHelp": "ถ้าไม่มี เทสต์จะไม่รู้ว่าไฟล์ล่าสุดคือไฟล์ไหน",
-  "addDownload": "เพิ่ม step เก็บไฟล์"
+  "addDownload": "เพิ่ม step เก็บไฟล์",
+  "runByStep": "รันทีละ step",
+  "breakpoint": "จุดหยุดที่ step {{number}}",
+  "addBreakpoint": "คลิกเพื่อให้หยุดก่อน step นี้",
+  "removeBreakpoint": "คลิกเพื่อเอาจุดหยุดออก",
+  "stepDone": "ผ่านแล้ว",
+  "debug": {
+    "title": "รันทีละ step",
+    "status": {
+      "opening": "กำลังเปิด browser",
+      "running": "กำลังทำ step",
+      "paused": "หยุดก่อน step {{number}}",
+      "picking": "หยุดก่อน step {{number}}",
+      "done": "ทำครบทุก step แล้ว browser ยังเปิดอยู่",
+      "closed": "รันทีละ step ไม่ได้"
+    },
+    "failed": "step นี้พัง",
+    "failedHelp": "แก้ step แล้วลองใหม่ได้เลย หรือเอาเครื่องหมายหน้า \"ใช้งาน\" ออกเพื่อข้าม",
+    "row": "ข้อมูลแถวที่ {{number}}",
+    "inFlow": "อยู่ในขั้นตอนใช้ซ้ำ {{name}} แก้ได้ที่หน้าขั้นตอนใช้ซ้ำ มีผลเมื่อเริ่มรันใหม่",
+    "next": "ทำ step ถัดไป",
+    "retry": "ลอง step นี้อีกครั้ง",
+    "toEnd": "รันต่อจนจบ",
+    "toBreakpoint": "รันต่อถึงจุดหยุด",
+    "stop": "หยุด",
+    "close": "ปิด browser",
+    "closePanel": "ปิดแผงนี้",
+    "inspector": "เปิด Inspector",
+    "help": "แก้ step ที่ยังไม่ทำแล้วไปต่อได้เลย ไม่ต้องบันทึกหรือเริ่มใหม่",
+    "incomplete": "ใส่ค่าของ step ให้ครบก่อนไปต่อ",
+    "needsRestart": "step ที่เพิ่มหรือย้ายจะมีผลเมื่อเริ่มรันใหม่"
+  }
 }

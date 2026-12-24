@@ -321,6 +321,9 @@ importers:
       '@probevia/driver-web':
         specifier: workspace:*
         version: link:../../packages/driver-web
+      '@probevia/mcp':
+        specifier: workspace:*
+        version: link:../../packages/mcp
       '@probevia/messages':
         specifier: workspace:*
         version: link:../../packages/messages

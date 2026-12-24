@@ -576,7 +576,9 @@ steps:
       await user.click(
         await within(row).findByRole("button", { name: "ใช้เป็นตัวหลัก" }),
       );
-      await within(row).findByText("เป็นตัวหลักแล้ว");
+      await waitFor(() =>
+        expect(screen.getAllByText("เป็นตัวหลักแล้ว")).toHaveLength(index + 1),
+      );
     };
     await swap(0);
     await swap(1);
