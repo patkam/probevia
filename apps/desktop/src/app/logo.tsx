@@ -1,23 +1,15 @@
 export function Logo() {
   return (
-    <svg width="20" height="20" viewBox="0 0 28 28" aria-hidden="true">
-      <rect
-        x="1"
-        y="1"
-        width="26"
-        height="26"
-        rx="7"
-        className="fill-primary"
-      />
+    <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="6" className="fill-primary" />
+      <path d="M6 7h16v13H6z" fill="#dcd3ff" />
       <path
-        d="M9 19V9h5.5a3.5 3.5 0 0 1 0 7H9"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M14 12v15.5l4.2-4.1H25z"
+        className="stroke-primary"
+        fill="#fff"
+        strokeWidth="2"
+        paintOrder="stroke"
       />
-      <circle cx="19.5" cy="19.5" r="1.8" fill="#fff" />
     </svg>
   );
 }
