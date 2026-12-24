@@ -28,6 +28,7 @@ import { BrowserSelect } from "./browser-select.js";
 import { BrowsersCard } from "./browsers-card.js";
 import { LanguageCard } from "./language-card.js";
 import { McpCard } from "./mcp-card.js";
+import { SecretDialog } from "./secret-dialog.js";
 
 type Save = (...changes: ConfigChange[]) => Promise<boolean>;
 
@@ -521,7 +522,11 @@ function EnvironmentsSection({ settings, save }: SectionProps) {
   );
 }
 
-function SecretRow({ name, missingIn }: SecretState) {
+function SecretRow({
+  name,
+  missingIn,
+  onSet,
+}: SecretState & { onSet(): void }) {
   const { t } = useTranslation("settings");
   const places = missingIn.filter(Boolean);
   const text =
@@ -535,13 +540,31 @@ function SecretRow({ name, missingIn }: SecretState) {
       <span className="min-w-0 select-text font-mono [overflow-wrap:anywhere]">
         {name}
       </span>
-      <Chip tone={missingIn.length === 0 ? "passed" : "failed"}>{text}</Chip>
+      <span className="flex shrink-0 items-center gap-2">
+        <Chip tone={missingIn.length === 0 ? "passed" : "failed"}>{text}</Chip>
+        <Button
+          size="small"
+          aria-label={t("setSecret", { name })}
+          onClick={onSet}
+        >
+          {t(missingIn.length === 0 ? "changeValue" : "enterValue")}
+        </Button>
+      </span>
     </li>
   );
 }
 
-function SecretsSection({ secrets }: { secrets: readonly SecretState[] }) {
+function SecretsSection({
+  path,
+  secrets,
+  asked,
+}: {
+  path: string;
+  secrets: readonly SecretState[];
+  asked: string | undefined;
+}) {
   const { t } = useTranslation("settings");
+  const [editing, setEditing] = useState(asked);
   return (
     <Card className="flex flex-col gap-2.5 p-3.5">
       <h2 className="font-semibold">{t("secrets")}</h2>
@@ -551,15 +574,32 @@ function SecretsSection({ secrets }: { secrets: readonly SecretState[] }) {
       ) : (
         <ul className="flex flex-col gap-1.5">
           {secrets.map((secret) => (
-            <SecretRow key={secret.name} {...secret} />
+            <SecretRow
+              key={secret.name}
+              {...secret}
+              onSet={() => setEditing(secret.name)}
+            />
           ))}
         </ul>
+      )}
+      {editing !== undefined && (
+        <SecretDialog
+          path={path}
+          name={editing}
+          onClose={() => setEditing(undefined)}
+        />
       )}
     </Card>
   );
 }
 
-function ProjectSections({ path }: { path: string }) {
+function ProjectSections({
+  path,
+  secret,
+}: {
+  path: string;
+  secret: string | undefined;
+}) {
   const { t } = useTranslation("settings");
   const call = useCall();
   const attempt = useAttempt();
@@ -582,7 +622,7 @@ function ProjectSections({ path }: { path: string }) {
           <CaptureSection settings={data} save={save} />
           <RunningSection settings={data} save={save} />
           <BrowsersCard />
-          <SecretsSection secrets={data.secrets} />
+          <SecretsSection path={path} secrets={data.secrets} asked={secret} />
         </div>
         <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-3.5">
           <EnvironmentsSection settings={data} save={save} />
@@ -593,7 +633,13 @@ function ProjectSections({ path }: { path: string }) {
   );
 }
 
-export function SettingsPage({ path }: { path?: string }) {
+export function SettingsPage({
+  path,
+  secret,
+}: {
+  path?: string;
+  secret?: string | undefined;
+}) {
   const { t } = useTranslation("settings");
   return (
     <>
@@ -604,7 +650,7 @@ export function SettingsPage({ path }: { path?: string }) {
           <BrowsersCard />
         </>
       ) : (
-        <ProjectSections path={path} />
+        <ProjectSections path={path} secret={secret} />
       )}
     </>
   );

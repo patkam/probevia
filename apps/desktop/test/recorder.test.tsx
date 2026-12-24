@@ -97,7 +97,13 @@ it("pauses, goes on, and says what it could not record", async () => {
     password: true,
   });
   await screen.findByText(/Probevia ไม่ได้อัดสิ่งที่ทำในแท็บนั้น/);
-  await screen.findByText(/ใส่ QA_PASSWORD ในไฟล์ .env/);
+  await screen.findByText(/ใส่ค่า QA_PASSWORD ก่อนรัน/);
+  await user.click(await button("ใส่ค่า QA_PASSWORD"));
+  await user.type(
+    await screen.findByLabelText("ค่าของ QA_PASSWORD"),
+    "very-secret{Enter}",
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   events().closed();
   await screen.findByText("browser ปิดแล้ว");
   await waitFor(() =>

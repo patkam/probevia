@@ -183,6 +183,10 @@ export const english: Readonly<Record<string, string>> = {
   'field "{0}" ไม่รู้จัก{1}': 'Unknown field "{0}".{1}',
   'ต้องมี field "{0}"': 'The field "{0}" is required',
   "ต้องมี field ใดหนึ่งใน {0}": "One of these fields is required: {0}",
+  "เครื่องนี้ตั้ง {0} ใน environment variable ไว้แล้ว และค่านั้นถูกใช้แทนค่าใน .env":
+    "This computer already sets {0} as an environment variable, and that value is used instead of the one in .env",
+  "เขียนค่าของ {0} ลงไฟล์นี้ไม่ได้ เปิดไฟล์แล้วแก้เอง":
+    "The value of {0} cannot be written to this file. Open the file and edit it yourself",
   "ไม่พบค่าของ env.{0} ตั้งใน .env หรือ environment variable ของเครื่อง":
     "env.{0} has no value. Set it in .env or in the environment variables of this computer",
   'variable "{0}" เขียนไม่ถูกรูปแบบ': 'The variable "{0}" is not written correctly',

@@ -122,6 +122,20 @@ describe("settings", () => {
     expect(JSON.stringify(settings)).not.toContain("very-secret");
   });
 
+  it("saves a secret without answering with it", async () => {
+    const { client } = await engine();
+    const path = await shop({
+      "tests/a.probe.yaml":
+        "name: a\nsteps:\n  - type: { into: { label: x }, text: '${env.QA_PASSWORD}' }\n",
+    });
+    const secret = { path, name: "QA_PASSWORD", value: "very-secret" };
+    expect(await client.call("secret.save", secret)).toBeNull();
+    const settings = await client.call("project.settings", { path });
+    expect(settings.secrets).toEqual([{ name: "QA_PASSWORD", missingIn: [] }]);
+    const broken = client.call("secret.save", { ...secret, value: "a\nb" });
+    await expect(broken).rejects.toMatchObject({ reason: "invalidRequest" });
+  });
+
   it("writes changes that the CLI then reads", async () => {
     const { client } = await engine();
     const path = await shop();
@@ -279,14 +293,12 @@ describe("watching", () => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     await client.call("project.watch", { path: join(path, "gone") });
     await client.call("project.watch", { path });
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    const eventsOfNewFolder = events.length;
     await writeFile(join(path, "notes.txt"), "ignored");
     await mkdir(join(path, "node_modules", "a"), { recursive: true });
     await new Promise((resolve) => setTimeout(resolve, 400));
     await client.call("project.watch", { path: null });
     await rm(join(path, "tests"), { recursive: true });
     await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(events.slice(eventsOfNewFolder)).toEqual([]);
+    expect(events).toEqual([]);
   });
 });
