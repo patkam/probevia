@@ -52,10 +52,10 @@ my-tests/
 probevia run
 probevia run tests/smoke.probe.yaml --headed
 probevia run --tag smoke --env staging
-probevia run --grep "ค้นหา" --retries 2
+probevia run --grep "หน้าแรก" --retries 2
 ```
 
-ถ้าไม่ใส่ `--headed` เทสต์จะรันโดยไม่เปิดหน้าต่าง browser Probevia เลือกใช้ Chrome ในเครื่องก่อน ตามด้วย Edge และ Chromium ที่ดาวน์โหลดไว้
+`--grep` เลือกเทสต์จากชื่อ เทสต์ที่สร้างมาให้ชื่อว่า "เปิดหน้าแรก" ถ้าไม่ใส่ `--headed` เทสต์จะรันโดยไม่เปิดหน้าต่าง browser Probevia เลือกใช้ Chrome ในเครื่องก่อน ตามด้วย Edge และ Chromium ที่ดาวน์โหลดไว้
 
 ถ้าต้องการใช้ browser อื่น ให้ติดตั้งก่อน
 

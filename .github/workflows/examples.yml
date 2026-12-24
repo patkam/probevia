@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - examples/**
+      - apps/docs/content/**
+      - scripts/run-docs-commands.mjs
       - packages/driver-web/**
       - .github/workflows/examples.yml
   workflow_dispatch:
@@ -49,6 +51,8 @@ jobs:
           code=0
           pnpm probevia run examples/demo-shop/failing --tag demo-fail || code=$?
           test "$code" = 1
+      - name: every command of the docs, in both languages
+        run: node scripts/run-docs-commands.mjs
       - uses: actions/upload-artifact@v5
         if: always()
         with:
