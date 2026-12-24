@@ -90,6 +90,14 @@ jobs:
         with:
           name: older-msi
           path: older
+      - name: leave only what a new Windows has
+        shell: pwsh
+        run: |
+          $extra = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA | ForEach-Object { "$_\Google\Chrome" })
+          $extra += "$env:ProgramFiles\nodejs", "$env:LOCALAPPDATA\ms-playwright"
+          Get-Process chrome, GoogleUpdate, updater -ErrorAction SilentlyContinue | Stop-Process -Force
+          $extra | Where-Object { Test-Path $_ } | ForEach-Object { Write-Host "removing $_"; Remove-Item $_ -Recurse -Force }
+          if ($extra | Where-Object { Test-Path $_ }) { throw 'something is still here' }
       - name: let the test reach the page of the app
         shell: pwsh
         run: |
