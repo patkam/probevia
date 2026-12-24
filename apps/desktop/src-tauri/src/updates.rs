@@ -11,6 +11,12 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 use crate::engine::Engine;
 
 const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
+const INSTALLER_LOG: &str = "probevia-update.log";
+
+fn keep_installer_log() -> [String; 2] {
+    let log = std::env::temp_dir().join(INSTALLER_LOG);
+    ["/l*v".into(), format!("\"{}\"", log.display())]
+}
 
 #[cfg(windows)]
 fn close_running_commands() {
@@ -65,6 +71,7 @@ pub async fn find_update(
     let found = app
         .updater_builder()
         .timeout(CHECK_TIMEOUT)
+        .installer_args(keep_installer_log())
         .on_before_exit(move || {
             before_exit.state::<Engine>().stop();
             close_running_commands();

@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdir, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { Worker } from "node:worker_threads";
 import {
@@ -66,6 +67,8 @@ try {
   const seconds = ((performance.now() - begin) / 1000).toFixed(1);
   console.log(`the app updated and opened again in ${seconds} s`);
   await mcpClosed;
+  const log = await readFile(join(tmpdir(), "probevia-update.log"), "utf16le");
+  if (!log.includes("InstallValidate")) throw new Error("no installer log");
   await updated.page
     .getByRole("button", { name: "Settings", exact: true })
     .click();
