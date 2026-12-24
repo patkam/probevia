@@ -1,0 +1,22 @@
+version: 1
+name: ร้านตัวอย่าง
+targets:
+  shop-web:
+    baseUrl: http://127.0.0.1:4173
+defaultEnv: uat
+environments:
+  uat:
+    variables:
+      keyword: หูฟัง
+  staging:
+    targets:
+      shop-web:
+        baseUrl: http://localhost:4173
+    variables:
+      keyword: ลำโพง
+settings:
+  timeout: 5s
+  retries: 1
+pools:
+  account:
+    warnAt: 2

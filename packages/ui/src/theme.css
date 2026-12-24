@@ -1,0 +1,71 @@
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-sans-thai/thai-400.css";
+@import "@fontsource/ibm-plex-sans-thai/thai-500.css";
+@import "@fontsource/ibm-plex-sans-thai/thai-600.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@source ".";
+
+@theme {
+  --font-sans:
+    "IBM Plex Sans", "IBM Plex Sans Thai", "Leelawadee UI", Thonburi, sans-serif;
+  --font-mono:
+    "IBM Plex Mono", ui-monospace, Menlo, Consolas, "IBM Plex Sans Thai",
+    monospace;
+  --color-background: light-dark(#ffffff, #11151b);
+  --color-foreground: light-dark(#17202c, #e5e8ed);
+  --color-muted: light-dark(#f3f5f7, #181e26);
+  --color-muted-strong: light-dark(#e9edf2, #202833);
+  --color-muted-foreground: light-dark(#566170, #9ca5b1);
+  --color-border: light-dark(#dfe3e8, #2a313b);
+  --color-primary: #2f5fb3;
+  --color-primary-hover: #264f97;
+  --color-primary-foreground: #ffffff;
+  --color-accent: light-dark(#e8eefa, #1b2740);
+  --color-accent-foreground: light-dark(#2f5fb3, #86aaf0);
+  --color-passed: light-dark(#1e7a45, #56c58b);
+  --color-failed: light-dark(#a8490a, #f2985a);
+  --color-failed-soft: light-dark(#fbeee3, #33220f);
+  --color-code: light-dark(#f5f6f8, #0c1015);
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    scroll-padding-top: 76px;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  :lang(th) :is(h1, h2, h3) {
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    border-radius: 3px;
+    outline: 2px solid var(--color-accent-foreground);
+    outline-offset: 2px;
+  }
+}

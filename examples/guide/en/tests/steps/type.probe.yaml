@@ -1,0 +1,5 @@
+name: Example of the type step
+tags: [step]
+steps:
+  - goto: /en
+  - type: { into: { placeholder: Search products }, text: headphones }

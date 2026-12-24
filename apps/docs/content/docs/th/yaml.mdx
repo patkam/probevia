@@ -1,0 +1,66 @@
+---
+title: เขียน test ด้วย YAML
+description: หน้าตาของ test file วิธีหา element และการใช้ตัวแปร ตาราง และ pool
+---
+
+test หนึ่งตัวคือไฟล์หนึ่งไฟล์ที่ชื่อลงท้ายด้วย `.probe.yaml` แอปกับ CLI อ่านและเขียนไฟล์ชุดเดียวกัน จึงสลับใช้ได้
+
+## test หนึ่งตัว
+
+<Example file="tests/search.probe.yaml" />
+
+ต้องมีแค่ `name` และ `steps` step ทุกแบบพร้อมตัวอย่าง และ field ทั้งหมดของไฟล์อยู่ใน[รายการ step](steps)
+
+## การตั้งค่าของโปรเจกต์
+
+`probevia.config.yaml` อยู่ที่รากของโปรเจกต์ เก็บเว็บเป้าหมาย environment และตัวแปรของแต่ละที่
+
+<Example file="probevia.config.yaml" />
+
+`probevia run --env staging` ใช้ค่าของ `staging` field ทั้งหมดอยู่ใน[รายการ config](config)
+
+## Locator
+
+เลือกหนึ่งแบบจาก `role` (ใส่ `name` ได้), `text`, `label`, `placeholder`, `testId` หรือ `css` ใช้ชื่อที่ผู้ใช้เห็นก่อน และใช้ `css` เป็นทางเลือกสุดท้าย
+
+```yaml
+- click:
+    role: button
+    name: ค้นหา
+    fallback:
+      - testId: search-button
+      - css: header button
+```
+
+เมื่อตัวหลักหาไม่เจอ Probevia ลองตัวใน `fallback` ตามลำดับ และผลการรันบอกว่าใช้ตัวไหน
+
+## ตัวแปร
+
+- `${name}` มาจากแถวของข้อมูลทดสอบ แล้วจึง `variables` ของ test และของ environment
+- `${env.NAME}` มาจาก environment variable ของเครื่อง `.env.<env>` หรือ `.env` ใช้กับรหัสผ่าน ผลการรันแสดง `••••` แทน
+- `${pool.account.email}` ใช้แถวจากข้อมูลใช้ครั้งเดียว
+- `$${name}` คือข้อความ `${name}` ตรงตัว
+
+## รันหนึ่งครั้งต่อแถว
+
+ใส่ไฟล์ CSV หรือ Excel ใน `data` แถวแรกเป็นชื่อคอลัมน์
+
+<Example file="tests/keywords.probe.yaml" />
+
+<Example file="data/keywords.csv" />
+
+## ขั้นตอนใช้ซ้ำ
+
+ไฟล์ใน `flows/` เก็บ step ที่หลาย test ใช้ร่วมกัน `keepSession` ทำให้ login ครั้งเดียวต่อการรัน
+
+<Example file="flows/login.flow.yaml" />
+
+<Example file="tests/account.probe.yaml" />
+
+## ข้อมูลใช้ครั้งเดียว
+
+แต่ละ test ได้แถวที่ว่างจาก `pools/<env>/account.csv` สถานะอยู่ใน `probevia-results/history.db` ของแต่ละเครื่อง
+
+<Example file="tests/single-use.probe.yaml" />
+
+ดูจำนวนแถวที่เหลือด้วย `probevia pool list`

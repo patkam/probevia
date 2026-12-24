@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=@probevia/docs",
+  "ignoreCommand": "node ../../scripts/skip-unchanged.mjs . ../../packages/ui ../../packages/schema ../../packages/cli ../../packages/mcp ../../examples ../../pnpm-lock.yaml"
+}

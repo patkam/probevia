@@ -1,0 +1,36 @@
+---
+title: เขียน test ด้วย TypeScript
+description: สำหรับ test ที่ต้องใช้ loop เงื่อนไข หรือเรียก API เตรียมข้อมูล
+---
+
+ไฟล์ที่ลงท้ายด้วย `.probe.ts` อยู่ใน `tests/` ร่วมกับ YAML และรันด้วย `probevia run` เหมือนกันโดยไม่ต้อง build
+
+## ตัวอย่าง
+
+<Example file="tests/prices.probe.ts" />
+
+- `p` มี method ครบทุก step ใน[รายการ step](steps) ค่าแรกคือค่าของ step ค่าที่สองคือส่วนที่เหลือ เช่น `p.click({ text: "ส่ง" }, { timeout: "5s" })`
+- `p.variables`, `p.env`, `p.browser` และ `p.baseUrl` เก็บข้อมูลของการรัน ข้อความแบบ `${name}` ไม่ถูกแทนค่าที่นี่ ให้ใช้ `p.variables.name`
+- `p.pool.account.email` ใช้แถวจากข้อมูลใช้ครั้งเดียว
+
+## ก่อนและหลังแต่ละ test
+
+```ts
+import { afterEach, beforeEach, test } from "@probevia/test";
+
+beforeEach(async (p) => {
+  await p.use("login", { with: { email: "qa@example.com" } });
+});
+
+afterEach(async (p) => {
+  await p.goto("/cart/clear");
+});
+```
+
+## สิ่งที่ควรรู้
+
+- Probevia ใช้การลบ type ของ Node.js จึงใช้ `enum`, `namespace` และ parameter property ไม่ได้
+- ตอนรันไม่มีการตรวจ type ให้ editor หรือ `tsc` ตรวจ
+- โค้ดนอก `test` ทำงานทุกครั้งที่โหลดไฟล์ ให้เตรียมข้อมูลข้างใน `test`
+- แอปแสดงและรัน test ที่เป็น TypeScript ได้ แต่แก้ในแอปไม่ได้
+- `@probevia/test` ยังไม่อยู่บน npm รัน test ได้ตามปกติ แต่ editor จะเติมคำให้ไม่ได้นอก repo ของ Probevia

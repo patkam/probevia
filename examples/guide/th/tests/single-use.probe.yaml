@@ -1,0 +1,8 @@
+name: เข้าสู่ระบบด้วยบัญชีใช้ครั้งเดียว
+tags: [member]
+steps:
+  - goto: /login
+  - type: { into: { label: อีเมล }, text: "${pool.account.email}" }
+  - type: { into: { label: รหัสผ่าน }, text: "${env.QA_PASSWORD}" }
+  - click: { role: button, name: เข้าสู่ระบบ }
+  - expect: { testId: email, text: "${pool.account.email}" }

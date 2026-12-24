@@ -1,0 +1,71 @@
+---
+title: Troubleshooting
+description: Common problems and how to fix them
+---
+
+## Windows does not open the installer
+
+"Windows protected your PC" appears because the file is not digitally signed yet. Choose **More info**, then **Run anyway**. Use only the file from our [download page](web:download). If that button is missing, your company may have locked the computer, so ask your IT team.
+
+## There is no browser to run in
+
+<Steps>
+
+<Step screen="browsers" alt="The browsers on this computer, with a Download button for the missing ones">
+
+Go to **Settings**, find **Browsers on this computer** and press **Download** next to Chromium. You do not need this if you have Chrome or Edge.
+
+</Step>
+
+</Steps>
+
+## An element is not found
+
+The button or field may have a new name, or it is not on the page yet.
+
+<Steps>
+
+<Step screen="result-failed" alt="The reason of the failure, with the button Open Inspector on this page">
+
+Look at the picture of the failure first. If the thing is on the page, press **Open Inspector on this page** and point at it again. If it is not there, a step before it did not do what you think.
+
+</Step>
+
+</Steps>
+
+## Tests that pass sometimes
+
+- **The page is slow:** set a longer time in **Wait at most** on the step that fails.
+- **The test waits for a time:** change it to **Wait for an element**.
+- **The data was used before:** use a [data pool](data-pool).
+- **Several tests share one account:** give each its own, so that one test does not change the data of another.
+
+## A test does not start
+
+The app gives the reason in a message. Often a secret has no value, a variable has no value in the chosen environment, or a data pool is empty.
+
+<Steps>
+
+<Step screen="settings" alt="Environments and variables in the settings">
+
+In **Settings**, check that the variables and secrets have a value in the environment you chose.
+
+</Step>
+
+</Steps>
+
+## A result has no video
+
+<Steps>
+
+<Step screen="settings" alt="The capture section of the settings">
+
+The app usually keeps videos of failed tests only. In **Settings**, change **Keep video** to **Always**.
+
+</Step>
+
+</Steps>
+
+## Still stuck?
+
+Tell us in [GitHub Issues](https://github.com/patkam/probevia/issues). Say which version of the app you use, what you did and what you saw. Everyone can read it, so do not attach reports with data from your company.

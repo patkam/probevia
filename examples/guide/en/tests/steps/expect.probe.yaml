@@ -1,0 +1,11 @@
+name: Example of the expect step
+tags: [step]
+steps:
+  - goto: /en/search?q=headphones
+  - expect: { text: Search results }
+  - expect: { testId: product-card, count: 2 }
+  - expect: { testId: product-card, count: { min: 1, max: 5 } }
+  - expect: { css: ".card:first-child .name", text: { contains: A1 } }
+  - expect: { testId: search-input, value: headphones }
+  - expect: { css: "#welcome", hidden: true }
+  - expect: { url: { contains: /en/search } }

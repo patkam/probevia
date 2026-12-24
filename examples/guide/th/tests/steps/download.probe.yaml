@@ -1,0 +1,6 @@
+name: ตัวอย่าง step download
+tags: [step]
+steps:
+  - goto: /
+  - click: { role: link, name: ดาวน์โหลดรายการสินค้า }
+  - download: products.csv

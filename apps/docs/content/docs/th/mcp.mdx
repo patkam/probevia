@@ -1,0 +1,59 @@
+---
+title: MCP สำหรับ AI
+description: ให้ AI อย่าง Claude เปิดเว็บ ร่าง test รัน และอ่านผลให้
+---
+
+`probevia mcp` เป็น [MCP](https://modelcontextprotocol.io) server ที่ทำงานบนเครื่องของคุณ AI เปิดได้เฉพาะโดเมนที่คุณอนุญาต
+
+## Claude Code
+
+บน macOS หรือ Linux
+
+```sh
+claude mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+บน Windows
+
+```sh
+claude mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
+```
+
+ตรวจด้วย `claude mcp list` ต้องขึ้นว่า Connected
+
+## Claude Desktop
+
+ถ้าใช้แอป ไปที่ตั้งค่า หาส่วน "MCP server ให้ AI ใช้ Probevia" แล้วกด "คัดลอกข้อความ" ถ้าไม่ใช้แอป เปิด Settings > Developer > Edit Config ใน Claude Desktop แล้วเพิ่มข้อความนี้ บน Windows ให้ใส่ `cmd` ใน `command` และใส่ `/c` กับ `probevia` ไว้หน้าสุดใน `args`
+
+```json
+{
+  "mcpServers": {
+    "probevia": {
+      "command": "probevia",
+      "args": ["mcp", "--project", "/Users/me/shop"]
+    }
+  }
+}
+```
+
+ปิด Claude Desktop ให้สนิทแล้วเปิดใหม่
+
+## ลองสั่ง
+
+- "เปิดหน้าแรก ค้นหาคำว่า หูฟัง ถ่ายภาพ แล้วบอกว่าเจออะไรบ้าง"
+- "บันทึกที่ทำเมื่อกี้เป็น test ชื่อ ค้นหาหูฟัง แล้วรัน"
+- "รัน test ทั้งหมด แล้วบอกว่าตัวไหนพังเพราะอะไร"
+
+test ที่ AI บันทึกมี `needsReview: true` และยังไม่มีการตรวจผล ให้อ่านแต่ละ step เพิ่ม `expect` แล้วลบ `needsReview` ออก
+
+## AI ทำอะไรได้แค่ไหน
+
+- **เปิดได้เฉพาะโดเมนที่อนุญาต** ปกติคือโดเมนของเว็บเป้าหมาย กำหนดเองได้ด้วย `mcp.allowlist` ใน [config](config)
+- **เพิ่มโดเมนให้ตัวเองไม่ได้** ต้องให้คนเพิ่ม
+- **รัน step `shell` ไม่ได้** ต้องให้คนรัน test เหล่านั้น
+- **ทุกคำสั่งถูกจดไว้** ใน `probevia-results/mcp-log/`
+- **ค่าลับถูกแทนด้วย `••••`** ในคำตอบและ log ให้ AI พิมพ์ `${env.QA_PASSWORD}` แทนรหัสผ่านจริง
+
+กฎเรื่องโดเมนไม่รวม iframe ไฟล์ที่หน้าเว็บโหลดเอง และโค้ดในไฟล์ `.probe.ts` ที่เรียก API เอง
+
+tool ทั้งหมดอยู่ใน[รายการ tool](tools)

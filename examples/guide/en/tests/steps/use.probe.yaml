@@ -1,0 +1,5 @@
+name: Example of the use step
+tags: [step]
+steps:
+  - use: login
+    with: { email: qa@example.com }

@@ -1,0 +1,10 @@
+name: Product search
+tags: [smoke, search]
+target: shop-web
+steps:
+  - goto: /en
+  - click: { placeholder: Search products }
+  - type: { into: { placeholder: Search products }, text: "${keyword}" }
+  - press: Enter
+  - expect: { role: heading, name: Search results, visible: true }
+  - screenshot: Search results

@@ -1,0 +1,6 @@
+name: Example of the download step
+tags: [step]
+steps:
+  - goto: /en
+  - click: { role: link, name: Download the product list }
+  - download: products.csv

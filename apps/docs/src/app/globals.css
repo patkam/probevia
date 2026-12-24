@@ -1,0 +1,132 @@
+@import "tailwindcss" source("..");
+@import "@probevia/ui/theme.css";
+
+@layer components {
+  .docs {
+    max-width: 47rem;
+  }
+
+  .docs h1 {
+    font-size: clamp(28px, 5vw, 36px);
+  }
+
+  .docs h2 {
+    font-size: 23px;
+    margin-top: 40px;
+  }
+
+  .docs h3 {
+    font-size: 18px;
+    margin-top: 26px;
+  }
+
+  .docs > p,
+  .docs li > p,
+  .docs section > p {
+    margin-top: 12px;
+  }
+
+  .docs :is(p, li, td) a {
+    color: var(--color-accent-foreground);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .docs a[data-term] {
+    color: inherit;
+    text-decoration-color: var(--color-accent-foreground);
+    text-decoration-style: dotted;
+  }
+
+  .docs a[data-term]:hover {
+    color: var(--color-accent-foreground);
+  }
+
+  .docs ul {
+    list-style: disc;
+    margin-top: 12px;
+    padding-left: 22px;
+  }
+
+  .docs ol:not(.steps) {
+    list-style: decimal;
+    margin-top: 12px;
+    padding-left: 24px;
+  }
+
+  .docs aside > :first-child {
+    margin-top: 0;
+  }
+
+  .docs :is(p, li, td, dt, dd, h2) > code {
+    background: var(--color-code);
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    padding: 1px 5px;
+  }
+
+  .docs h2 > code {
+    background: none;
+    padding: 0;
+  }
+
+  .docs :is(p, li, dd, dt) {
+    overflow-wrap: anywhere;
+  }
+
+  .docs table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  .docs :is(th, td) {
+    border-bottom: 1px solid var(--color-border);
+    padding: 8px 16px 8px 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .docs .steps {
+    counter-reset: step;
+    margin-top: 22px;
+  }
+
+  .docs .steps > li {
+    counter-increment: step;
+    padding: 0 0 30px 44px;
+    position: relative;
+  }
+
+  .docs :is(ul, ol:not(.steps)) > li {
+    margin-top: 6px;
+  }
+
+  .docs .steps > li > :first-child {
+    margin-top: 0;
+  }
+
+  .docs .steps > li::before {
+    align-items: center;
+    background: var(--color-accent);
+    border-radius: 50%;
+    color: var(--color-accent-foreground);
+    content: counter(step);
+    display: flex;
+    font-size: 14px;
+    font-weight: 600;
+    height: 28px;
+    justify-content: center;
+    left: 0;
+    position: absolute;
+    top: 0;
+    width: 28px;
+  }
+
+  @media (max-width: 640px) {
+    .docs .steps > li {
+      padding-left: 0;
+      padding-top: 38px;
+    }
+  }
+}

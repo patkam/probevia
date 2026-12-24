@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
-import { loginPage, renderPage } from "./pages.mjs";
+import { contactPage, loginPage, renderPage } from "./pages.mjs";
 import {
   findProduct,
   inLanguage,
@@ -124,6 +124,10 @@ export async function startShop(port = 0) {
     } else if (url.pathname === "/api/cart") {
       const { status, body } = await handleCart(request, url, carts, language);
       sendJson(response, status, body);
+    } else if (request.method === "POST" && view.path === "/contact") {
+      await bodyOf(request);
+      const { thanks } = texts[view.language];
+      sendHtml(response, 200, contactPage(view, thanks));
     } else if (
       request.method === "POST" &&
       ["/login", "/logout"].includes(view.path)

@@ -1,0 +1,59 @@
+---
+title: Check results
+description: Check texts, numbers of items, field values and URLs, so that a test can tell right from wrong
+---
+
+A test that only clicks and types tells you that things can be clicked. To know whether the outcome is right, it needs at least one check.
+
+## Point at what to check
+
+<Steps>
+
+<Step screen="point" alt="Pointing at a product name on the page, with a frame and a label that says link">
+
+While you record, press **Add a check**. In a test that you already have, press **Point at an element**. Move the mouse over what you want on the page and click it. Press Esc to cancel.
+
+</Step>
+
+<Step screen="inspector" alt="The Inspector with buttons to check that a link is visible and to check its text">
+
+The Inspector shows what you chose. Press **Check that this link is visible**, or **Check the text** if the text must match the one in the field.
+
+</Step>
+
+</Steps>
+
+If the panel says that it found several, choose a more specific way from the list below it. Otherwise the test may check the wrong one.
+
+## Add a check from the menu
+
+<Steps>
+
+<Step screen="add-step" alt="The Check menu with six kinds of checks">
+
+In a test, press **Check** and choose a kind.
+
+</Step>
+
+</Steps>
+
+| Kind | Use it when | Example |
+| --- | --- | --- |
+| Check it is visible | It must be on the page | The Pay button is there |
+| Check it is hidden | It must not be there, or be gone | The warning has disappeared |
+| Check its text | The text must be right | The total is 1290 baht |
+| Check a field's value | The field must hold this value | The email is still there after going back |
+| Check how many | You count items | At least 1 product was found |
+| Check the URL | You must land on the right page | The URL contains /thanks |
+
+## About time
+
+A check waits on its own until it succeeds or time runs out, so it needs no waiting step before it. If a page is slower than others, set **Wait at most** on that step.
+
+If you do have to wait, choose **Wait for an element** over **Wait for a time**. The test then goes on as soon as the page is ready.
+
+## Choosing what to check
+
+- Check what users see and care about, such as a total or a confirmation.
+- Avoid values that change every time, such as a time or an order number, or check that the text **Contains** a fixed part.
+- Let each test check one thing. When it fails, you know at once what broke.

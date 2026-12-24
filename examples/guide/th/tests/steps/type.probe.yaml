@@ -1,0 +1,5 @@
+name: ตัวอย่าง step type
+tags: [step]
+steps:
+  - goto: /
+  - type: { into: { placeholder: ค้นหาสินค้า }, text: หูฟัง }

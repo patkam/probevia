@@ -1,0 +1,23 @@
+name: website
+
+on:
+  release:
+    types: [published, edited, unpublished, deleted]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      WEB_DEPLOY_HOOK: ${{ secrets.WEB_DEPLOY_HOOK }}
+    steps:
+      - name: ask Vercel to build Download and Changelog again
+        run: |
+          if [ -z "$WEB_DEPLOY_HOOK" ]; then
+            echo "::notice::WEB_DEPLOY_HOOK is not set, so the website was not rebuilt"
+            exit 0
+          fi
+          curl -fsS --retry 3 -X POST "$WEB_DEPLOY_HOOK"

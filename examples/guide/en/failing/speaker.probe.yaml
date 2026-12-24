@@ -1,0 +1,9 @@
+name: Speaker search
+tags: [search]
+target: shop-web
+steps:
+  - goto: /en
+  - click: { placeholder: Search products }
+  - type: { into: { placeholder: Search products }, text: speaker }
+  - press: Enter
+  - expect: { css: ".card:first-child .name", text: USB-C charging cable }

@@ -1,0 +1,9 @@
+name: ค้นหาลำโพง
+tags: [search]
+target: shop-web
+steps:
+  - goto: /
+  - click: { placeholder: ค้นหาสินค้า }
+  - type: { into: { placeholder: ค้นหาสินค้า }, text: ลำโพง }
+  - press: Enter
+  - expect: { css: ".card:first-child .name", text: สายชาร์จ USB-C }

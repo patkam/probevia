@@ -1,0 +1,59 @@
+---
+title: MCP for AI
+description: Let an AI such as Claude open your site, draft tests, run them and read the results
+---
+
+`probevia mcp` is an [MCP](https://modelcontextprotocol.io) server that runs on your computer. The AI can open only the domains you allow.
+
+## Claude Code
+
+On macOS or Linux:
+
+```sh
+claude mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+On Windows:
+
+```sh
+claude mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
+```
+
+`claude mcp list` should then say Connected.
+
+## Claude Desktop
+
+If you use the app, go to Settings, find "MCP server for AI" and press "Copy text". Without the app, open Settings > Developer > Edit Config in Claude Desktop and add this. On Windows, set `command` to `cmd` and put `/c` and `probevia` first in `args`.
+
+```json
+{
+  "mcpServers": {
+    "probevia": {
+      "command": "probevia",
+      "args": ["mcp", "--project", "/Users/me/shop"]
+    }
+  }
+}
+```
+
+Quit Claude Desktop completely and open it again.
+
+## Try it
+
+- "Open the home page, search for headphones, take a screenshot and tell me what you find."
+- "Save what you just did as a test named Find headphones and run it."
+- "Run all tests and tell me which failed and why."
+
+A test that the AI saves has `needsReview: true` and no checks. Read its steps, add an `expect`, then remove `needsReview`.
+
+## What the AI can and cannot do
+
+- **Only allowed domains.** By default these are the domains of your websites. Set your own list with `mcp.allowlist` in the [config](config).
+- **It cannot allow a domain for itself.** A person has to add it.
+- **It cannot run `shell` steps.** A person has to run those tests.
+- **Every call is logged** in `probevia-results/mcp-log/`.
+- **Secrets become `••••`** in answers and in the log. Let the AI type `${env.QA_PASSWORD}` instead of the real password.
+
+The rule about domains does not cover iframes, files that a page loads, or code in `.probe.ts` files that calls an API.
+
+All tools are in the [tool reference](tools).

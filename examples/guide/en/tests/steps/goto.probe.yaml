@@ -1,0 +1,5 @@
+name: Example of the goto step
+tags: [step]
+steps:
+  - goto: /en
+  - goto: /en/cart

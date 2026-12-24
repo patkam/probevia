@@ -1,0 +1,7 @@
+name: See my account
+tags: [member]
+steps:
+  - use: login
+    with: { email: qa@example.com }
+  - goto: /en/account
+  - expect: { testId: email, text: qa@example.com }

@@ -1,0 +1,11 @@
+name: Example of the storage step
+tags: [step]
+steps:
+  - storage: { type: localStorage, key: welcome_seen, value: "yes", set: true }
+  - goto: /en
+  - expect: { css: "#welcome", hidden: true }
+  - storage:
+      { type: localStorage, key: welcome_seen, expect: { equals: "yes" } }
+  - storage: { type: localStorage, key: welcome_seen, remove: true }
+  - storage: { type: cookie, key: consent, value: "1", set: true }
+  - storage: { type: cookie, clear: true }

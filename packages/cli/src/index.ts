@@ -1,2 +1,2 @@
 export * from "./io.js";
-export { execute } from "./program.js";
+export { buildProgram, execute } from "./program.js";

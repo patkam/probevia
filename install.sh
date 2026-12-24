@@ -99,7 +99,8 @@ build_app() {
       "pnpm@$pnpm_version" &&
       pnpm="$work/tools/node_modules/.bin/pnpm" &&
       cd "$work/source" &&
-      CI=1 "$pnpm" install --frozen-lockfile --store-dir "$work/store" &&
+      CI=1 "$pnpm" install --frozen-lockfile \
+        --filter probevia-monorepo --filter "probevia..." --store-dir "$work/store" &&
       CI=1 "$pnpm" --filter "probevia..." run build &&
       CI=1 "$pnpm" --filter probevia deploy --prod --legacy \
         --store-dir "$work/store" "$work/app"

@@ -1,0 +1,7 @@
+name: ตัวอย่าง step press
+tags: [step]
+steps:
+  - goto: /
+  - type: { into: { testId: search-input }, text: หูฟัง }
+  - press: { key: ControlOrMeta+A, into: { testId: search-input } }
+  - press: Enter

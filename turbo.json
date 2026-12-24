@@ -7,8 +7,32 @@
       "inputs": ["$TURBO_DEFAULT$", "!test/**"],
       "outputs": ["dist/**"]
     },
+    "@probevia/web#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!test/**"],
+      "env": ["NEXT_PUBLIC_WEB_URL", "NEXT_PUBLIC_DOCS_URL", "VERCEL"],
+      "cache": false,
+      "passThroughEnv": ["GITHUB_TOKEN"]
+    },
+    "@probevia/docs#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!test/**", "$TURBO_ROOT$/examples/**"],
+      "env": ["NEXT_PUBLIC_WEB_URL", "NEXT_PUBLIC_DOCS_URL", "VERCEL"],
+      "outputs": [
+        "out/**",
+        ".next/**",
+        "!.next/cache/**",
+        "src/reference/reference.json"
+      ]
+    },
     "typecheck": {
       "dependsOn": ["^build"]
+    },
+    "@probevia/web#typecheck": {
+      "dependsOn": ["build"]
+    },
+    "@probevia/docs#typecheck": {
+      "dependsOn": ["build"]
     },
     "test": {
       "dependsOn": ["build"],

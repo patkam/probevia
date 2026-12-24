@@ -1,0 +1,10 @@
+name: Example of the file step
+tags: [step]
+steps:
+  - goto: /en
+  - click: { role: link, name: Download the product list }
+  - download: products.csv
+  - file:
+      path: ${lastDownload}
+      expect: { sizeMin: 50, contains: "USB-C,199" }
+  - file: { path: assets/note.txt, expect: { exists: true } }

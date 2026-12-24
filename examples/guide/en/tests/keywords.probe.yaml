@@ -1,0 +1,8 @@
+name: Search every word in the table
+tags: [search]
+data: data/keywords.csv
+steps:
+  - goto: /en
+  - type: { into: { placeholder: Search products }, text: "${keyword}" }
+  - press: Enter
+  - expect: { css: ".card:first-child .name", text: "${first}" }
