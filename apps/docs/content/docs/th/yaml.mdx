@@ -1,27 +1,27 @@
 ---
-title: เขียน test ด้วย YAML
-description: หน้าตาของ test file วิธีหา element และการใช้ตัวแปร ตาราง และ pool
+title: เขียนเทสต์ด้วย YAML
+description: โครงสร้างของไฟล์เทสต์ locator ตัวแปร ข้อมูลทดสอบ และ pool
 ---
 
-test หนึ่งตัวคือไฟล์หนึ่งไฟล์ที่ชื่อลงท้ายด้วย `.probe.yaml` แอปกับ CLI อ่านและเขียนไฟล์ชุดเดียวกัน จึงสลับใช้ได้
+หนึ่งเทสต์คือหนึ่งไฟล์ที่ชื่อลงท้ายด้วย `.probe.yaml` แอปและ CLI ใช้ไฟล์ชุดเดียวกัน จึงสลับไปมาได้
 
-## test หนึ่งตัว
+## ตัวอย่างไฟล์เทสต์
 
 <Example file="tests/search.probe.yaml" />
 
-ต้องมีแค่ `name` และ `steps` step ทุกแบบพร้อมตัวอย่าง และ field ทั้งหมดของไฟล์อยู่ใน[รายการ step](steps)
+field ที่จำเป็นมีเพียง `name` และ `steps` ดู step ทุกแบบพร้อมตัวอย่าง และ field ทั้งหมดได้ที่[รายการ step](steps)
 
 ## การตั้งค่าของโปรเจกต์
 
-`probevia.config.yaml` อยู่ที่รากของโปรเจกต์ เก็บเว็บเป้าหมาย environment และตัวแปรของแต่ละที่
+`probevia.config.yaml` อยู่ในโฟลเดอร์หลักของโปรเจกต์ ใช้กำหนดเว็บเป้าหมาย environment และตัวแปรของแต่ละ environment
 
 <Example file="probevia.config.yaml" />
 
-`probevia run --env staging` ใช้ค่าของ `staging` field ทั้งหมดอยู่ใน[รายการ config](config)
+`probevia run --env staging` จะใช้ค่าของ `staging` ดู field ทั้งหมดได้ที่[รายการ config](config)
 
 ## Locator
 
-เลือกหนึ่งแบบจาก `role` (ใส่ `name` ได้), `text`, `label`, `placeholder`, `testId` หรือ `css` ใช้ชื่อที่ผู้ใช้เห็นก่อน และใช้ `css` เป็นทางเลือกสุดท้าย
+เลือกหนึ่งแบบจาก `role` (ใส่ `name` ได้), `text`, `label`, `placeholder`, `testId` หรือ `css` ควรเลือกแบบที่ใช้ชื่อที่ผู้ใช้เห็นก่อน และใช้ `css` เมื่อไม่มีทางเลือกอื่น
 
 ```yaml
 - click:
@@ -32,18 +32,18 @@ test หนึ่งตัวคือไฟล์หนึ่งไฟล์ท
       - css: header button
 ```
 
-เมื่อตัวหลักหาไม่เจอ Probevia ลองตัวใน `fallback` ตามลำดับ และผลการรันบอกว่าใช้ตัวไหน
+เมื่อ locator หลักหา element ไม่เจอ Probevia จะลอง locator ใน `fallback` ตามลำดับ และระบุในผลการรันว่าใช้ locator ไหน
 
 ## ตัวแปร
 
-- `${name}` มาจากแถวของข้อมูลทดสอบ แล้วจึง `variables` ของ test และของ environment
-- `${env.NAME}` มาจาก environment variable ของเครื่อง `.env.<env>` หรือ `.env` ใช้กับรหัสผ่าน ผลการรันแสดง `••••` แทน
+- `${name}` ใช้ค่าจากแถวของข้อมูลทดสอบก่อน ตามด้วย `variables` ของเทสต์ และของ environment
+- `${env.NAME}` ใช้ค่าจาก environment variable ของเครื่อง `.env.<env>` หรือ `.env` เหมาะสำหรับรหัสผ่าน ผลการรันจะแสดงเป็น `••••`
 - `${pool.account.email}` ใช้แถวจากข้อมูลใช้ครั้งเดียว
-- `$${name}` คือข้อความ `${name}` ตรงตัว
+- `$${name}` หมายถึงข้อความ `${name}` โดยไม่แทนค่า
 
 ## รันหนึ่งครั้งต่อแถว
 
-ใส่ไฟล์ CSV หรือ Excel ใน `data` แถวแรกเป็นชื่อคอลัมน์
+ระบุไฟล์ CSV หรือ Excel ใน `data` โดยให้แถวแรกเป็นชื่อคอลัมน์
 
 <Example file="tests/keywords.probe.yaml" />
 
@@ -51,7 +51,7 @@ test หนึ่งตัวคือไฟล์หนึ่งไฟล์ท
 
 ## ขั้นตอนใช้ซ้ำ
 
-ไฟล์ใน `flows/` เก็บ step ที่หลาย test ใช้ร่วมกัน `keepSession` ทำให้ login ครั้งเดียวต่อการรัน
+ไฟล์ใน `flows/` เก็บ step ที่หลายเทสต์ใช้ร่วมกัน ใส่ `keepSession` เพื่อเข้าสู่ระบบครั้งเดียวต่อการรัน
 
 <Example file="flows/login.flow.yaml" />
 
@@ -59,7 +59,7 @@ test หนึ่งตัวคือไฟล์หนึ่งไฟล์ท
 
 ## ข้อมูลใช้ครั้งเดียว
 
-แต่ละ test ได้แถวที่ว่างจาก `pools/<env>/account.csv` สถานะอยู่ใน `probevia-results/history.db` ของแต่ละเครื่อง
+แต่ละเทสต์จะได้แถวว่างจาก `pools/<env>/account.csv` โดยแต่ละเครื่องเก็บสถานะของแถวไว้ใน `probevia-results/history.db`
 
 <Example file="tests/single-use.probe.yaml" />
 

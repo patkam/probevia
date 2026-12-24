@@ -168,27 +168,31 @@ export const stepActionSchemas = {
     "ตั้งค่า ตรวจค่า หรือลบค่าใน localStorage, sessionStorage และ cookie",
   ),
   use: nonEmptyString.describe(
-    "เรียก reusable steps ด้วยชื่อไฟล์ เช่น login คือ flows/login.flow.yaml",
+    "เรียกขั้นตอนใช้ซ้ำด้วยชื่อไฟล์ เช่น login คือ flows/login.flow.yaml",
   ),
   download: nonEmptyString.describe(
     "รอไฟล์ที่ดาวน์โหลดจาก step ก่อนหน้า แล้วเก็บด้วยชื่อนี้ เช่น report.csv",
   ),
   file: z
     .strictObject({
-      path: nonEmptyString.describe("path จากราก project หรือ ${lastDownload}"),
+      path: nonEmptyString.describe(
+        "path นับจากโฟลเดอร์หลักของโปรเจกต์ หรือ ${lastDownload}",
+      ),
       expect: fileChecksSchema,
     })
     .describe("ตรวจไฟล์ เช่น ไฟล์ที่ดาวน์โหลด"),
   shell: z
     .strictObject({
       run: nonEmptyString,
-      cwd: nonEmptyString.optional().describe("โฟลเดอร์ที่ run นับจากราก project"),
-      expectExitCode: z.int().min(0).optional().describe("ไม่ใส่คือ 0"),
+      cwd: nonEmptyString
+        .optional()
+        .describe("โฟลเดอร์ที่ใช้รันคำสั่ง นับจากโฟลเดอร์หลักของโปรเจกต์"),
+      expectExitCode: z.int().min(0).optional().describe("ถ้าไม่ใส่จะใช้ 0"),
       saveAs: variableNameSchema
         .optional()
-        .describe("เก็บข้อความใน stdout เป็น variable ชื่อนี้"),
+        .describe("เก็บข้อความใน stdout เป็นตัวแปรชื่อนี้"),
     })
-    .describe("run คำสั่ง shell"),
+    .describe("รันคำสั่ง shell"),
 } as const;
 
 export type StepName = keyof typeof stepActionSchemas;
@@ -208,16 +212,18 @@ export const stepOptionSchemas = {
   enabled: z
     .boolean()
     .optional()
-    .describe("false คือข้าม step นี้ตอน run แต่เก็บไว้ในไฟล์"),
+    .describe("false คือข้าม step นี้ตอนรัน แต่ยังเก็บไว้ในไฟล์"),
   thumbnail: nonEmptyString
     .optional()
-    .describe("path ของภาพเล็กของ element จากราก project แอปใส่ให้ตอนอัด"),
+    .describe(
+      "path ของภาพขนาดเล็กของ element นับจากโฟลเดอร์หลักของโปรเจกต์ แอปใส่ให้ตอนอัด",
+    ),
 } as const;
 
 export const useWithSchema = z
   .record(z.string(), scalarSchema)
   .optional()
-  .describe("ค่าที่ส่งให้ reusable steps");
+  .describe("ค่าที่ส่งให้ขั้นตอนใช้ซ้ำ");
 
 type StepOptions<Name extends StepName> = {
   timeout?: string;

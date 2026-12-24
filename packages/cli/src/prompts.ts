@@ -32,7 +32,7 @@ export async function askInitQuestions(defaults: {
       {
         name: () =>
           text({
-            message: "ชื่อ project",
+            message: "ชื่อโปรเจกต์",
             initialValue: defaults.name,
             validate: required,
           }),
