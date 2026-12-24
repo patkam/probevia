@@ -41,6 +41,7 @@
   "stop": "หยุดรัน",
   "stopping": "กำลังหยุด",
   "passedSteps": "{{passed}} / {{total}} step ผ่าน",
+  "skippedSteps": "ข้าม {{skipped}} step",
   "doneTests": "{{done}} / {{total}} เทสต์",
   "screenNow": "หน้าจอตอนนี้",
   "screenOf": "หน้าจอของ {{name}}",

@@ -42,6 +42,7 @@
   "stop": "Stop",
   "stopping": "Stopping",
   "passedSteps": "{{passed}} / {{total}} steps passed",
+  "skippedSteps": "{{skipped}} skipped",
   "doneTests": "{{done}} / {{total}} tests",
   "screenNow": "The page now",
   "screenOf": "The page of {{name}}",
