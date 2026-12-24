@@ -119,6 +119,75 @@ claude mcp add probevia -- probevia mcp --project /Users/me/shop
 
 ตรวจด้วย `claude mcp list` ต้องขึ้นว่า Connected
 
+## AI ตัวอื่น
+
+AI ที่เปิด MCP server ผ่าน stdio ได้ใช้ `probevia mcp` ได้เหมือนกัน เปลี่ยน path เป็นของ project คุณ
+
+ถ้าใช้แอป desktop โดยไม่มีคำสั่ง `probevia` ให้คัดลอกข้อความจากแอป แล้วใช้ `command` และ `args` ในนั้นแทน
+
+### Codex
+
+Windows
+
+```sh
+codex mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
+```
+
+macOS
+
+```sh
+codex mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+ตรวจด้วย `/mcp` ใน Codex คำสั่งนี้เขียนลง `~/.codex/config.toml` ซึ่ง Codex CLI, extension ใน IDE และแอป ChatGPT บนเครื่องใช้ร่วมกัน ([เอกสารของ Codex](https://learn.chatgpt.com/docs/extend/mcp))
+
+ถ้าขึ้นว่าเปิด server ไม่ทัน ให้เพิ่ม `startup_timeout_sec = 30` ใต้ `[mcp_servers.probevia]` ในไฟล์นั้น
+
+### Grok Build
+
+Windows
+
+```sh
+grok mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
+```
+
+macOS
+
+```sh
+grok mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+ตรวจด้วย `grok mcp doctor probevia` ต้องเจอ 13 tools ([เอกสารของ Grok Build](https://docs.grok.com/build/features/mcp-servers))
+
+### Gemini CLI
+
+Windows
+
+```sh
+gemini mcp add --scope user probevia cmd -- /c probevia mcp --project C:\Users\me\shop
+```
+
+macOS
+
+```sh
+gemini mcp add --scope user probevia probevia -- mcp --project /Users/me/shop
+```
+
+ตรวจด้วย `gemini mcp list` ต้องขึ้นว่า Connected ถ้าขึ้นว่า Disabled ให้เปิด `gemini` ในโฟลเดอร์นั้นแล้วเลือกเชื่อถือโฟลเดอร์ก่อน ([เอกสารของ Gemini CLI](https://geminicli.com/docs/tools/mcp-server))
+
+### Kiro
+
+ใส่ข้อความ JSON เดียวกับ [Claude Desktop](#claude-desktop) ในไฟล์ใดไฟล์หนึ่ง
+
+- **ทุกโฟลเดอร์:** `~/.kiro/settings/mcp.json`
+- **เฉพาะโฟลเดอร์ที่เปิดอยู่:** `.kiro/settings/mcp.json`
+
+Kiro ต่อ server เองเมื่อบันทึกไฟล์ ใน Kiro IDE เปิดไฟล์ได้จาก Command Palette ด้วย "Kiro: Open user MCP config (JSON)" ([เอกสารของ Kiro](https://kiro.dev/docs/mcp/configuration/))
+
+### โปรแกรมอื่น
+
+โปรแกรมที่ตั้งค่าด้วย `mcpServers` ใช้ข้อความ JSON ของ [Claude Desktop](#claude-desktop) ได้ ดูที่อยู่ไฟล์จากเอกสารของโปรแกรมนั้น
+
 ## ลองกับร้านตัวอย่าง
 
 เปิดร้านด้วย `node examples/demo-shop/server.mjs` แล้วตั้ง `--project` เป็น path เต็มของ `examples/demo-shop`
@@ -216,6 +285,52 @@ claude mcp add probevia -- probevia mcp --project /Users/me/shop
 ```
 
 `claude mcp list` should say Connected.
+
+### Set up other AI tools
+
+Any AI tool that can start an MCP server over stdio can use `probevia mcp`. Change the path to your project.
+
+With the desktop app and no `probevia` command, copy the text from the app and use its `command` and `args` instead.
+
+**Codex.** On Windows, then on macOS:
+
+```sh
+codex mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
+```
+
+```sh
+codex mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+Check it with `/mcp` in Codex. The command writes to `~/.codex/config.toml`, which the Codex CLI, the IDE extension and the ChatGPT desktop app share ([Codex documentation](https://learn.chatgpt.com/docs/extend/mcp)). If Codex says that the server took too long to start, add `startup_timeout_sec = 30` under `[mcp_servers.probevia]` in that file.
+
+**Grok Build.** On Windows, then on macOS:
+
+```sh
+grok mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
+```
+
+```sh
+grok mcp add probevia -- probevia mcp --project /Users/me/shop
+```
+
+`grok mcp doctor probevia` should find 13 tools ([Grok Build documentation](https://docs.grok.com/build/features/mcp-servers)).
+
+**Gemini CLI.** On Windows, then on macOS:
+
+```sh
+gemini mcp add --scope user probevia cmd -- /c probevia mcp --project C:\Users\me\shop
+```
+
+```sh
+gemini mcp add --scope user probevia probevia -- mcp --project /Users/me/shop
+```
+
+`gemini mcp list` should say Connected. If it says Disabled, start `gemini` in that folder and choose to trust the folder first ([Gemini CLI documentation](https://geminicli.com/docs/tools/mcp-server)).
+
+**Kiro.** Put the same JSON as for [Claude Desktop](#claude-desktop) in `~/.kiro/settings/mcp.json` for all folders, or in `.kiro/settings/mcp.json` for the open folder only. Kiro connects when you save the file. In the Kiro IDE, "Kiro: Open user MCP config (JSON)" in the Command Palette opens it ([Kiro documentation](https://kiro.dev/docs/mcp/configuration/)).
+
+**Others.** A tool that is set up with `mcpServers` can use the [Claude Desktop](#claude-desktop) JSON. Its own documentation says where the file is.
 
 ### Try it on the demo shop
 
