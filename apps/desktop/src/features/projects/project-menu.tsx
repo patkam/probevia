@@ -36,7 +36,7 @@ export function ProjectMenu() {
         <button
           type="button"
           aria-label={`${t("switch")}: ${current?.name ?? t("none")}`}
-          className="w-full rounded border border-control bg-white px-2 py-1.5 text-left hover:bg-[#f0f1f3]"
+          className="w-full rounded border border-control bg-surface px-2 py-1.5 text-left hover:bg-hover"
         >
           <span className="block text-[11px] text-muted">{t("project")}</span>
           <span className="flex items-center justify-between gap-1">

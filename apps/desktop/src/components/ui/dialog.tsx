@@ -25,10 +25,10 @@ export function Dialog({
   return (
     <Base.Root open onOpenChange={(open) => !open && onClose()}>
       <Base.Portal>
-        <Base.Backdrop className="fixed inset-0 z-30 bg-[#14161b]/35" />
+        <Base.Backdrop className="fixed inset-0 z-30 bg-backdrop" />
         <Base.Popup
           className={classNames(
-            "fixed top-1/2 left-1/2 z-40 flex max-h-[90vh] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded border border-line bg-white shadow-[0_12px_32px_rgba(0,0,0,0.2)] outline-none",
+            "fixed top-1/2 left-1/2 z-40 flex max-h-[90vh] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded border border-line bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.2)] outline-none",
             sizes[size],
           )}
         >

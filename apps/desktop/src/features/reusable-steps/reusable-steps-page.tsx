@@ -41,7 +41,7 @@ function FlowList({
               onClick={() => go({ name: "reusableSteps", file })}
               className={classNames(
                 "flex w-full flex-col gap-0.5 px-3 py-2 text-left",
-                file === selected ? "bg-accent-soft" : "hover:bg-[#f0f1f3]",
+                file === selected ? "bg-accent-soft" : "hover:bg-hover",
               )}
             >
               <span className="font-medium [overflow-wrap:anywhere]">

@@ -8,7 +8,7 @@ export function StepOutput({ output }: { output: CommandOutput }) {
   const { exitCode } = output;
   const printed = streams.filter((name) => output[name].trim() !== "");
   return (
-    <section className="rounded border border-line bg-white px-4 py-3 text-[13px]">
+    <section className="rounded border border-line bg-surface px-4 py-3 text-[13px]">
       <h3 className="font-semibold">
         {t("output")}{" "}
         <span className="text-xs font-normal text-muted">

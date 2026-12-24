@@ -2,6 +2,12 @@
   "title": "Settings",
   "general": "General",
   "language": "App language",
+  "theme": "Appearance",
+  "themeName": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "websites": "Websites",
   "websitesHelp": "The URL used when an environment does not set its own.",
   "websiteName": "Website name",

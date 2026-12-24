@@ -65,7 +65,7 @@ function Outcome({ test }: { test: TestReport }) {
   }
   if (test.stopped) {
     return (
-      <p className="rounded border-2 border-line bg-white px-4 py-3 text-[13px] font-semibold">
+      <p className="rounded border-2 border-line bg-surface px-4 py-3 text-[13px] font-semibold">
         {t("stoppedTest")}
       </p>
     );
@@ -96,7 +96,7 @@ function EarlierAttempts({ test }: { test: TestReport }) {
   const { attempts = [] } = test;
   if (attempts.length === 0) return null;
   return (
-    <section className="rounded border border-line bg-white px-4 py-3 text-xs">
+    <section className="rounded border border-line bg-surface px-4 py-3 text-xs">
       <h3 className="text-[13px] font-semibold">{t("attempts")}</h3>
       <ol className="mt-1 flex flex-col gap-2">
         {attempts.slice(0, -1).map(({ startedAt, error, errorAt }, index) => (

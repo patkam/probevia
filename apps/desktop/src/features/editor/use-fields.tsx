@@ -97,7 +97,7 @@ function FlowChoice({
       onClick={onChoose}
       className={classNames(
         "flex items-center gap-2 border-hairline border-b px-2.5 py-1.5 text-left last:border-b-0",
-        chosen ? "bg-accent-soft" : "bg-white hover:bg-[#f0f1f3]",
+        chosen ? "bg-accent-soft" : "bg-surface hover:bg-hover",
       )}
     >
       <span className="flex min-w-0 flex-1 flex-col">

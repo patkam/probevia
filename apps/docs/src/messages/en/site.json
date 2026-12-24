@@ -11,6 +11,12 @@
     "overview": "Docs overview",
     "pages": "Docs pages"
   },
+  "theme": {
+    "label": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "footer": {
     "tagline": "Open-source web testing for QA, developers and AI",
     "license": "Free under the MIT license",

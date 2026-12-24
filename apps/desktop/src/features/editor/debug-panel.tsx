@@ -166,7 +166,7 @@ export function DebugPanel({
           <p className="text-muted text-xs">{t("debug.help")}</p>
         )}
         {isOpen && debug.needsRestart && (
-          <p className="text-[#6b5210] text-xs">{t("debug.needsRestart")}</p>
+          <p className="text-warning text-xs">{t("debug.needsRestart")}</p>
         )}
       </Card>
       {status === "picking" && (

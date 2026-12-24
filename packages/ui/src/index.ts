@@ -19,3 +19,6 @@ export { Logo } from "./logo";
 export { siteAddress } from "./site-address";
 export { type FooterColumn, SiteFooter } from "./site-footer";
 export { SiteHeader, type SiteLink } from "./site-header";
+export type { Theme } from "./theme";
+export { ThemeFromLink, ThemeScript } from "./theme-memory";
+export { type ThemeLabels, ThemeSwitch } from "./theme-switch";

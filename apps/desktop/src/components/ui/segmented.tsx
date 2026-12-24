@@ -14,7 +14,7 @@ export function Segmented<Value extends string>({
   return (
     <fieldset
       aria-label={label}
-      className="inline-flex gap-0.5 rounded bg-[#e6e8ec] p-[3px]"
+      className="inline-flex gap-0.5 rounded bg-track p-[3px]"
     >
       {options.map((option) => (
         <button
@@ -23,7 +23,7 @@ export function Segmented<Value extends string>({
           lang={option.lang}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className="min-h-6 whitespace-nowrap rounded-[3px] px-2.5 text-soft text-xs aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1px_var(--color-control)]"
+          className="min-h-6 whitespace-nowrap rounded-[3px] px-2.5 text-soft text-xs aria-pressed:bg-surface aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1px_var(--color-control)]"
         >
           {option.label}
         </button>

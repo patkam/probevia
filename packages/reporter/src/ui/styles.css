@@ -5,14 +5,18 @@
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Leelawadee UI", Thonburi,
     "Noto Sans Thai", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --color-canvas: #f6f6f7;
-  --color-ink: #16181d;
-  --color-soft: #3b414d;
-  --color-muted: #5b6270;
-  --color-line: #d9dce1;
-  --color-hairline: #ecedf0;
-  --color-accent: #2f5fb3;
-  --color-accent-wash: #e3ebf7;
+  --color-canvas: #f5f5fd;
+  --color-surface: #ffffff;
+  --color-track: #e7e7ef;
+  --color-console: #16181d;
+  --color-console-ink: #e6e8ec;
+  --color-ink: #17171f;
+  --color-soft: #404049;
+  --color-muted: #61616b;
+  --color-line: #dbdbe2;
+  --color-hairline: #ececf4;
+  --color-accent: #6741ca;
+  --color-accent-wash: #eae8ff;
   --color-passed: #1f7a3e;
   --color-passed-wash: #f2faf5;
   --color-failed: #c2410c;

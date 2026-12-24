@@ -45,7 +45,7 @@ function DownloadLink({ test, media, name, label }: DownloadButtonProps) {
         event.preventDefault();
         void saveMedia(path, name);
       }}
-      className="inline-flex items-center gap-1.5 rounded border border-line bg-white px-2 py-1 text-xs whitespace-nowrap hover:bg-canvas"
+      className="inline-flex items-center gap-1.5 rounded border border-line bg-surface px-2 py-1 text-xs whitespace-nowrap hover:bg-canvas"
     >
       <Download size={14} aria-hidden />
       {label}

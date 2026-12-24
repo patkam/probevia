@@ -184,7 +184,7 @@ export function McpCard({
       <p className="text-soft">{t(enabled ? "mcp.help" : "mcp.offHelp")}</p>
       <div className="flex flex-col gap-1.5">
         <h3 className="text-soft">{t("mcp.setup")}</h3>
-        <pre className="select-text whitespace-pre-wrap rounded bg-[#14161b] p-3 font-mono text-[#e6e8ec] text-xs [overflow-wrap:anywhere]">
+        <pre className="select-text whitespace-pre-wrap rounded bg-console p-3 font-mono text-console-ink text-xs [overflow-wrap:anywhere]">
           {setupText}
         </pre>
         <div>

@@ -251,7 +251,7 @@ export function installPageAgent({
       maxWidth: "min(480px, 90vw)",
       padding: "2px 8px",
       borderRadius: "3px",
-      background: "#2f5fb3",
+      background: "#6741ca",
       color: "#ffffff",
       font: "12px/18px system-ui, sans-serif",
       whiteSpace: "nowrap",
@@ -261,7 +261,7 @@ export function installPageAgent({
     tag.textContent = [labels[kindOf(element)], name]
       .filter(Boolean)
       .join(" · ");
-    show(boxAround(element, "#2f5fb3"), tag);
+    show(boxAround(element, "#6741ca"), tag);
   };
 
   let pointTimer: ReturnType<typeof setTimeout> | undefined;

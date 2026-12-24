@@ -30,7 +30,7 @@ function Field({ label, help, problem, text, children }: FieldProps) {
       {children(id, problem !== undefined)}
       {problem !== undefined && <FieldProblem>{problem}</FieldProblem>}
       {missing.length > 0 && (
-        <span role="status" className="text-[#6b5210] text-xs">
+        <span role="status" className="text-warning text-xs">
           {t("missingVariable", {
             names: missing.map(({ name }) => `\${${name}}`).join(", "),
           })}

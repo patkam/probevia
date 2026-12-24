@@ -6,33 +6,60 @@
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Leelawadee UI", Thonburi,
     "Noto Sans Thai", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --color-canvas: #f6f6f7;
-  --color-sidebar: #ecedf0;
-  --color-edge: #d5d9e0;
-  --color-ink: #16181d;
-  --color-soft: #3b414d;
-  --color-muted: #5b6270;
-  --color-line: #d9dce1;
-  --color-hairline: #ecedf0;
-  --color-control: #c4c8cf;
-  --color-accent: #2f5fb3;
-  --color-accent-dark: #2a55a1;
-  --color-accent-soft: #e3ebf7;
-  --color-passed: #1f6a38;
-  --color-passed-soft: #e7f5ec;
-  --color-failed: #9a3412;
-  --color-failed-soft: #fff1e8;
-  --color-chart-passed: #25703f;
-  --color-chart-failed: #e2763a;
+  --color-canvas: light-dark(#f5f5fd, #16161e);
+  --color-surface: light-dark(#ffffff, #1f1f27);
+  --color-sidebar: light-dark(#ececf4, #1a1a22);
+  --color-head: light-dark(#f4f4fc, #24242c);
+  --color-faint: light-dark(#fafafe, #22222a);
+  --color-track: light-dark(#e7e7ef, #14141c);
+  --color-hover: light-dark(#f0f0f8, #2a2a33);
+  --color-hover-strong: light-dark(#e2e2e9, #31313a);
+  --color-selected: light-dark(#d9d9e0, #3a3a43);
+  --color-backdrop: light-dark(rgb(20 22 27 / 0.35), rgb(0 0 0 / 0.6));
+  --color-console: #14161b;
+  --color-console-ink: #e6e8ec;
+  --color-edge: light-dark(#d8d8df, #303039);
+  --color-ink: light-dark(#17171f, #e9e9f5);
+  --color-soft: light-dark(#404049, #c6c7d2);
+  --color-muted: light-dark(#61616b, #a0a0ab);
+  --color-line: light-dark(#dbdbe2, #373740);
+  --color-hairline: light-dark(#ececf4, #2c2c35);
+  --color-control: light-dark(#c7c7ce, #50515a);
+  --color-primary: light-dark(#6741ca, #6f4bd4);
+  --color-primary-dark: light-dark(#5a30b9, #623ac3);
+  --color-accent: light-dark(#6741ca, #b0a4f8);
+  --color-accent-ink: light-dark(#582cb6, #c0b7fb);
+  --color-accent-soft: light-dark(#eae8ff, #302a4c);
   --color-accent-wash: var(--color-accent-soft);
-  --color-passed-wash: #f2faf5;
-  --color-failed-wash: #fff8f3;
-  --color-failed-ink: #9a3412;
-  --color-warning-line: #ecd9a0;
-  --color-warning-soft: #fdf8e8;
+  --color-passed: light-dark(#1f6a38, #6fcf94);
+  --color-passed-soft: light-dark(#e7f5ec, #18352a);
+  --color-passed-wash: light-dark(#f2faf5, #18271f);
+  --color-passed-line: light-dark(#b7dfc4, #2c5a42);
+  --color-failed: light-dark(#9a3412, #f59a66);
+  --color-failed-ink: light-dark(#9a3412, #f59a66);
+  --color-failed-soft: light-dark(#fff1e8, #40271a);
+  --color-failed-wash: light-dark(#fff8f3, #2d2119);
+  --color-failed-line: light-dark(#f0c4a8, #6e4128);
+  --color-chart-passed: light-dark(#25703f, #4fae78);
+  --color-chart-failed: light-dark(#e2763a, #ee8a50);
+  --color-warning: light-dark(#6b5210, #e6c76a);
+  --color-warning-line: light-dark(#ecd9a0, #5e4f22);
+  --color-warning-soft: light-dark(#fdf8e8, #332c17);
 }
 
 @layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
   html,
   body,
   #root {

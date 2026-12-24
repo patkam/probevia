@@ -154,7 +154,7 @@ export function PoolTable({
         >
           <thead className="sticky top-0 z-10 block">
             <tr
-              className={`${lineClass} border-line border-b bg-[#f4f5f6] py-1.5 text-left text-[11px] text-muted [&_th]:font-medium`}
+              className={`${lineClass} border-line border-b bg-head py-1.5 text-left text-[11px] text-muted [&_th]:font-medium`}
             >
               {columns.map((column) => (
                 <th

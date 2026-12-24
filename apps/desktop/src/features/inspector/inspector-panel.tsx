@@ -162,11 +162,7 @@ function LocatorForm({
 function TrialResult({ count }: { count: number }) {
   const { t } = useTranslation("inspector");
   const tone =
-    count === 1
-      ? "text-passed"
-      : count === 0
-        ? "text-failed"
-        : "text-[#6b5210]";
+    count === 1 ? "text-passed" : count === 0 ? "text-failed" : "text-warning";
   return (
     <p role="status" className={classNames("mt-1", tone)}>
       {count === 0
@@ -262,7 +258,7 @@ function LocatorChoices({
                 title={t("use", { locator: text })}
                 aria-label={t("use", { locator: text })}
                 onClick={() => onUse(choice)}
-                className="min-w-0 rounded-[3px] border border-line bg-white px-2 py-1 text-left font-mono text-xs [overflow-wrap:anywhere] hover:bg-[#f0f1f3]"
+                className="min-w-0 rounded-[3px] border border-line bg-surface px-2 py-1 text-left font-mono text-xs [overflow-wrap:anywhere] hover:bg-hover"
               >
                 {text}
               </button>

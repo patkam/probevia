@@ -159,7 +159,7 @@ function StepRow({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={classNames(
         "flex items-start gap-2 border-hairline border-b px-2 py-1.5 last:border-b-0",
-        selected ? "bg-accent-soft" : "bg-white",
+        selected ? "bg-accent-soft" : "bg-surface",
         sortable.isDragging && "relative z-10 shadow-md",
       )}
     >
@@ -195,7 +195,7 @@ function StepRow({
           </span>
         )}
         {problem && isCompleteStep(step) && (
-          <span className="flex items-center gap-1 text-[#6b5210] text-xs">
+          <span className="flex items-center gap-1 text-warning text-xs">
             <TriangleAlert size={12} aria-hidden />
             {t(`useProblem.${problem.kind}`, {
               names: problem.names.join(", "),
@@ -307,7 +307,7 @@ function PhaseSteps({
   return (
     <Card className="overflow-hidden">
       {titled && (
-        <h2 className="border-line border-b bg-[#f4f5f6] px-3.5 py-1.5 text-muted text-xs">
+        <h2 className="border-line border-b bg-head px-3.5 py-1.5 text-muted text-xs">
           {t(`tests:phase.${phase}`)}
         </h2>
       )}
