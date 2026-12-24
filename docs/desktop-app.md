@@ -174,9 +174,17 @@ pnpm tauri dev
 
 ## ออกรุ่นใหม่ของตัวติดตั้ง
 
-1. แก้ `version` ใน `package.json` ของ `apps/desktop`, `apps/engine-host` และ `packages/cli` ให้ตรงกัน Windows ดูเลขนี้ตอนติดตั้งทับ
+1. แก้ `version` ใน `package.json` ของ `apps/desktop`, `apps/engine-host`, `packages/cli` และ `packages/test` ให้ตรงกัน Windows ดูเลขนี้ตอนติดตั้งทับ
 2. เขียน `docs/releases/รุ่น.md` พร้อมขนาดไฟล์และเวลาติดตั้ง ซึ่ง workflow `installer` พิมพ์ไว้ในขั้น "install, update, run tests and uninstall"
 3. สั่ง workflow `installer` ใน GitHub Actions ที่ branch `main` หรือ push tag เช่น `v0.1.0` workflow ลองติดตั้งแล้วสร้าง release แบบ draft ตรวจแล้วกดเผยแพร่เองใน GitHub ถ้ายังไม่มี tag GitHub สร้างให้ตอนเผยแพร่
+4. หลังเผยแพร่ release แล้ว build แล้วเผยแพร่ `@probevia/test` เวอร์ชันเดียวกันขึ้น npm ด้วยบัญชีที่อยู่ใน organization `probevia` เลขเวอร์ชันที่เผยแพร่ไปแล้วใช้ซ้ำไม่ได้
+
+```sh
+pnpm --filter @probevia/test... build
+cd packages/test
+npm login
+npm publish
+```
 
 workflow เซ็นไฟล์ `.msi` แล้วแนบ `latest.json` ไปกับ release แอปที่ลงไว้แล้วจะเห็นรุ่นใหม่ทันทีที่เผยแพร่ ห้ามลบ `latest.json` ออกจาก release
 

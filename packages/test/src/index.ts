@@ -6,4 +6,4 @@ export {
   type ProbeBody,
   type TestOptions,
   test,
-} from "@probevia/core";
+} from "@probevia/core/define-test";
