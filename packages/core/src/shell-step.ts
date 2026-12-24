@@ -20,6 +20,9 @@ export interface ShellContext {
 }
 
 const shell = process.platform === "darwin" ? "/bin/zsh" : true;
+const isWindows = process.platform === "win32";
+const runInUtf8Cmd =
+  '>nul chcp 65001 & %ComSpec% /d /v:on /s /c "%ComSpec% /d /v:off /s /c "!PROBEVIA_SHELL_RUN!""';
 const politeStopMs = 2000;
 const lastOutputMs = 500;
 const quotedLines = 10;
@@ -48,10 +51,10 @@ export async function runShellStep(
   const { root, env, signal, timeoutMs, recordOutput, saveValue } = context;
   const folder = resolve(root, cwd);
   await checkFolder(folder);
-  const command = execa(run, {
+  const command = execa(isWindows ? runInUtf8Cmd : run, {
     shell,
     cwd: folder,
-    env: { ...env },
+    env: isWindows ? { ...env, PROBEVIA_SHELL_RUN: run } : { ...env },
     stdin: "ignore",
     buffer: false,
     reject: false,
