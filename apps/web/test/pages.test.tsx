@@ -36,7 +36,7 @@ const release: Release = {
       kind: "msi",
       name: "p.msi",
       url: "https://example.test/p.msi",
-      size: 74_700_000,
+      size: 78_527_170,
       sha256: "abc123",
     },
     {
@@ -180,7 +180,7 @@ it("offers the files of the newest release, yours first", () => {
   expect(links).toContain("https://example.test/p.msi");
   expect(links).toContain("https://example.test/arm.dmg");
   expect(screen.getByText("SHA-256 abc123")).toBeDefined();
-  expect(document.body.textContent).toContain("74.7");
+  expect(document.body.textContent).toContain("74.9");
   expect(document.body.textContent).toContain("0.1.0");
   expect(document.body.textContent).toContain("2027");
 });
