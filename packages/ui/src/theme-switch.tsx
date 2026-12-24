@@ -1,38 +1,49 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
-import { saveTheme, shownTheme, showTheme, type Theme, themes } from "./theme";
+import { Moon, Sun } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { saveTheme, shownTheme, showTheme, type Theme } from "./theme";
 
-const icons = { system: Monitor, light: Sun, dark: Moon } as const;
+const systemDark = () => matchMedia("(prefers-color-scheme: dark)");
 
-export type ThemeLabels = Record<Theme | "label", string>;
+function watchSystem(changed: () => void) {
+  const system = systemDark();
+  system.addEventListener("change", changed);
+  return () => system.removeEventListener("change", changed);
+}
+
+export interface ThemeLabels {
+  toLight: string;
+  toDark: string;
+}
 
 export function ThemeSwitch({ labels }: { labels: ThemeLabels }) {
   const [theme, setTheme] = useState<Theme>("system");
+  const system = useSyncExternalStore(
+    watchSystem,
+    () => systemDark().matches,
+    () => false,
+  );
   useEffect(() => setTheme(shownTheme()), []);
-  const Icon = icons[theme];
-  const choose = (next: Theme) => {
+  const dark = theme === "system" ? system : theme === "dark";
+  const Icon = dark ? Sun : Moon;
+  const label = dark ? labels.toLight : labels.toDark;
+  const toggle = () => {
+    const opposite = dark ? "light" : "dark";
+    const next = dark === system ? opposite : "system";
     showTheme(next);
     saveTheme(next);
     setTheme(next);
   };
   return (
-    <span className="relative flex size-9 shrink-0 items-center justify-center rounded border border-border text-muted-foreground hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-accent-foreground has-focus-visible:outline-offset-2">
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={toggle}
+      className="flex size-9 shrink-0 items-center justify-center rounded border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
       <Icon size={17} aria-hidden="true" />
-      <select
-        aria-label={labels.label}
-        title={labels.label}
-        value={theme}
-        onChange={({ target }) => choose(target.value as Theme)}
-        className="absolute inset-0 cursor-pointer appearance-none bg-background text-foreground opacity-0"
-      >
-        {themes.map((option) => (
-          <option key={option} value={option}>
-            {labels[option]}
-          </option>
-        ))}
-      </select>
-    </span>
+    </button>
   );
 }

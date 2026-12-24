@@ -1,9 +1,9 @@
 @import "tailwindcss" source(".");
+@import "@probevia/fonts/kanit.css";
 
 @theme {
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Leelawadee UI", Thonburi,
-    "Noto Sans Thai", sans-serif;
+    "Kanit", "Leelawadee UI", Thonburi, "Noto Sans Thai", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --color-canvas: #f5f5fd;
   --color-surface: #ffffff;

@@ -123,6 +123,20 @@ it("opens in the language it was written in", async () => {
   expect(await page.evaluate(() => document.documentElement.lang)).toBe("en");
 });
 
+it("shows Kanit for Thai and Latin text without a network", async () => {
+  await openNetwork();
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts]
+      .filter(
+        ({ family, status }) => /Kanit/.test(family) && status === "loaded",
+      )
+      .map(({ unicodeRange }) => unicodeRange.toUpperCase());
+  });
+  expect(loaded.some((range) => range.includes("U+E01-E5B"))).toBe(true);
+  expect(loaded.some((range) => range.includes("U+0-FF"))).toBe(true);
+});
+
 it("scrolls through 2,000 requests in a moved folder", async () => {
   await openNetwork();
   const list = page.getByRole("list", { name: "รายการ request" });

@@ -41,7 +41,10 @@
       "icons/icon.ico"
     ],
     "externalBin": ["target/engine/probevia-node"],
-    "resources": { "target/engine/files/": "engine/" },
+    "resources": {
+      "target/engine/files/": "engine/",
+      "../../../packages/fonts/files/OFL.txt": "licenses/Kanit-OFL.txt"
+    },
     "macOS": { "minimumSystemVersion": "14.0" },
     "windows": {
       "wix": {

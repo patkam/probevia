@@ -63,10 +63,8 @@ it("opens and closes the menu on a small screen", () => {
         skip: "Skip",
       }}
       themeLabels={{
-        label: "Theme",
-        system: "System",
-        light: "Light",
-        dark: "Dark",
+        toLight: "Switch to light mode",
+        toDark: "Switch to dark mode",
       }}
     />,
   );

@@ -23,6 +23,16 @@ it("changes the colours of the page and the window, and remembers them", async (
   expect(calls.theme).toBe("system");
 });
 
+it("switches between light and dark with the button in the menu", async () => {
+  const { user, calls } = await openApp();
+  await user.click(nav("เปลี่ยนเป็นโหมดมืด"));
+  expect(root.dataset.theme).toBe("dark");
+  expect(calls.saved).toMatchObject({ theme: "dark" });
+  await user.click(nav("เปลี่ยนเป็นโหมดสว่าง"));
+  expect(root.dataset.theme).toBe("light");
+  expect(calls.theme).toBe("light");
+});
+
 it.each([
   ["the saved colours", { projects: [], environments: {}, theme: "light" }],
   ["the colours of the system", undefined],

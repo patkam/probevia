@@ -132,4 +132,4 @@ pnpm test
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) ส่วน font Kanit ใช้ [SIL Open Font License](packages/fonts/files/OFL.txt)

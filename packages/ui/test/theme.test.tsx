@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ThemeFromLink, ThemeScript, ThemeSwitch } from "../src/index";
 import { themeKey, themeScript } from "../src/theme";
 
 const labels = {
-  label: "Appearance",
-  system: "System",
-  light: "Light",
-  dark: "Dark",
+  toLight: "Switch to light mode",
+  toDark: "Switch to dark mode",
 };
 const root = document.documentElement;
 const openPage = (path: string) => {
@@ -16,11 +20,19 @@ const openPage = (path: string) => {
   delete root.dataset.theme;
   new Function(themeScript)();
 };
-const choice = () =>
-  screen.getByRole<HTMLSelectElement>("combobox", { name: "Appearance" });
+const toggle = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const system = Object.assign(new EventTarget(), { matches: false });
+const useSystem = (dark: boolean) =>
+  act(() => {
+    system.matches = dark;
+    system.dispatchEvent(new Event("change"));
+  });
+vi.stubGlobal("matchMedia", () => system);
 
 beforeEach(() => {
   localStorage.clear();
+  system.matches = false;
   openPage("/th");
 });
 
@@ -31,15 +43,28 @@ afterEach(() => {
 
 it("follows the system until a theme is chosen, then remembers it", () => {
   render(<ThemeSwitch labels={labels} />);
-  expect(choice().value).toBe("system");
   expect(root.dataset.theme).toBeUndefined();
-  fireEvent.change(choice(), { target: { value: "dark" } });
+  useSystem(true);
+  expect(screen.getByTitle(labels.toLight)).toBeDefined();
+  useSystem(false);
+  toggle(labels.toDark);
   expect(root.dataset.theme).toBe("dark");
   cleanup();
   openPage("/th/download");
   expect(root.dataset.theme).toBe("dark");
   render(<ThemeSwitch labels={labels} />);
-  expect(choice().value).toBe("dark");
+  expect(screen.getByTitle(labels.toLight)).toBeDefined();
+});
+
+it("follows the system again when switched back to its mode", () => {
+  render(<ThemeSwitch labels={labels} />);
+  toggle(labels.toDark);
+  toggle(labels.toLight);
+  expect(root.dataset.theme).toBe("system");
+  useSystem(true);
+  toggle(labels.toLight);
+  expect(root.dataset.theme).toBe("light");
+  expect(localStorage.getItem(themeKey)).toBe("light");
 });
 
 it("ignores a theme it does not know", () => {
@@ -94,7 +119,7 @@ it("works when the browser blocks storage", () => {
   openPage("/th?theme=light");
   expect(root.dataset.theme).toBe("light");
   render(<ThemeSwitch labels={labels} />);
-  fireEvent.change(choice(), { target: { value: "dark" } });
+  toggle(labels.toDark);
   expect(root.dataset.theme).toBe("dark");
 });
 

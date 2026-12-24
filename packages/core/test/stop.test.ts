@@ -114,9 +114,14 @@ describe("stopping a run", () => {
     });
     const { driver } = fakeDriver(async () => {});
     const controller = new AbortController();
-    setTimeout(() => controller.abort(), 300);
-    const started = performance.now();
-    const result = await run(prepared, driver, { signal: controller.signal });
+    const events: RunEvents = new EventEmitter();
+    let started = 0;
+    events.on("testStart", () => {
+      started = performance.now();
+      setTimeout(() => controller.abort(), 300);
+    });
+    const { signal } = controller;
+    const result = await run(prepared, driver, { signal, events });
     expect(performance.now() - started).toBeLessThan(8000);
     expect(result.tests[0]).toMatchObject({ stopped: true });
   });

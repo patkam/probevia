@@ -21,5 +21,7 @@
   "running": "กำลังรัน {{done}}/{{total}}",
   "debugging": "กำลังรันทีละ step: {{file}}",
   "mcpOn": "MCP server เปิดอยู่",
-  "mcpOff": "MCP server ปิดอยู่"
+  "mcpOff": "MCP server ปิดอยู่",
+  "toLight": "เปลี่ยนเป็นโหมดสว่าง",
+  "toDark": "เปลี่ยนเป็นโหมดมืด"
 }

@@ -1,4 +1,5 @@
 import { languages } from "@probevia/messages";
+import { Monitor, Moon, Sun } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLanguage, useSetLanguage } from "../../app/language.js";
@@ -7,6 +8,8 @@ import { useSetTheme, useTheme } from "../../app/theme.js";
 import { Card } from "../../components/ui/card.js";
 import { Segmented } from "../../components/ui/segmented.js";
 import { languageNames } from "../../i18n/index.js";
+
+const themeIcons = { system: Monitor, light: Sun, dark: Moon } as const;
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -45,6 +48,7 @@ export function LanguageCard() {
           options={themes.map((value) => ({
             value,
             label: t(`themeName.${value}`),
+            icon: themeIcons[value],
           }))}
           onChange={setTheme}
         />

@@ -52,7 +52,11 @@ let calm = true;
 
 beforeEach(() => {
   calm = true;
-  vi.stubGlobal("matchMedia", () => ({ matches: calm }));
+  vi.stubGlobal("matchMedia", () => ({
+    matches: calm,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
 });
 
 afterEach(() => {
