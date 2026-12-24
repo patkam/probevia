@@ -267,7 +267,8 @@ it("sets up the MCP server for an AI", async () => {
   const card = within(
     await screen.findByRole("region", { name: "MCP server ให้ AI ใช้ Probevia" }),
   );
-  expect(card.getByText(/"mcpServers"/).textContent).toContain(path);
+  const shown = card.getByText(/"mcpServers"/).textContent ?? "";
+  expect(JSON.parse(shown).mcpServers.probevia.args).toContain(path);
   await user.click(card.getByRole("button", { name: "คัดลอกข้อความ" }));
   expect(JSON.parse(await navigator.clipboard.readText())).toMatchObject({
     mcpServers: { probevia: { command: "/app/node" } },
