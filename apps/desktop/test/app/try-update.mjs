@@ -47,6 +47,7 @@ function startMcp() {
 await mkdir(pictures, { recursive: true });
 let opened;
 const mcp = startMcp();
+const mcpClosed = new Promise((closed) => mcp.once("exit", closed));
 try {
   const old = await openApp(command);
   opened = old.browser;
@@ -60,6 +61,7 @@ try {
   console.log("the app refused an installer that was changed on the way");
 
   served = genuine;
+  if (mcp.exitCode !== null) throw new Error("the MCP server is not running");
   const family = [old.app, ...descendantsOf(old.app.pid)];
   const begin = performance.now();
   await install.click();
@@ -68,6 +70,7 @@ try {
   opened = updated.browser;
   const seconds = ((performance.now() - begin) / 1000).toFixed(1);
   console.log(`the app updated and opened again in ${seconds} s`);
+  await mcpClosed;
   await updated.page
     .getByRole("button", { name: "Settings", exact: true })
     .click();

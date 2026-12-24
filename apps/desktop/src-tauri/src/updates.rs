@@ -12,6 +12,20 @@ use crate::engine::Engine;
 
 const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
 
+#[cfg(windows)]
+fn close_running_commands() {
+    use std::os::windows::process::CommandExt;
+
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let _ = std::process::Command::new("taskkill")
+        .args(["/F", "/T", "/IM", "probevia-node.exe"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .status();
+}
+
+#[cfg(not(windows))]
+fn close_running_commands() {}
+
 #[derive(Default)]
 pub struct Updates(Mutex<Option<Update>>);
 
@@ -53,6 +67,7 @@ pub async fn find_update(
         .timeout(CHECK_TIMEOUT)
         .on_before_exit(move || {
             before_exit.state::<Engine>().stop();
+            close_running_commands();
             before_exit.cleanup_before_exit();
         })
         .build()
