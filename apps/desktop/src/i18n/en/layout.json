@@ -21,5 +21,7 @@
   "running": "Running {{done}}/{{total}}",
   "debugging": "Running step by step: {{file}}",
   "mcpOn": "MCP server on",
-  "mcpOff": "MCP server off"
+  "mcpOff": "MCP server off",
+  "toLight": "Switch to light mode",
+  "toDark": "Switch to dark mode"
 }

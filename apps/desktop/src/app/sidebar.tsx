@@ -13,6 +13,7 @@ import { ProjectMenu } from "../features/projects/project-menu.js";
 import { useAppState } from "./app-state.js";
 import { Logo } from "./logo.js";
 import { type Screen, useNavigation } from "./navigation.js";
+import { ThemeToggle } from "./theme-toggle.js";
 
 const links = [
   { name: "dashboard", icon: LayoutDashboard, screens: ["dashboard"] },
@@ -40,6 +41,7 @@ export function Sidebar() {
       <div className="flex items-center gap-2.5 px-2 font-semibold">
         <Logo />
         <span translate="no">{"Probevia"}</span>
+        <ThemeToggle />
       </div>
       <ProjectMenu />
       <div className="flex flex-col gap-px">

@@ -12,10 +12,8 @@
     "pages": "Docs pages"
   },
   "theme": {
-    "label": "Appearance",
-    "system": "System",
-    "light": "Light",
-    "dark": "Dark"
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
   },
   "footer": {
     "tagline": "Open-source web testing for QA, developers and AI",

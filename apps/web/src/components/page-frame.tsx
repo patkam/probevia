@@ -30,10 +30,8 @@ export function PageFrame({ page, children }: PageFrameProps) {
           skip: nav("skip"),
         }}
         themeLabels={{
-          label: theme("label"),
-          system: theme("system"),
-          light: theme("light"),
-          dark: theme("dark"),
+          toLight: theme("toLight"),
+          toDark: theme("toDark"),
         }}
       >
         <a
