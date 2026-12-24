@@ -30,6 +30,8 @@ curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | s
 
 สคริปต์ไม่ต้องใช้สิทธิ์ผู้ดูแลเครื่อง ถ้าไม่มี Node.js จะดาวน์โหลดให้ แล้ว build Probevia จาก repo นี้ เพิ่มคำสั่ง `probevia` ใน PATH test ใช้ Chrome หรือ Edge ที่มีอยู่แล้ว ถ้าไม่มีทั้งคู่สคริปต์จะลง Chromium ให้ run ซ้ำเพื่ออัปเดต [รายละเอียดและวิธีถอนการติดตั้ง](docs/install.md)
 
+แอปสำหรับ Windows 10 และ 11 เป็นไฟล์ `.msi` ไฟล์เดียวที่มีทุกอย่างครบ รวมคำสั่ง `probevia` ด้วย ตอนนี้ยังไม่มี release ให้ดาวน์โหลดรุ่นล่าสุดจาก artifact ชื่อ `msi` ใน [workflow installer](https://github.com/patkam/probevia/actions/workflows/installer.yml) ซึ่งต้องมีบัญชี GitHub ไฟล์ยังไม่ได้ sign Windows จึงเตือนตอนเปิด ให้กด **More info** แล้วกด **Run anyway** [รายละเอียดของตัวติดตั้ง](docs/install.md#แอปบน-windows)
+
 Probevia ยังไม่อยู่บน npm เมื่อเผยแพร่แล้ว คนที่มี Node.js อยู่แล้วจะใช้ `npm i -g probevia` ได้
 
 ## Quick start

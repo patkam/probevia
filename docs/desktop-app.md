@@ -125,4 +125,12 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri build` สร้างตัวติดตั้งใน `apps/desktop/src-tauri/target/release/bundle` ไฟล์ยังไม่ได้ sign Windows จึงอาจเตือนตอนเปิด
+`pnpm tauri build` สร้าง `.msi` บน Windows และ `Probevia.app` บน macOS ใน `apps/desktop/src-tauri/target/release/bundle` ไฟล์ยังไม่ได้ sign ดู[วิธีติดตั้ง](install.md#แอปบน-windows)
+
+## ออกรุ่นใหม่ของตัวติดตั้ง
+
+1. แก้ `version` ใน `apps/desktop/package.json` และ `packages/cli/package.json` ให้ตรงกัน Windows ดูเลขนี้ตอนติดตั้งทับ
+2. เขียน `docs/releases/รุ่น.md` พร้อมขนาดไฟล์และเวลาติดตั้ง ซึ่ง workflow `installer` พิมพ์ไว้ในขั้น "install, update, run tests and uninstall"
+3. push tag เช่น `v0.1.0` workflow ลองติดตั้งแล้วสร้าง release แบบ draft ตรวจแล้วกดเผยแพร่เองใน GitHub
+
+ห้ามเปลี่ยน `upgradeCode` ใน `tauri.conf.json` ไม่อย่างนั้นรุ่นใหม่จะไม่แทนที่รุ่นเก่า
