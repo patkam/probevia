@@ -35,13 +35,13 @@ UAT and staging often have their own URL and data. Set them once, then choose wh
 
 <Step screen="settings" alt="Settings with the environments uat and staging, each with the variable keyword">
 
-Go to **Settings** and find **Environments**. Enter the URL of each place and add variables, such as `keyword`.
+Go to **Settings** and find **Environments**. Choose a name on the left, enter its URL, and type variables such as `keyword` in the last row of the table. If a new place is much like an old one, press **Duplicate** and change only what differs.
 
 </Step>
 
 <Step screen="editor" alt="A test with a list of environments next to the run button">
 
-Put `${keyword}` in the value of a step, then choose an environment from the list next to the run button.
+Put `${keyword}` in the value of a step, then choose an environment from the list next to the run button. Point at `${keyword}` in the list of steps to see its value right now.
 
 </Step>
 
@@ -57,7 +57,7 @@ Do not put real passwords in steps or tables. The app keeps them separately, on 
 
 <Step screen="settings" alt="The settings of a project">
 
-In **Settings**, every secret that your tests use has an **Enter value** button. You enter it once, and results show it as `••••`.
+In **Settings**, enter the value in the table of variables and tick **Secret**. The app hides it, and results show it as `••••`. For a value that steps use as `${env.QA_PASSWORD}`, you can enter it once for all places under **Every environment**.
 
 </Step>
 

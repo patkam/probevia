@@ -11,6 +11,7 @@ import {
   nonEmptyString,
   poolNameSchema,
   stepSchema,
+  variableNameSchema,
   variablesSchema,
 } from "@probevia/schema";
 import { z } from "zod";
@@ -40,6 +41,8 @@ const configChange = z.strictObject({
   path: z.tuple([configSchema.keyof()], nonEmptyString),
   value: z.json().optional(),
 });
+
+const secretValue = z.string().regex(/^[^\r\n]+$/);
 
 const pool = {
   path,
@@ -92,7 +95,19 @@ export const methodParams = {
   "secret.save": z.strictObject({
     path,
     name: z.string().regex(/^[A-Za-z_]\w*$/),
-    value: z.string().regex(/^[^\r\n]+$/),
+    value: secretValue,
+    environment: nonEmptyString.optional(),
+  }),
+  "variable.saveSecret": z.strictObject({
+    path,
+    environment: nonEmptyString,
+    name: variableNameSchema,
+    value: secretValue.optional(),
+  }),
+  "environment.copy": z.strictObject({
+    path,
+    from: nonEmptyString,
+    to: nonEmptyString,
   }),
   "mcp.latestLog": z.strictObject({ path }),
   "project.create": z.strictObject({
@@ -290,6 +305,8 @@ export interface MethodResults {
   "project.update": ProjectSettings;
   "project.changeUrl": ProjectSettings;
   "secret.save": null;
+  "variable.saveSecret": null;
+  "environment.copy": null;
   "mcp.latestLog": { file: string | null };
   "project.create": ProjectSummary;
   "project.watch": null;

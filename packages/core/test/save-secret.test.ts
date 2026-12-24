@@ -70,3 +70,20 @@ it("passes on an .env that cannot be read", async () => {
     "EISDIR",
   );
 });
+
+it("keeps the value of one environment in a file of its own", async () => {
+  const dir = await project({ ".env": `${name}=shared\n` });
+  await saveSecret(dir, { name, value: "own", environment: "dev" }, {});
+  expect(await readFile(join(dir, ".env"), "utf8")).toBe(`${name}=shared\n`);
+  expect(await readFile(join(dir, ".env.dev"), "utf8")).toBe(`${name}='own'\n`);
+});
+
+it("refuses a name that would leave the project or go into git", async () => {
+  const dir = await project();
+  for (const environment of ["example", "Example", "../x", "a/b", "."]) {
+    const [problem] = await failure(() =>
+      saveSecret(dir, { name, value: "new", environment }, {}),
+    );
+    expect(problem?.message).toContain("เก็บค่าลับแยกไม่ได้");
+  }
+});

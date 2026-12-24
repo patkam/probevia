@@ -185,6 +185,14 @@ export const english: Readonly<Record<string, string>> = {
   "ต้องมี field ใดหนึ่งใน {0}": "One of these fields is required: {0}",
   "เครื่องนี้ตั้ง {0} ใน environment variable ไว้แล้ว และค่านั้นถูกใช้แทนค่าใน .env":
     "This computer already sets {0} as an environment variable, and that value is used instead of the one in .env",
+  'environment ชื่อ "{0}" เก็บค่าลับแยกไม่ได้ เพราะใช้เป็นชื่อไฟล์ .env ที่ไม่ขึ้น git ไม่ได้':
+    'The environment "{0}" cannot keep its own secrets, because its name cannot be used for an .env file that stays out of git',
+  'ไม่มี environment "{0}"': 'There is no environment "{0}"',
+  'มี environment "{0}" อยู่แล้ว': 'There is already an environment "{0}"',
+  "มีไฟล์ {0} อยู่แล้ว ย้ายหรือลบไฟล์นั้นก่อน":
+    "The file {0} already exists. Move or delete it first",
+  'ค่าของ "{0}" เรียกค่าอื่นอยู่ จึงเปลี่ยนเป็นค่าลับไม่ได้ พิมพ์ค่าจริงแทนก่อน':
+    'The value of "{0}" uses other values, so it cannot become a secret. Type the real value first',
   "เขียนค่าของ {0} ลงไฟล์นี้ไม่ได้ เปิดไฟล์แล้วแก้เอง":
     "The value of {0} cannot be written to this file. Open the file and edit it yourself",
   "ไม่พบค่าของ env.{0} ตั้งใน .env หรือ environment variable ของเครื่อง":

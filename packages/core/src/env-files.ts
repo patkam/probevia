@@ -13,17 +13,21 @@ async function readEnvFile(file: string): Promise<Record<string, string>> {
   }
 }
 
+export async function readEnvFiles(root: string, envName: string | undefined) {
+  return {
+    shared: await readEnvFile(join(root, ".env")),
+    own: envName ? await readEnvFile(join(root, `.env.${envName}`)) : {},
+  };
+}
+
 export async function loadEnvironmentVariables(
   root: string,
   envName: string | undefined,
   processEnv: EnvironmentVariables,
   secrets: SecretRegistry,
 ): Promise<EnvironmentVariables> {
-  const shared = await readEnvFile(join(root, ".env"));
-  const specific = envName
-    ? await readEnvFile(join(root, `.env.${envName}`))
-    : {};
-  const fromFiles: Record<string, string> = { ...shared, ...specific };
+  const { shared, own } = await readEnvFiles(root, envName);
+  const fromFiles: Record<string, string> = { ...shared, ...own };
   const merged: Record<string, string | undefined> = {
     ...fromFiles,
     ...processEnv,

@@ -279,5 +279,14 @@
     "help": "Change any step that has not run yet and go on. No need to save or start again",
     "incomplete": "Complete the steps before going on",
     "needsRestart": "Added or moved steps apply from the next start"
+  },
+  "variableState": {
+    "empty": "Empty",
+    "secret": "Secret, value set",
+    "missing": "No value yet",
+    "test": "The value comes from the test or its data table",
+    "caller": "The value comes from the test that uses these steps",
+    "earlier": "The value comes from an earlier step",
+    "pool": "A free row of the data pool {{pool}}"
   }
 }

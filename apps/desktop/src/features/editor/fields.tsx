@@ -1,18 +1,9 @@
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useId,
-  useState,
-} from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FieldProblem, Input, TextArea } from "../../components/ui/input.js";
 import { Segmented } from "../../components/ui/segmented.js";
 import { variablesIn } from "./used-variables.js";
-
-export const MissingVariables = createContext<(name: string) => boolean>(
-  () => false,
-);
+import { useVariableText } from "./variable-states.js";
 
 interface FieldProps {
   label: string;
@@ -25,8 +16,12 @@ interface FieldProps {
 function Field({ label, help, problem, text, children }: FieldProps) {
   const { t } = useTranslation("editor");
   const id = useId();
-  const isMissing = useContext(MissingVariables);
-  const missing = variablesIn(text).filter(isMissing);
+  const describe = useVariableText();
+  const used = variablesIn(text).map((name) => ({ name, ...describe(name) }));
+  const missing = used.filter(({ state }) => state?.kind === "missing");
+  const known = used.filter(
+    ({ state }) => state?.kind === "value" || state?.kind === "secret",
+  );
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-soft">
@@ -37,10 +32,18 @@ function Field({ label, help, problem, text, children }: FieldProps) {
       {missing.length > 0 && (
         <span role="status" className="text-[#6b5210] text-xs">
           {t("missingVariable", {
-            names: missing.map((name) => `\${${name}}`).join(", "),
+            names: missing.map(({ name }) => `\${${name}}`).join(", "),
           })}
         </span>
       )}
+      {known.map(({ name, text: value }) => (
+        <span
+          key={name}
+          className="text-muted text-xs [overflow-wrap:anywhere]"
+        >
+          <span className="font-mono">{`\${${name}}`}</span> {value}
+        </span>
+      ))}
       {help && <span className="text-muted text-xs">{help}</span>}
     </div>
   );
