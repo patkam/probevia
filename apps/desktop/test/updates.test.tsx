@@ -56,7 +56,7 @@ it("finds a new version when it opens and installs it when asked", async () => {
   await user.keyboard("{Escape}");
   screen.getByRole("dialog");
   report?.({ received: 200, total: 200 });
-  await screen.findByText("กำลังเปิดตัวติดตั้ง");
+  await screen.findByText("กำลังติดตั้ง");
 
   fail?.(new Error("signature"));
   await screen.findByText(/อัปเดตไม่สำเร็จ/);
@@ -65,6 +65,19 @@ it("finds a new version when it opens and installs it when asked", async () => {
   fail?.(new Error("signature"));
   await user.click(await button("ไว้ทีหลัง"));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it.each([
+  ["Win32", /ถ้า Windows ถามสิทธิ์/],
+  ["MacIntel", /ถ้า macOS ถามรหัสผ่าน/],
+])("says how the update goes on %s", async (name, text) => {
+  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue(name);
+  const { user } = await openApp({
+    platform: { appVersion: installed, findUpdate: async () => found },
+  });
+  await user.click(await button("อัปเดตเป็น 0.2.0"));
+  await screen.findByText(text);
+  platform.mockRestore();
 });
 
 it("checks for a new version from the settings", async () => {
@@ -95,11 +108,11 @@ it("checks for a new version from the settings", async () => {
   await waitFor(() => expect(findUpdate).toHaveBeenCalledTimes(4));
 });
 
-it("says why an app that was not installed with the .msi cannot update", async () => {
+it("says why an app that was not installed properly cannot update", async () => {
   const findUpdate = vi.fn(async () => found);
   const { user } = await openApp({ platform: { findUpdate } });
   await user.click(nav("ตั้งค่า"));
-  await screen.findByText(/เฉพาะแอปที่ติดตั้งด้วยไฟล์ \.msi/);
+  await screen.findByText(/เมื่อติดตั้งด้วยไฟล์ \.msi/);
   expect(screen.queryByText("ตรวจหาเวอร์ชันใหม่")).toBeNull();
   expect(findUpdate).not.toHaveBeenCalled();
 });

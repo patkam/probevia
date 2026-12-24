@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useCurrentRun } from "../../app/current-run.js";
 import { useDebugging } from "../../app/debugging.js";
 import { useUnsavedCount } from "../../app/drafts.js";
+import { isMac } from "../../app/is-mac.js";
 import { useLanguage } from "../../app/language.js";
 import type { NewVersion } from "../../app/platform.js";
 import { useRecording } from "../../app/recording.js";
@@ -88,7 +89,9 @@ export function UpdateDialog({
           ))}
         </ul>
       )}
-      <p className="text-soft">{t("updates.howItGoes")}</p>
+      <p className="text-soft">
+        {t(isMac() ? "updates.howItGoesOnMac" : "updates.howItGoes")}
+      </p>
       {isBusy && !isInstalling && (
         <FieldProblem>{t("updates.busy")}</FieldProblem>
       )}
