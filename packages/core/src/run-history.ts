@@ -238,11 +238,11 @@ export function testHistory(
   );
 }
 
-const keyOf = (file: string, name: string) => JSON.stringify([file, name]);
+export interface NamedResult extends LastResult, TestIdentity {}
 
-export async function lastResults(
+export async function listLastResults(
   resultsDir: string,
-): Promise<(file: string, name: string) => LastResult | undefined> {
+): Promise<NamedResult[]> {
   const rows = await withHistory(resultsDir, (database) =>
     database
       .prepare(
@@ -260,15 +260,23 @@ export async function lastResults(
       )
       .all(),
   );
+  return rows.map((row) => ({
+    file: String(row.file),
+    name: String(row.name),
+    status: row.status as Status,
+    runId: String(row.run_id),
+    startedAt: String(row.started_at),
+  }));
+}
+
+const keyOf = (file: string, name: string) => JSON.stringify([file, name]);
+
+export async function lastResults(
+  resultsDir: string,
+): Promise<(file: string, name: string) => LastResult | undefined> {
+  const results = await listLastResults(resultsDir);
   const found = new Map(
-    rows.map((row) => [
-      keyOf(String(row.file), String(row.name)),
-      {
-        status: row.status as Status,
-        runId: String(row.run_id),
-        startedAt: String(row.started_at),
-      },
-    ]),
+    results.map(({ file, name, ...last }) => [keyOf(file, name), last]),
   );
   return (file, name) => found.get(keyOf(file, name));
 }

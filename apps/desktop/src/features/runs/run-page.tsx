@@ -57,6 +57,7 @@ function Progress({ run }: { run: LiveRun }) {
   const total = run.tests.length;
   const steps = run.tests.flatMap(stepsOf);
   const passed = steps.filter(({ result }) => result?.status === "passed");
+  const skipped = steps.filter(({ result }) => result?.status === "skipped");
   const finishedSteps = steps.filter(({ result }) => result).length;
   return (
     <Card className="flex items-center gap-3 px-4 py-3">
@@ -73,6 +74,8 @@ function Progress({ run }: { run: LiveRun }) {
       </div>
       <span className="text-muted">
         {t("passedSteps", { passed: passed.length, total: steps.length })}
+        {skipped.length > 0 &&
+          ` · ${t("skippedSteps", { skipped: skipped.length })}`}
         {total > 1 && ` · ${t("doneTests", { done, total })}`}
       </span>
     </Card>
