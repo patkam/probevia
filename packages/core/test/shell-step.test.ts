@@ -65,6 +65,21 @@ it("keeps Thai text that the shell itself prints", async () => {
   expect(saved).toEqual({ said: "สวัสดี" });
 }, 20_000);
 
+it.runIf(process.platform === "win32")(
+  "gives cmd the command exactly as written",
+  async () => {
+    const run = 'echo ไทย "a & b" %PROBE_CHECK%! ^& "%UNSET%" & exit 4';
+    const { error, output } = await shell({ run, expectExitCode: 4 });
+    expect(error).toBeUndefined();
+    expect(output).toEqual({
+      exitCode: 4,
+      stdout: 'ไทย "a & b" from env! & "%UNSET%" \r\n',
+      stderr: "",
+    });
+  },
+  20_000,
+);
+
 it("fails on another exit code, with the end of the output", async () => {
   const files = {
     "bad.mjs":
