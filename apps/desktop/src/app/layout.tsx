@@ -40,6 +40,7 @@ function ProjectScreen({ screen, path }: { screen: Screen; path: string }) {
           file={screen.file}
           line={screen.line}
           dataRow={screen.dataRow}
+          inspect={screen.inspect}
         />
       );
     case "reusableSteps":

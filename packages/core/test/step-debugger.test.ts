@@ -358,3 +358,47 @@ it("tells why the browser did not open", async () => {
   expect(error).toBe("browser นี้ run ทีละ step ไม่ได้");
   expect(another.state.status).toBe("closed");
 });
+
+it("runs to a breakpoint and starts pointing there, once", async () => {
+  const { debug, ended, reach, executed, setMode, states } = await debugging(
+    three,
+    { inspect: true, breakpoints: [{ phase: "steps", index: 1 }] },
+  );
+  await reach("picking", 1);
+  expect(executed).toEqual([{ goto: "/" }, { goto: "/one" }]);
+  expect(setMode.mock.calls).toEqual([["pick"]]);
+  await debug.resume("nextStep", []);
+  await reach("paused", 2);
+  expect(states.filter(({ status }) => status === "picking")).toHaveLength(1);
+  debug.stop();
+  await ended;
+});
+
+it("points at the page where a step failed", async () => {
+  const { debug, ended, reach, executed } = await debugging(
+    "name: a\nsteps:\n  - use: login\n    with: { user: ann }\n  - goto: /end\n",
+    {
+      inspect: true,
+      execute: async (step) => {
+        if ("click" in step) throw new Error("not there");
+      },
+    },
+  );
+  const { next } = await reach("picking", 0);
+  expect(next).toMatchObject({ isFirst: false, error: "not there" });
+  expect(executed).toHaveLength(2);
+  debug.stop();
+  await ended;
+});
+
+it("only waits when the page cannot be pointed at", async () => {
+  const { debug, ended, reach, setMode } = await debugging(three, {
+    inspect: true,
+    breakpoints: [{ phase: "steps", index: 0 }],
+  });
+  setMode.mockRejectedValueOnce(new Error("no page"));
+  await vi.waitFor(() => expect(setMode).toHaveBeenCalledTimes(2));
+  expect((await reach("paused", 0)).next).toBeDefined();
+  debug.stop();
+  await ended;
+});

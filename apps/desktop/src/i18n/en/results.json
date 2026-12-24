@@ -78,5 +78,13 @@
   "saveMedia": "Download pictures and video (.zip)",
   "savePictures": "Download all pictures (.zip)",
   "usedRow": "Test data: {{row}}",
-  "checkRow": "Check row {{number}} of the test data"
+  "checkRow": "Check row {{number}} of the test data",
+  "inspect": "Open Inspector on this page",
+  "inspectHelp": "Runs this test again up to the failure, then keeps the browser open so you can point at elements",
+  "whySearch": "The search ranking for \"{{text}}\" may have changed, or the test site does not have the expected data yet",
+  "mismatch": {
+    "contains": "The checked text does not contain \"{{text}}\"",
+    "equals": "The checked text is not \"{{text}}\""
+  },
+  "searchWord": "search"
 }

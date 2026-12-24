@@ -207,6 +207,7 @@ export const methodParams = {
     environment: nonEmptyString.optional(),
     row: dataRow.optional(),
     breakpoints,
+    inspect: z.boolean().optional(),
     labels,
   }),
   "debug.resume": z.strictObject({

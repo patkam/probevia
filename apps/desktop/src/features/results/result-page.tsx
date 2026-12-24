@@ -168,7 +168,7 @@ function Result({
 }) {
   const { t } = useTranslation("results");
   const { results } = run;
-  const { id, tests, capture } = results;
+  const { id, tests, capture, environment } = results;
   const { save, savedTo } = useSaveHar(path, id);
   const platform = usePlatform();
   const attempt = useAttempt();
@@ -209,7 +209,13 @@ function Result({
           headless
           outcome={(controls) => (
             <>
-              <Outcome test={test} capture={capture} controls={controls} />
+              <Outcome
+                path={path}
+                test={test}
+                environment={environment}
+                capture={capture}
+                controls={controls}
+              />
               <UsedSpares path={path} test={test} />
             </>
           )}

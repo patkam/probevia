@@ -1,5 +1,5 @@
 import { textOf } from "@probevia/messages";
-import type { TestSummary } from "@probevia/protocol";
+import type { StepPlace, TestSummary } from "@probevia/protocol";
 import { Crosshair, FastForward, Square, StepForward } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,11 @@ import { useWhenReady } from "../runs/start-run.js";
 import { StepText } from "../tests/step-text.js";
 import { PickedPanel } from "./pointing.js";
 
+export interface Inspected {
+  environment?: string | undefined;
+  breakpoints: StepPlace[];
+}
+
 export function useStartDebugging(
   path: string,
   test: TestSummary,
@@ -27,10 +32,11 @@ export function useStartDebugging(
   const labels = useElementLabels();
   const { start } = useDebugging();
   const { current, forget } = useRecording();
-  return (steps: readonly DraftStep[]) =>
+  return (steps: readonly DraftStep[], inspected?: Inspected) =>
     whenReady(
       { path, tests: [test], firstBrowserOnly: true },
-      async (environment) => {
+      async (chosen) => {
+        const { environment = chosen, breakpoints } = inspected ?? {};
         if (current.purpose.for === "point" && current.recording) {
           await call("record.close", {});
           forget();
@@ -42,6 +48,7 @@ export function useStartDebugging(
             labels,
             ...(environment === undefined ? {} : { environment }),
             ...(row === undefined ? {} : { row }),
+            ...(breakpoints ? { breakpoints, inspect: true } : {}),
           },
           steps,
         );

@@ -2,10 +2,17 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseTest } from "@probevia/core";
-import type { Results, StepReport, TestReport } from "@probevia/schema";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { Results, Step, StepReport, TestReport } from "@probevia/schema";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { button, nav, openApp, pick, shop } from "./open-app.js";
+import { picked, watchedDriver } from "./watched-driver.js";
 
 const file = "tests/cart.probe.yaml";
 const yaml =
@@ -109,7 +116,7 @@ async function openResult(
   const english = options.language === "en";
   await app.user.click(nav(english ? "Runs" : "ผลการรัน"));
   await app.user.click(await screen.findByRole("button", { name: /^ตะกร้า/ }));
-  await screen.findByRole("heading", { level: 1, name: "ตะกร้า" });
+  await screen.findByRole("heading", { level: 1, name: /^ตะกร้า/ });
   const folder = join(path, "probevia-results", id(1));
   return { ...app, path, folder };
 }
@@ -634,5 +641,122 @@ steps:
       name: "ใช้เป็นตัวหลัก",
     });
     expect(swap.disabled).toBe(true);
+  });
+});
+
+describe("the reason of a failed check", () => {
+  const typed = step({
+    step: { type: { into: { placeholder: "ค้นหาสินค้า" }, text: "หูฟัง" } },
+  });
+  const check = (text: string | { contains: string } | { equals: string }) =>
+    step({
+      step: { expect: { css: ".name", text } },
+      line: 4,
+      status: "failed",
+      error: "คาดว่ามีคำว่า",
+      problem: { kind: "text", expected: "หูฟัง", actual: "สายชาร์จ USB-C" },
+    });
+  const failed = (steps: StepReport[], extra: Partial<TestReport> = {}) => ({
+    tests: [test({ status: "failed", error: "พัง", steps, ...extra })],
+  });
+
+  it("names the missing word, the data row and the search", async () => {
+    const row = { number: 2, label: "หูฟัง", file: "data/a.csv", line: 3 };
+    await openResult(
+      failed([step(), typed, check({ contains: "หูฟัง" })], { row }),
+    );
+    expect(screen.getByText('ข้อความที่ตรวจไม่มีคำว่า "หูฟัง"')).toBeTruthy();
+    expect(page()).toContain("สายชาร์จ USB-C");
+    expect(page()).toContain('ผลค้นหาของ "หูฟัง" อาจเปลี่ยนไป');
+    await button("ตรวจข้อมูลทดสอบแถวที่ 2");
+    await button("เปิด Inspector ที่หน้านี้");
+  });
+
+  it("says the same in English", async () => {
+    await openResult(failed([typed, check({ equals: "หูฟัง" })]), {
+      language: "en",
+    });
+    expect(screen.getByText('The checked text is not "หูฟัง"')).toBeTruthy();
+    expect(page()).toContain('The search ranking for "หูฟัง" may have changed');
+    await button("Open Inspector on this page");
+  });
+
+  it("does not blame a search from a page left behind", async () => {
+    await openResult(failed([typed, step(), check("หูฟัง")]));
+    expect(screen.getByText('ข้อความที่ตรวจไม่ใช่ "หูฟัง"')).toBeTruthy();
+    expect(page()).toContain("ค่าที่ตรวจใน step เก่าไปแล้ว");
+  });
+
+  it("does not blame an empty search or another field", async () => {
+    const field = (into: { label: string }, text: string) =>
+      step({ step: { type: { into, text } } });
+    await openResult(
+      failed([
+        field({ label: "ชื่อ" }, "แอน"),
+        field({ label: "ค้นหา" }, ""),
+        check("หูฟัง"),
+      ]),
+    );
+    expect(page()).not.toContain("การจัดลำดับ");
+  });
+});
+
+describe("the Inspector at a failed step", () => {
+  const openInspector = async (
+    run: Saved,
+    execute: (step: Step) => Promise<void> = async () => {},
+  ) => {
+    const watched = watchedDriver();
+    const { driver } = watched;
+    const app = await openResult(run, {
+      driver: {
+        ...driver,
+        watch: async (options) => ({
+          ...(await driver.watch(options)),
+          execute: async (step) => {
+            watched.executed.push(step);
+            await execute(step);
+          },
+        }),
+      },
+    });
+    await app.user.click(await button("เปิด Inspector ที่หน้านี้"));
+    await screen.findByRole("region", { name: "รันทีละ step" });
+    await waitFor(() => expect(watched.modes).toEqual(["pick"]));
+    return { ...app, ...watched };
+  };
+
+  it("does the steps before it, then lets the user point", async () => {
+    const { executed, events, user } = await openInspector({
+      tests: [failing({ kind: "notFound" })],
+    });
+    expect(executed).toEqual([{ goto: "/" }]);
+    act(() => events().picked(picked()));
+    await user.click(await button("ใช้กับ step 2 แทนของเดิม"));
+    await screen.findByText("ยังไม่บันทึก");
+  });
+
+  it("runs to the failure for a step inside reusable steps", async () => {
+    const calls = [{ flow: "pay", name: "จ่าย", file, line: 4, column: 5 }];
+    const { executed } = await openInspector(
+      {
+        tests: [
+          failing({ kind: "notFound" }, { calls, file: "flows/pay.flow.yaml" }),
+        ],
+      },
+      async (step) => {
+        if ("click" in step) throw new Error("หา element ไม่เจอ");
+      },
+    );
+    expect(executed).toHaveLength(2);
+    await screen.findByText("step นี้พัง");
+  });
+
+  it("is not offered when no page opened", async () => {
+    await openResult({ tests: [failing({ kind: "unreachable" })] });
+    await button("ตรวจ URL ใน Settings");
+    expect(
+      screen.queryByRole("button", { name: "เปิด Inspector ที่หน้านี้" }),
+    ).toBeNull();
   });
 });

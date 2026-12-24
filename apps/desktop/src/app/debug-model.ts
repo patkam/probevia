@@ -29,6 +29,17 @@ export const placedSteps = (steps: readonly DraftStep[]): StartedStep[] =>
     })),
   );
 
+export function stepPlaceAt(
+  steps: readonly { phase: StepPlace["phase"]; line?: number }[],
+  line: number,
+): StepPlace | undefined {
+  const wanted = steps.find((step) => step.line === line);
+  if (!wanted) return undefined;
+  const { phase } = wanted;
+  const inPhase = steps.filter((step) => step.phase === phase);
+  return { phase, index: inPhase.indexOf(wanted) };
+}
+
 function matched(
   started: readonly StartedStep[],
   steps: readonly DraftStep[],

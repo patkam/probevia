@@ -123,3 +123,11 @@ describe("translate", () => {
     );
   });
 });
+
+it("translates what follows the name of an element", () => {
+  expect(
+    translate('css ".name": คาดว่ามีคำว่า "a: b" แต่เจอ "c" (รอ 1000 ms)', "en"),
+  ).toBe(
+    'css ".name": Expected it to contain "a: b", but found "c" (waited 1000 ms)',
+  );
+});
