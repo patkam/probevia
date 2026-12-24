@@ -1,9 +1,14 @@
 import { type FSWatcher, watch } from "node:fs";
 
-const relevant =
-  /(\.probe\.(yaml|ts)|\.flow\.yaml|probevia\.config\.yaml|results\.json|\.csv|\.xlsx|(^|[\\/])\.env(\.[\w-]+)?|(^|[\\/])[^.\\/]+)$/;
+const relevantFile =
+  /(\.probe\.(yaml|ts)|\.flow\.yaml|probevia\.config\.yaml|results\.json|\.csv|\.xlsx|(^|[\\/])\.env(\.[\w-]+)?)$/;
+const folder = /(^|[\\/])[^.\\/]+$/;
 const ignored = /(^|[\\/])(node_modules|\.git)([\\/]|$)/;
 const settleMs = 200;
+
+const isRelevant = (type: string, name: string) =>
+  !ignored.test(name) &&
+  (relevantFile.test(name) || (type === "rename" && folder.test(name)));
 
 export class ProjectWatcher {
   readonly #changed: (path: string) => void;
@@ -22,11 +27,8 @@ export class ProjectWatcher {
       this.#timer = setTimeout(() => this.#changed(path), settleMs);
     };
     try {
-      this.#watcher = watch(path, { recursive: true }, (_type, name) => {
-        if (name !== null && (ignored.test(name) || !relevant.test(name))) {
-          return;
-        }
-        report();
+      this.#watcher = watch(path, { recursive: true }, (type, name) => {
+        if (name === null || isRelevant(type, name)) report();
       });
       this.#watcher.on("error", () => {
         this.#watcher?.close();
