@@ -116,14 +116,13 @@ jobs:
           retention-days: 14
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     needs: try
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -132,5 +131,14 @@ jobs:
           path: msi
       - name: draft the release
         run: |
-          test -f "msi/Probevia_${TAG#v}_x64_en-US.msi"
-          gh release create "$TAG" --draft --verify-tag --title "Probevia ${TAG#v}" --notes-file "docs/releases/${TAG#v}.md" msi/*.msi
+          version=$(jq -r .version apps/desktop/package.json)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::the tag $GITHUB_REF_NAME does not match version $version"
+            exit 1
+          fi
+          test -f "msi/Probevia_${version}_x64_en-US.msi"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "::notice::the release v$version is already there, so it was left as it is"
+            exit 0
+          fi
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Probevia $version" --notes-file "docs/releases/$version.md" msi/*.msi
