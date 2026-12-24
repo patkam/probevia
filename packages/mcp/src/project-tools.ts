@@ -19,7 +19,7 @@ import { defineTool, type Tool } from "./tool.js";
 import type { Workspace } from "./workspace.js";
 
 const target = z.strictObject({
-  name: nonEmptyString.describe("ชื่อที่ test ใช้อ้าง เช่น web"),
+  name: nonEmptyString.describe("ชื่อที่เทสต์ใช้อ้างอิง เช่น web"),
   baseUrl: nonEmptyString.describe("เช่น https://shop.example.com"),
 });
 
@@ -53,10 +53,10 @@ export function projectTools(workspace: Workspace): Tool[] {
     defineTool({
       name: "create_project",
       description:
-        "สร้าง project ใหม่แบบเดียวกับ probevia init ไม่เขียนทับ project เดิม หลังสร้างต้องให้คนตรวจก่อนจึงจะเปิดเว็บของ project นั้นได้",
+        "สร้างโปรเจกต์ใหม่แบบเดียวกับ probevia init โดยไม่เขียนทับโปรเจกต์เดิม หลังสร้างต้องให้คนตรวจก่อนจึงจะเปิดเว็บของโปรเจกต์นั้นได้",
       input: z.strictObject({
         path: nonEmptyString.describe("โฟลเดอร์ใหม่ เช่น shop-tests"),
-        name: nonEmptyString.describe("ชื่อ project"),
+        name: nonEmptyString.describe("ชื่อโปรเจกต์"),
         targets: z.array(target).min(1).describe("เว็บเป้าหมาย"),
         environments: z
           .record(nonEmptyString, nonEmptyString)

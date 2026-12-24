@@ -73,12 +73,12 @@ export function addPoolCommands(
       .option("--config <file>", "ที่อยู่ของ probevia.config.yaml");
   add(
     "list",
-    "แสดงจำนวนแถวที่ว่าง จอง และใช้แล้ว ไม่ใส่ --env คือทุก environment",
+    "แสดงจำนวนแถวที่ว่าง จองอยู่ และใช้แล้ว ถ้าไม่ใส่ --env จะแสดงทุก environment",
   ).action(async (flags: PoolFlags) => {
     await printPools(flags, context);
     finish(exitCodes.passed);
   });
-  add("import", "เพิ่มแถวจากไฟล์ CSV แถวที่ซ้ำกับของเดิมถูกข้าม")
+  add("import", "เพิ่มแถวจากไฟล์ CSV โดยข้ามแถวที่ซ้ำกับของเดิม")
     .argument("<name>", "ชื่อ pool")
     .argument("<file>", "ไฟล์ CSV ที่บรรทัดแรกเป็นชื่อคอลัมน์")
     .action(async (name: string, file: string, flags: PoolFlags) => {
@@ -92,9 +92,9 @@ export function addPoolCommands(
       );
       finish(exitCodes.passed);
     });
-  add("release", "คืนแถวที่ run หนึ่งใช้หรือจองไว้ ให้กลับเป็นว่าง")
+  add("release", "คืนแถวที่การรันหนึ่งใช้หรือจองไว้ ให้กลับเป็นว่าง")
     .argument("<name>", "ชื่อ pool")
-    .requiredOption("--run <id>", "id หรือชื่อโฟลเดอร์ของการ run")
+    .requiredOption("--run <id>", "id หรือชื่อโฟลเดอร์ของการรัน")
     .action(async (name: string, flags: PoolFlags & { run: string }) => {
       const project = await openProject(flags, context);
       const released = await releasePoolRun(project, name, flags.run);

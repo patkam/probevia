@@ -71,21 +71,21 @@ export function buildProgram(
     });
   program
     .command("run")
-    .description("run test ทั้งโฟลเดอร์ ไฟล์เดียว หรือ glob")
-    .argument("[path]", "ไม่ใส่จะใช้โฟลเดอร์ tests/ ของ project")
+    .description("รันเทสต์ทั้งโฟลเดอร์ ไฟล์เดียว หรือตาม glob")
+    .argument("[path]", "ถ้าไม่ใส่จะใช้โฟลเดอร์ tests/ ของโปรเจกต์")
     .option("--env <name>", "environment ใน probevia.config.yaml")
     .option("--tag <tag>", "เลือกตาม tag ใส่ได้หลายครั้ง", collect)
-    .option("--grep <text>", "เลือก test ที่ชื่อมีคำนี้")
+    .option("--grep <text>", "เลือกเทสต์ที่ชื่อมีคำนี้")
     .option("--config <file>", "ที่อยู่ของ probevia.config.yaml")
     .option("--timeout <duration>", "เวลารอสูงสุดต่อ step", duration)
-    .option("--retries <count>", "run test ที่พังซ้ำได้กี่ครั้ง", wholeNumber)
+    .option("--retries <count>", "จำนวนครั้งที่รันซ้ำเมื่อเทสต์พัง", wholeNumber)
     .addOption(
-      new Option("--video <mode>", "เก็บ video ของ test เมื่อไร").choices(
+      new Option("--video <mode>", "กำหนดว่าจะเก็บวิดีโอของเทสต์เมื่อไร").choices(
         captureModeSchema.options,
       ),
     )
-    .option("--headed", "เปิดหน้าต่าง browser ให้ดูระหว่าง run")
-    .option("--fresh-session", "login ใหม่ทุก test ไม่ใช้ session เดิม")
+    .option("--headed", "เปิดหน้าต่าง browser ให้ดูระหว่างรัน")
+    .option("--fresh-session", "เข้าสู่ระบบใหม่ทุกเทสต์ ไม่ใช้ session เดิม")
     .option("--junit <file>", "เขียน JUnit XML ไว้ที่นี่ด้วย")
     .addOption(
       new Option("--reporter <name>", "รูปแบบผลใน terminal")
@@ -103,11 +103,11 @@ export function buildProgram(
     });
   program
     .command("install-browsers")
-    .description("ลง browser ที่ใช้ run test")
+    .description("ติดตั้ง browser ที่ใช้รันเทสต์")
     .addArgument(
       new Argument(
         "[browsers...]",
-        "ไม่ใส่จะลง chromium ส่วน auto ลง chromium เมื่อไม่มี Chrome หรือ Edge",
+        "ถ้าไม่ใส่จะติดตั้ง chromium ส่วน auto จะติดตั้ง chromium เมื่อไม่มี Chrome หรือ Edge",
       )
         .choices([
           ...downloadableBrowserSchema.options,
@@ -116,7 +116,7 @@ export function buildProgram(
         ])
         .default(["chromium"]),
     )
-    .option("--with-deps", "ลง library ของระบบที่ browser ต้องใช้ (Linux)")
+    .option("--with-deps", "ติดตั้ง library ของระบบที่ browser ต้องใช้ (Linux)")
     .action(async (names: string[], flags: { withDeps?: boolean }) => {
       const found = context.driver?.defaultBrowser?.() ?? "chromium";
       if (names.includes(whenNeeded) && context.isBrowserInstalled?.(found)) {
@@ -140,7 +140,7 @@ export function buildProgram(
     .command("history")
     .description("ประวัติการ run ของ project")
     .command("rebuild")
-    .description("สร้าง history.db ใหม่จาก results.json ของทุก run")
+    .description("สร้าง history.db ใหม่จาก results.json ของทุกการรัน")
     .option("--config <file>", "ที่อยู่ของ probevia.config.yaml")
     .action(async ({ config }: { config?: string }) => {
       const project = await loadProject({
@@ -159,8 +159,8 @@ export function buildProgram(
   program
     .command("mcp")
     .description("เปิด MCP server ผ่าน stdio ให้ AI เช่น Claude ใช้ Probevia")
-    .option("--project <path>", "โฟลเดอร์ของ project", ".")
-    .option("--projects-dir <path>", "โฟลเดอร์ที่ AI สร้าง project ใหม่ได้")
+    .option("--project <path>", "โฟลเดอร์ของโปรเจกต์", ".")
+    .option("--projects-dir <path>", "โฟลเดอร์ที่ AI สร้างโปรเจกต์ใหม่ได้")
     .option("--env <name>", "environment ใน probevia.config.yaml")
     .action(
       async (flags: {
@@ -181,14 +181,14 @@ export function buildProgram(
     );
   program
     .command("init")
-    .description("สร้าง project ใหม่พร้อม test ตัวอย่าง")
-    .argument("[directory]", "โฟลเดอร์ของ project", ".")
-    .option("--name <name>", "ชื่อ project")
+    .description("สร้างโปรเจกต์ใหม่พร้อมเทสต์ตัวอย่าง")
+    .argument("[directory]", "โฟลเดอร์ของโปรเจกต์", ".")
+    .option("--name <name>", "ชื่อโปรเจกต์")
     .option("--url <url>", "URL ของเว็บเป้าหมาย")
     .option("--env <name=url>", "environment ใส่ได้หลายครั้ง", collect)
     .addOption(browserOption())
     .addOption(
-      new Option("--template <name>", "แม่แบบ project").choices(
+      new Option("--template <name>", "แม่แบบของโปรเจกต์").choices(
         projectTemplates,
       ),
     )
