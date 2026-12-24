@@ -140,7 +140,7 @@ async function runOneTest(page) {
   await mcp.scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(pictures, "settings-mcp.png") });
   await page.getByRole("button", { name: "ไทย" }).first().click();
-  await page.getByRole("heading", { name: "ตั้งค่า" }).waitFor();
+  await page.getByRole("heading", { name: "ตั้งค่า", exact: true }).waitFor();
   await page.screenshot({ path: join(pictures, "settings-th.png") });
   await page.getByRole("button", { name: "English" }).first().click();
   await page.getByRole("button", { name: "Tests", exact: true }).click();
