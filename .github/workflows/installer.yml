@@ -156,7 +156,13 @@ jobs:
       - name: build the .dmg
         run: |
           sw_vers
-          pnpm tauri build --bundles dmg
+          pnpm tauri build --no-bundle
+          for try in 1 2 3; do
+            if pnpm tauri bundle --bundles dmg; then exit 0; fi
+            echo "::warning::macOS did not make the .dmg on try $try"
+            sleep 20
+          done
+          exit 1
       - name: keep only what a new Mac has
         run: |
           rm -rf apps/desktop/src-tauri/target/release/bundle/macos ~/Library/Caches/ms-playwright
