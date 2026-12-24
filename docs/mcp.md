@@ -66,10 +66,10 @@ macOS
 
 ## Claude Desktop
 
-เปิด Settings > Developer > Edit Config จะได้ไฟล์ `claude_desktop_config.json` อยู่ที่
+เปิด Settings > Developer > Edit Config แล้วแก้ไฟล์ `claude_desktop_config.json` ที่ปุ่มนี้พาไป ที่อยู่ของไฟล์ต่างกันตามวิธีติดตั้ง
 
-- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
-- **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows:** `%APPDATA%\Claude` หรือโฟลเดอร์ชื่อขึ้นต้นด้วย `claude_` ใน `%LOCALAPPDATA%\Claude-Data`
+- **macOS:** `~/Library/Application Support/Claude`
 
 ใส่ข้อความนี้โดยเปลี่ยน path เป็นของ project คุณ ต้องเป็น path เต็ม ถ้ามี `mcpServers` อยู่แล้วให้เพิ่มเฉพาะส่วน `probevia`
 
@@ -155,7 +155,8 @@ test ที่ AI บันทึกมี `needsReview: true` และยั�
 ## แก้ปัญหา
 
 - **ไม่พบคำสั่ง `probevia` หรือ `spawn probevia ENOENT`:** โปรแกรมหาคำสั่งใน PATH ไม่เจอ เปิด Claude ใหม่หลังติดตั้ง ถ้ายังไม่ได้ ใส่ path เต็มแทนคำว่า `probevia` หาได้ด้วย `where probevia` บน Windows หรือ `which probevia` บน macOS
-- **ไม่เห็น `probevia` ใน Claude Desktop:** ตรวจว่า JSON ถูกต้องและปิดโปรแกรมสนิทแล้ว ดู log `mcp-server-probevia.log` ที่ `%APPDATA%\Claude\logs` หรือ `~/Library/Logs/Claude`
+- **ไม่เห็น `probevia` ใน Claude Desktop:** ตรวจว่า JSON ถูกต้องและปิดโปรแกรมสนิทแล้ว ดู log `mcp-server-probevia.log` บน Windows อยู่ในโฟลเดอร์ `logs` ข้างไฟล์ config ส่วน macOS อยู่ที่ `~/Library/Logs/Claude`
+- **เคยใช้ได้แล้วต่อไม่ติดหลังเปลี่ยนรุ่น Node.js:** ถ้าใช้ nvm คำสั่ง `probevia` ใช้ Node.js รุ่นที่เลือกอยู่ เปลี่ยนกลับไปรุ่นที่ใช้ได้ คือ 22.18, 24.11 หรือ 26 ขึ้นไป หรือ run ตัวติดตั้งซ้ำ
 - **บอกว่ายังไม่ได้ลง browser ทั้งที่ลงแล้ว:** ถ้าตั้ง `PLAYWRIGHT_BROWSERS_PATH` ไว้ โปรแกรมอาจไม่ส่งค่านี้ต่อ ให้ใส่ใน `env` ข้าง `args` ของ config
 - **บอกว่า MCP server ปิดอยู่:** เปิดในหน้าตั้งค่าของแอป หรือตั้ง `mcp.enabled` เป็น `true` แล้วสั่งใหม่
 - **ไม่อนุญาตให้เปิดเว็บ:** เพิ่มโดเมนใน `mcp.allowlist` แล้วสั่งใหม่ได้เลย ไม่ต้องเปิด server ใหม่
@@ -191,10 +192,10 @@ To use this repository without the `probevia` command, run `pnpm install` and `p
 
 ### Set up Claude Desktop
 
-Open Settings > Developer > Edit Config. It opens `claude_desktop_config.json`, which is at:
+Open Settings > Developer > Edit Config and edit the `claude_desktop_config.json` that the button shows. Its folder depends on how Claude Desktop was installed:
 
-- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
-- **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows:** `%APPDATA%\Claude`, or a folder whose name starts with `claude_` in `%LOCALAPPDATA%\Claude-Data`
+- **macOS:** `~/Library/Application Support/Claude`
 
 Paste the [Windows or macOS text above](#claude-desktop) and change the path to your project. Use a full path. If the file already has `mcpServers`, add only the `probevia` part.
 
@@ -239,7 +240,8 @@ Tests that the AI saves have `needsReview: true` and no `expect` steps yet. Revi
 ### Fix problems
 
 - **`probevia` not found, or `spawn probevia ENOENT`:** the app cannot find the command in its PATH. Restart Claude after installing. If that does not help, use the full path instead of `probevia`. Find it with `where probevia` on Windows or `which probevia` on macOS.
-- **`probevia` is missing in Claude Desktop:** check that the JSON is valid and that you quit the app completely. Read `mcp-server-probevia.log` in `%APPDATA%\Claude\logs` or `~/Library/Logs/Claude`.
+- **`probevia` is missing in Claude Desktop:** check that the JSON is valid and that you quit the app completely. Read `mcp-server-probevia.log`. On Windows it is in the `logs` folder next to the config file, on macOS in `~/Library/Logs/Claude`.
+- **It stopped connecting after you changed the Node.js version:** with nvm, `probevia` runs on the version that is selected. Go back to 22.18, 24.11, or 26 and later, or run the installer again.
 - **It says that no browser is installed, but one is:** if you set `PLAYWRIGHT_BROWSERS_PATH`, the app may not pass it on. Add it under `env`, next to `args`.
 - **It says that the MCP server is off:** turn it on in the Settings of the app, or set `mcp.enabled` to `true`, and ask again.
 - **A site is not allowed:** add its domain to `mcp.allowlist` and ask again. No restart is needed.

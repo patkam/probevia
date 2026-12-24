@@ -18,7 +18,11 @@ import {
 } from "playwright-core";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { webDriver } from "../src/index.js";
-import { newBrowserTestMs, testedBrowser } from "./tested-browser.js";
+import {
+  newBrowserStepMs,
+  newBrowserTestMs,
+  testedBrowser,
+} from "./tested-browser.js";
 
 const page = (title: string, body: string) =>
   `<!doctype html><html lang="th"><meta charset="utf-8"><title>${title}</title><main>${body}</main></html>`;
@@ -82,6 +86,9 @@ afterAll(() => {
   server.closeAllConnections();
   server.close();
 });
+
+const eventually = (check: () => void | Promise<void>) =>
+  vi.waitFor(check, { timeout: newBrowserStepMs });
 
 async function watch() {
   const type = { chromium, firefox, webkit }[testedBrowser];
@@ -196,9 +203,9 @@ it(
     await user.locator("select").evaluate(() => {});
     const checkbox = user.locator("input[type=checkbox]");
     await clickAt("input[type=checkbox]");
-    await vi.waitFor(async () => expect(await checkbox.isChecked()).toBe(true));
+    await eventually(async () => expect(await checkbox.isChecked()).toBe(true));
     await clickAt("text=รับข่าว");
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect(await checkbox.isChecked()).toBe(false),
     );
     await clickAt("textarea");
@@ -226,7 +233,7 @@ it(
     await session.setMode("record");
     await user.locator("select").focus();
     await user.keyboard.press("n");
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(actions).toMatchObject([
         { type: "select", options: ["Nan"], element: { kind: "select" } },
       ]),
@@ -248,9 +255,9 @@ it(
       buffer: Buffer.from("a"),
     });
     await clickAt("text=ลบ");
-    await vi.waitFor(() => expect(problems).toContain("dialog"));
+    await eventually(() => expect(problems).toContain("dialog"));
     await clickAt("text=แท็บใหม่");
-    await vi.waitFor(() => expect(problems).toContain("newTab"));
+    await eventually(() => expect(problems).toContain("newTab"));
     await session.setMode("off");
     expect(JSON.stringify(actions)).not.toContain("secret");
     expect(actions[0]).toMatchObject({
@@ -275,7 +282,7 @@ it(
     expect(actions).toEqual([]);
     await session.setMode("record");
     await clickAt("h2");
-    await vi.waitFor(() => expect(actions).toHaveLength(1));
+    await eventually(() => expect(actions).toHaveLength(1));
   },
   newBrowserTestMs,
 );
@@ -288,7 +295,7 @@ it(
     await clickAt("form button");
     await user.waitForURL("**/search?q=");
     await user.goto(`${baseUrl}/other`);
-    await vi.waitFor(() => expect(actions.at(-1)?.type).toBe("goto"));
+    await eventually(() => expect(actions.at(-1)?.type).toBe("goto"));
     expect(actions).toMatchObject([
       { type: "click" },
       { type: "goto", url: `${baseUrl}/other` },
@@ -303,7 +310,7 @@ it(
     const { actions, clickAt, picked, pointed, user } = await watch();
     await session.setMode("pick");
     await clickAt("text=กดนับ");
-    await vi.waitFor(() => expect(picked).toHaveLength(1));
+    await eventually(() => expect(picked).toHaveLength(1));
     await session.setMode("record");
     expect(await user.title()).toBe("ร้าน");
     expect(picked[0]).toMatchObject({
@@ -314,14 +321,14 @@ it(
       enabled: true,
       locators: [{ role: "button", name: "กดนับ" }, { text: "กดนับ" }, {}],
     });
-    await vi.waitFor(() => expect(pointed.at(-1)).toBeUndefined());
+    await eventually(() => expect(pointed.at(-1)).toBeUndefined());
     await session.setMode("pick");
     await user.locator("text=ปิดอยู่").hover({ force: true });
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(pointed.at(-1)).toEqual({ kind: "button", name: "ปิดอยู่" }),
     );
     await user.keyboard.press("Escape");
-    await vi.waitFor(() => expect(picked).toHaveLength(2));
+    await eventually(() => expect(picked).toHaveLength(2));
     expect(picked[1]).toBeUndefined();
     expect(actions).toEqual([]);
   },
@@ -335,7 +342,7 @@ it(
     const inside = user.frameLocator("iframe").locator("button");
     await session.setMode("pick");
     await clickAt("pay", inside);
-    await vi.waitFor(() => expect(picked).toHaveLength(1));
+    await eventually(() => expect(picked).toHaveLength(1));
     const [locator] = picked[0]?.locators ?? [];
     expect(locator).toEqual({
       role: "button",
@@ -344,7 +351,7 @@ it(
     });
     await session.setMode("record");
     await clickAt("pay", inside);
-    await vi.waitFor(() => expect(actions).toHaveLength(1));
+    await eventually(() => expect(actions).toHaveLength(1));
     await session.setMode("off");
     expect(await inside.textContent()).toBe("จ่ายแล้ว");
     await perform({
@@ -373,7 +380,7 @@ it(
       const before = picked.length;
       await session.setMode("pick");
       await clickAt(selector);
-      await vi.waitFor(() => expect(picked).toHaveLength(before + 1));
+      await eventually(() => expect(picked).toHaveLength(before + 1));
     }
     expect(picked[0]).toMatchObject({ kind: "field", value: "หมวก", text: "" });
     expect(picked[1]).not.toHaveProperty("value");
@@ -392,15 +399,11 @@ it(
     await session.setMode("record");
     await user.keyboard.press("Escape");
     await clickAt(".go");
-    await vi.waitFor(
-      async () => expect(await user.title()).toBe("โดนแล้ว"),
-      9000,
-    );
+    await eventually(async () => expect(await user.title()).toBe("โดนแล้ว"));
     const inside = user.frameLocator("iframe").locator("button");
     await clickAt("inside", inside);
-    await vi.waitFor(
-      async () => expect(await inside.textContent()).toBe("โดน"),
-      9000,
+    await eventually(async () =>
+      expect(await inside.textContent()).toBe("โดน"),
     );
     expect(actions).toMatchObject([
       { type: "press", key: "Escape" },
@@ -433,7 +436,7 @@ it(
     expect(first.better).toHaveLength(1);
     await session.setMode("pick");
     await clickAt("second", user.locator(".same").nth(1));
-    await vi.waitFor(() => expect(picked).toHaveLength(1));
+    await eventually(() => expect(picked).toHaveLength(1));
     const second = await session.tryLocator({ role: "button", name: "ซื้อ" });
     expect(second.better).toEqual(picked[0]?.locators);
     expect(second.better).not.toEqual(first.better);
@@ -484,7 +487,7 @@ it(
       __probeviaSend({ type: "input", id: 999, text: "a", password: false });
       __probeviaSend({ type: "click", ids: [999], x: 1, y: 1 });
     });
-    await vi.waitFor(() => expect(problems).toContain("lostElement"), 9000);
+    await eventually(() => expect(problems).toContain("lostElement"));
     expect(actions).toEqual([]);
   },
   newBrowserTestMs,
@@ -495,7 +498,7 @@ it(
   async () => {
     const { closed, user } = await watch();
     await user.close();
-    await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce());
+    await eventually(() => expect(closed).toHaveBeenCalledOnce());
     await session.setMode("record");
   },
   newBrowserTestMs,
