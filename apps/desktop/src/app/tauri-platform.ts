@@ -1,9 +1,14 @@
 import type { EngineConnection } from "@probevia/protocol";
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { LazyStore } from "@tauri-apps/plugin-store";
-import type { Platform } from "./platform.js";
+import type {
+  AppVersion,
+  Downloaded,
+  NewVersion,
+  Platform,
+} from "./platform.js";
 
 const stateKey = "state";
 
@@ -30,5 +35,11 @@ export function tauriPlatform(): Platform {
     setTitle: (title) => getCurrentWindow().setTitle(title),
     setTheme: (theme) =>
       getCurrentWindow().setTheme(theme === "system" ? null : theme),
+    appVersion: () => invoke<AppVersion>("app_version"),
+    findUpdate: () => invoke<NewVersion | null>("find_update"),
+    installUpdate: (onProgress) =>
+      invoke("install_update", {
+        progress: new Channel<Downloaded>(onProgress),
+      }),
   };
 }

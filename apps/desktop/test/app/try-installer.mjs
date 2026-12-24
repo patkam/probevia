@@ -4,7 +4,9 @@ import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const [older, newer] = process.argv.slice(2).map((path) => resolve(path));
+const [older, newer, signature] = process.argv
+  .slice(2)
+  .map((path) => resolve(path));
 const root = resolve(import.meta.dirname, "../../../..");
 const work = await mkdtemp(join(tmpdir(), "probevia-installer-"));
 const appData = join(process.env.APPDATA, "dev.probevia.desktop");
@@ -76,19 +78,19 @@ function takePathOfNewTerminal() {
   );
 }
 
-function tryApp(folder, mode) {
+function tryIn(folder, script, ...args) {
   execFileSync(
     process.execPath,
     [
-      join(import.meta.dirname, "try-app.mjs"),
+      join(import.meta.dirname, script),
       join(folder, "probevia-desktop.exe"),
-      mode,
+      ...args,
     ],
     { stdio: "inherit" },
   );
 }
 
-function tryCommand(version) {
+function tryCommand(version, project) {
   const probevia = (...args) =>
     execFileSync("cmd", ["/d", "/c", "probevia", ...args], {
       cwd: work,
@@ -102,9 +104,9 @@ function tryCommand(version) {
     join(root, "examples/demo-shop/server.mjs"),
   ]);
   try {
-    probevia("init", "smoke", "--url", "http://127.0.0.1:4173", "--yes");
+    probevia("init", project, "--url", "http://127.0.0.1:4173", "--yes");
     const printed = execFileSync("cmd", ["/d", "/c", "probevia", "run"], {
-      cwd: join(work, "smoke"),
+      cwd: join(work, project),
       encoding: "utf8",
     });
     console.log(printed);
@@ -130,12 +132,12 @@ console.log(`the .msi is ${megabytes((await stat(newer)).size)}`);
 console.log(`older version installed in ${await msiexec("/i", older)} s`);
 const [before] = installedApps();
 takePathOfNewTerminal();
-tryApp(before.InstallLocation, "--once");
+tryIn(before.InstallLocation, "try-app.mjs", "--once");
 
 console.log(`newer version installed in ${await msiexec("/i", newer)} s`);
 const after = installedApps();
 check("only one Probevia is installed", after.length === 1);
-const [{ DisplayVersion, InstallLocation, PSChildName }] = after;
+const [{ DisplayVersion, InstallLocation }] = after;
 check(
   `${before.DisplayVersion} became ${DisplayVersion}`,
   DisplayVersion === manifest.version &&
@@ -146,14 +148,28 @@ check(
   "it does not need the Visual C++ runtime",
   !(await needsVisualCpp(InstallLocation)),
 );
-tryCommand(manifest.version);
-tryApp(InstallLocation, "--reopen");
+tryCommand(manifest.version, "smoke");
+tryIn(InstallLocation, "try-app.mjs", "--reopen");
+
+console.log(`older version is back in ${await msiexec("/i", older)} s`);
+check(
+  `it is ${before.DisplayVersion} again`,
+  installedApps()[0].DisplayVersion === before.DisplayVersion,
+);
+tryIn(InstallLocation, "try-update.mjs", newer, signature);
+const updated = installedApps();
+check("still only one Probevia is installed", updated.length === 1);
+check(
+  `the app updated itself to ${updated[0].DisplayVersion}`,
+  updated[0].DisplayVersion === manifest.version,
+);
+tryCommand(manifest.version, "smoke-after-update");
 
 const state = JSON.parse(
   await readFile(join(appData, "probevia.json"), "utf8"),
 );
 const [project] = state.state.projects;
-console.log(`uninstalled in ${await msiexec("/x", PSChildName)} s`);
+console.log(`uninstalled in ${await msiexec("/x", updated[0].PSChildName)} s`);
 check("Windows no longer lists it", installedApps().length === 0);
 check("its folder is gone", !existsSync(InstallLocation));
 check(

@@ -8,6 +8,7 @@ export type Theme = (typeof themes)[number];
 const savedStateSchema = z.object({
   language: z.enum(languages).optional(),
   theme: z.enum(themes).optional(),
+  checkForUpdates: z.boolean().optional(),
   projects: z.array(z.object({ path: nonEmptyString, name: nonEmptyString })),
   current: nonEmptyString.optional(),
   environments: z.record(z.string(), nonEmptyString),

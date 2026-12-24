@@ -12,6 +12,7 @@ import { type Platform, PlatformContext } from "./platform.js";
 import { ProjectWatch } from "./project-watch.js";
 import { RecordingProvider } from "./recording.js";
 import type { SavedState } from "./saved-state.js";
+import { UpdatesProvider } from "./updates.js";
 
 export function App({
   platform,
@@ -43,9 +44,11 @@ export function App({
                 <RecordingProvider>
                   <DebugProvider>
                     <NavigationProvider>
-                      <ProjectWatch />
-                      <BrowserWatch />
-                      <Layout />
+                      <UpdatesProvider>
+                        <ProjectWatch />
+                        <BrowserWatch />
+                        <Layout />
+                      </UpdatesProvider>
                     </NavigationProvider>
                   </DebugProvider>
                 </RecordingProvider>

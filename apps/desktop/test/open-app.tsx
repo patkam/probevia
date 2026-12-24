@@ -180,6 +180,9 @@ export async function openApp(options: OpenOptions = {}) {
         setTitle: async (title) => {
           calls.title = title;
         },
+        appVersion: async () => ({ version: "0.1.0", canUpdate: false }),
+        findUpdate: async () => null,
+        installUpdate: async () => {},
         ...platform,
       }}
     />,

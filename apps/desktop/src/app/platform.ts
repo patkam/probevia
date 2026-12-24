@@ -2,6 +2,21 @@ import type { EngineConnection } from "@probevia/protocol";
 import { createContext, useContext } from "react";
 import type { Theme } from "./saved-state.js";
 
+export interface AppVersion {
+  version: string;
+  canUpdate: boolean;
+}
+
+export interface NewVersion {
+  version: string;
+  notes: string | null;
+}
+
+export interface Downloaded {
+  received: number;
+  total: number | null;
+}
+
 export interface Platform {
   connectEngine(): Promise<EngineConnection>;
   loadState(): Promise<unknown>;
@@ -13,6 +28,9 @@ export interface Platform {
   openReport(path: string): Promise<void>;
   setTitle(title: string): Promise<void>;
   setTheme(theme: Theme): Promise<void>;
+  appVersion(): Promise<AppVersion>;
+  findUpdate(): Promise<NewVersion | null>;
+  installUpdate(onProgress: (progress: Downloaded) => void): Promise<void>;
 }
 
 export const PlatformContext = createContext<Platform | undefined>(undefined);
