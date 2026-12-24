@@ -1,9 +1,16 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { type DriverSession, defaultSettings } from "@probevia/core";
+import {
+  type DriverSession,
+  defaultSettings,
+  type SessionOptions,
+} from "@probevia/core";
 import type { Step } from "@probevia/schema";
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { chromium, firefox, webkit } from "playwright-core";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { webDriver } from "../src/index.js";
+import { StepRunner } from "../src/steps.js";
+import { Tabs } from "../src/tabs.js";
 import {
   newBrowserStepMs,
   newBrowserTestMs,
@@ -20,6 +27,7 @@ const pages: Record<string, string> = {
 <a href="/terms" target="_blank">เงื่อนไข</a>
 <a href="/terms" target="_blank" rel="noopener noreferrer">เงื่อนไขแบบปลอดภัย</a>
 <button onclick="setTimeout(() => window.open('/pay'), 300)">จ่ายเงิน</button>
+<button onclick="window.open('/closing')">ปิดเอง</button>
 <output id="said"></output>
 <p id="order">เลขที่คำสั่งซื้อ:  #A-1042  วันนี้</p>
 <p id="late"></p><p id="empty"></p>
@@ -29,6 +37,8 @@ setTimeout(() => { late.textContent = 'รหัส 77' }, 400)</script>`,
   "/leave": `<h1>ร่าง</h1><input aria-label="หัวข้อ">
 <script>addEventListener("beforeunload", (event) => event.preventDefault())</script>`,
   "/terms": "<h1>เงื่อนไขการใช้งาน</h1><p>ข้อ 1</p>",
+  "/closing": `<h1>กำลังปิด</h1><p id="none"></p>
+<script>setTimeout(() => window.close(), 600)</script>`,
   "/pay": `<h1>ชำระเงิน</h1><button onclick="window.close()">ยืนยัน</button>
 <script>addEventListener("keydown", ({ key }) => key === "Escape" && window.close())</script>`,
 };
@@ -208,6 +218,51 @@ it(
       "ไม่มีแท็บที่ 2 ตอนนี้เปิดอยู่ 1 แท็บ",
     );
     await expect(run({ tab: "close" })).rejects.toThrow("เหลือแท็บเดียว");
+  },
+  newBrowserTestMs,
+);
+
+it(
+  "accepts a key that closes the tab before the browser says so",
+  async () => {
+    const browser = await { chromium, firefox, webkit }[testedBrowser].launch();
+    const context = await browser.newContext();
+    const first = await context.newPage();
+    const tabs = new Tabs(first);
+    const page = await context.newPage();
+    tabs.visit(page);
+    vi.spyOn(page.keyboard, "press").mockImplementation(async () => {
+      setTimeout(() => page.close(), 50);
+      throw new Error("Protocol error (Input.dispatchKeyEvent): Page closed");
+    });
+    await new StepRunner(tabs, {} as SessionOptions).execute(
+      { press: "Escape" },
+      {
+        timeoutMs: 5000,
+        signal: AbortSignal.timeout(5000),
+        usedFallback: () => {},
+        attachScreenshot: async () => {},
+        saveValue: () => {},
+        saveDownload: async () => {},
+      },
+    );
+    expect(tabs.open).toEqual([first]);
+    await browser.close();
+  },
+  newBrowserTestMs,
+);
+
+it.each<[string, Step]>([
+  ["looks for an element", heading("ร้านค้า")],
+  ["checks the address", { expect: { url: { matches: "/$" } } }],
+  ["reads a value", { read: { from: { css: "#order" }, saveAs: "order" } }],
+  ["clicks", click("ไม่ถาม")],
+])(
+  "goes on in the tab before when the tab closes while a step %s",
+  async (_, step) => {
+    await run(click("ปิดเอง"), { tab: 2 }, heading("กำลังปิด"));
+    await run(step);
+    await run(heading("ร้านค้า"));
   },
   newBrowserTestMs,
 );

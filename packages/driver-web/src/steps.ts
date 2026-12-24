@@ -44,8 +44,24 @@ export class StepRunner {
   }
 
   async execute(step: Step, context: StepContext): Promise<void> {
-    const page = this.#page;
-    const clock = new StepClock(context);
+    let page = this.#page;
+    const clock = new StepClock(context, () => page.isClosed());
+    for (;;) {
+      try {
+        return await this.#run(step, page, clock, context);
+      } catch (error) {
+        if (!(await this.#tabs.wentOnWithout(page, error))) throw error;
+        page = this.#page;
+      }
+    }
+  }
+
+  async #run(
+    step: Step,
+    page: Page,
+    clock: StepClock,
+    context: StepContext,
+  ): Promise<void> {
     if ("goto" in step) return this.#goto(step.goto, clock);
     if ("click" in step) {
       return this.#act(step.click, clock, (element, timeout) =>
@@ -100,21 +116,14 @@ export class StepRunner {
     throw new Error(`step "${stepNameOf(step)}" ยัง run ไม่ได้ในเวอร์ชันนี้`);
   }
 
-  #closedItsTab(page: Page, error: unknown): boolean {
-    return (
-      page.isClosed() &&
-      this.#tabs.open.length > 0 &&
-      actionStarted.test(String(error))
-    );
-  }
-
   async #act(locator: Locator, clock: StepClock, act: Act): Promise<void> {
     const page = this.#page;
     const { description, element } = await find(targetOf(page, locator), clock);
     try {
       await act(element, clock.remainingMs);
     } catch (error) {
-      if (this.#closedItsTab(page, error)) return;
+      const started = actionStarted.test(String(error));
+      if (started && (await this.#tabs.wentOnWithout(page, error))) return;
       throw toStepError(error).reworded(
         (message) => `${description}: ${message}`,
       );
@@ -144,7 +153,7 @@ export class StepRunner {
     try {
       await page.keyboard.press(key);
     } catch (error) {
-      if (page.isClosed() && this.#tabs.open.length > 0) return;
+      if (await this.#tabs.wentOnWithout(page, error)) return;
       throw new Error(`กด ${key} ไม่ได้: ${explain(error)}`);
     }
   }

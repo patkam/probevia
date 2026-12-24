@@ -29,7 +29,9 @@ function paint() {
   document.body.style.background = "#00f";
   sessionStorage.setItem("color", "blue");
   document.cookie = "color=blue";
-  fetch("/save", { method: "POST", body: "สี" });
+  fetch("/save", { method: "POST", body: "สี" })
+    .then((response) => response.text())
+    .then(() => document.body.setAttribute("data-saved", ""));
 }
 </script>`;
 
@@ -248,7 +250,7 @@ it("records requests with their bodies in a HAR", async () => {
   const { session, step } = await open({ network: true });
   await step({ goto: "/" });
   await step({ click: { role: "button", name: "ก" } });
-  await step({ wait: "200ms" });
+  await step({ wait: { for: { css: "[data-saved]" } } });
   const recording = await session.stopRecording?.();
   await session.close();
   expect(recording?.video).toBeUndefined();
