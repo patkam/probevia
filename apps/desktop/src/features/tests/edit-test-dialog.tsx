@@ -8,7 +8,7 @@ import { useNavigation } from "../../app/navigation.js";
 import { Button } from "../../components/ui/button.js";
 import { Notice } from "../../components/ui/card.js";
 import { Dialog } from "../../components/ui/dialog.js";
-import { Input } from "../../components/ui/input.js";
+import { FieldProblem, Input } from "../../components/ui/input.js";
 
 interface EditTestDialogProps {
   path: string;
@@ -32,18 +32,24 @@ export function EditTestDialog({
   const refresh = useRefreshProject();
   const { screen, go } = useNavigation();
   const id = useId();
+  const [name, setName] = useState(test.name);
   const [tags, setTags] = useState<readonly string[]>(test.tags);
   const [newTag, setNewTag] = useState("");
   const [suite, setSuite] = useState(test.suite);
   const [failure, setFailure] = useState<unknown>();
   const { file } = test;
   const isTypeScript = test.written === "typescript";
+  const hasName = name.trim() !== "";
   const addTag = () => {
     setTags(withTag(tags, newTag));
     setNewTag("");
   };
   const save = async () => {
+    if (!hasName) return;
     try {
+      if (name.trim() !== test.name) {
+        await call("tests.rename", { path, file, name: name.trim() });
+      }
       const wanted = withTag(tags, newTag);
       if (wanted.join("\n") !== test.tags.join("\n")) {
         await call("tests.setTags", { path, file, tags: wanted });
@@ -66,13 +72,28 @@ export function EditTestDialog({
       footer={
         <>
           <Button onClick={onClose}>{t("common:cancel")}</Button>
-          <Button look="primary" onClick={() => void save()}>
+          <Button
+            look="primary"
+            disabled={!hasName}
+            onClick={() => void save()}
+          >
             {t("common:save")}
           </Button>
         </>
       }
     >
-      <strong className="font-semibold">{test.name}</strong>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-name`}>{t("column.name")}</label>
+        <Input
+          id={`${id}-name`}
+          value={name}
+          disabled={isTypeScript}
+          aria-invalid={!hasName}
+          onChange={({ target }) => setName(target.value)}
+          onKeyDown={({ key }) => key === "Enter" && void save()}
+        />
+        {!hasName && <FieldProblem>{t("needsName")}</FieldProblem>}
+      </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-tag`}>{t("tags")}</label>
         {tags.length > 0 && (

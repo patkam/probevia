@@ -136,7 +136,7 @@ describe("undo in the step editor", () => {
 
   it("leaves the keys of an open dialog alone", async () => {
     const { user } = await openEditor();
-    await user.click(await button("Tag และชุดเทสต์"));
+    await user.click(await button("แก้ชื่อเทสต์ tag และชุด"));
     const dialog = await screen.findByRole("dialog");
     const field = within(dialog).getAllByRole("textbox")[0] as HTMLElement;
     expect(fireEvent.keyDown(field, { key: "z", ctrlKey: true })).toBe(true);

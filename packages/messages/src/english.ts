@@ -285,6 +285,8 @@ export const english: Readonly<Record<string, string>> = {
   "ลบ reusable steps นี้ไม่ได้ เพราะยังอยู่ใน keepSession":
     "These reusable steps cannot be deleted, because they are listed in keepSession",
   '"{0}" อยู่นอกโฟลเดอร์ tests/': '"{0}" is outside the tests/ folder',
+  "แก้ชื่อของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น":
+    "The name of a TypeScript test can be changed only in its file",
   "แก้ tag ของ test ที่เขียนเป็น TypeScript ได้ในไฟล์เท่านั้น":
     "The tags of a TypeScript test can be changed only in its file",
   'มีไฟล์ {0} อยู่ในชุด "{1}" แล้ว': 'The suite "{1}" already has a file named {0}',

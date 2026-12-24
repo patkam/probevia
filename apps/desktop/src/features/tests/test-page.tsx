@@ -1,5 +1,5 @@
 import type { TestSummary } from "@probevia/protocol";
-import { Play, StepForward, Tags } from "lucide-react";
+import { Pencil, Play, StepForward } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentRun } from "../../app/current-run.js";
@@ -96,7 +96,7 @@ function TestDetails({
           title={unsaved ? t("editor:saveFirst") : undefined}
           onClick={() => setEditing(true)}
         >
-          <Tags size={14} aria-hidden />
+          <Pencil size={14} aria-hidden />
           {t("editTitle")}
         </Button>
         {isReady && <UndoButtons editor={editor} />}
