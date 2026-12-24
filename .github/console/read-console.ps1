@@ -1,17 +1,30 @@
 param([string]$Shell, [string]$Test, [string]$Out)
 
-if ($Shell -eq 'cmd') { cmd /c "probevia run $Test" } else { probevia run $Test }
-$exitCode = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+try {
+  Add-Type -Namespace Probevia -Name Screen -MemberDefinition @'
+[DllImport("kernel32.dll", SetLastError = true)]
+public static extern IntPtr GetStdHandle(int id);
+[DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+public static extern bool ReadConsoleOutputCharacterW(IntPtr console, System.Text.StringBuilder text, uint length, uint start, out uint read);
+'@
+  if ($Shell -eq 'cmd') { cmd /c "probevia run $Test" } else { probevia run $Test }
+  $exitCode = $LASTEXITCODE
 
-$screen = $Host.UI.RawUI
-$area = New-Object System.Management.Automation.Host.Rectangle 0, 0, ($screen.BufferSize.Width - 1), $screen.CursorPosition.Y
-$cells = $screen.GetBufferContents($area)
-$lines = for ($row = 0; $row -lt $cells.GetLength(0); $row++) {
-  $line = New-Object System.Text.StringBuilder
-  for ($column = 0; $column -lt $cells.GetLength(1); $column++) {
-    if ($cells[$row, $column].BufferCellType -ne 'Trailing') { [void]$line.Append($cells[$row, $column].Character) }
+  $width = [Console]::BufferWidth
+  $console = [Probevia.Screen]::GetStdHandle(-11)
+  $lines = foreach ($row in 0..[Console]::CursorTop) {
+    $line = New-Object System.Text.StringBuilder ($width + 1)
+    $read = [uint32]0
+    $start = [uint32]($row * 65536)
+    if (-not [Probevia.Screen]::ReadConsoleOutputCharacterW($console, $line, $width, $start, [ref]$read)) {
+      throw "cannot read the console: $([Runtime.InteropServices.Marshal]::GetLastWin32Error())"
+    }
+    $line.ToString().TrimEnd()
   }
-  $line.ToString().TrimEnd()
+  [IO.File]::WriteAllLines($Out, [string[]]$lines)
+  exit $exitCode
+} catch {
+  [IO.File]::WriteAllText($Out, ($_ | Out-String))
+  exit 1
 }
-[IO.File]::WriteAllLines($Out, [string[]]$lines)
-exit $exitCode
