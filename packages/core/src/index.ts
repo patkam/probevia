@@ -62,6 +62,9 @@ export {
 } from "./import-tests.js";
 export * from "./kept-session.js";
 export * from "./live-session.js";
+export * from "./mock-patterns.js";
+export * from "./mock-references.js";
+export * from "./mockvia-client.js";
 export {
   type PickedForStep,
   thumbnailsFolder,

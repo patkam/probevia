@@ -149,5 +149,29 @@
     "downloading": "กำลังดาวน์โหลดเวอร์ชันใหม่",
     "downloaded": "ดาวน์โหลดแล้ว {{percent}}%",
     "opening": "กำลังติดตั้ง"
+  },
+  "mockvia": {
+    "title": "Mockvia ตอบแทน API จริง",
+    "on": "ใช้ Mockvia",
+    "help": "ระหว่างรันเทสต์ request ที่ตรงกับรายการด้านล่างจะไปที่ Mockvia ส่วนที่เหลือไปที่เว็บจริงตามเดิม",
+    "place": "ตั้งค่าของ",
+    "everywhere": "ทั้งโปรเจกต์",
+    "ownHelp": "environment นี้ใช้ค่าเดียวกับทั้งโปรเจกต์ แก้ที่นี่จะมีผลเฉพาะ environment นี้",
+    "reset": "กลับไปใช้ค่าของทั้งโปรเจกต์",
+    "url": "URL ของ Mockvia",
+    "patterns": "Request ที่ส่งไป Mockvia",
+    "noPatterns": "ยังไม่มีรายการ จึงไม่มี request ไหนไปที่ Mockvia",
+    "pattern": "รูปแบบ URL ใหม่",
+    "patternHint": "เช่น https://api.example.com/**",
+    "badPattern": "ต้องขึ้นต้นด้วย http://, https:// หรือ **",
+    "add": "เพิ่ม",
+    "fill": "เติมจาก mock ที่มี",
+    "nothingToFill": "ทุก mock อยู่ในรายการแล้ว",
+    "strict": "ให้เทสต์พังเมื่อไม่มี mock ของ request นั้น",
+    "strictHelp": "ถ้าไม่เลือก request ที่ไม่มี mock จะไปที่เว็บจริง",
+    "test": "ทดสอบการเชื่อมต่อ",
+    "connected": "ต่อได้แล้ว",
+    "connectedTo_other": "โปรเจกต์ {{name}} มี {{count}} mock",
+    "notConnected": "ต่อ Mockvia ไม่ได้"
   }
 }

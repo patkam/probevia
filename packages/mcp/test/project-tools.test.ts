@@ -121,6 +121,11 @@ it("lists every tool and logs every call, also wrong ones", async () => {
     "get_results",
     "create_project",
     "add_target",
+    "mockvia_list_routes",
+    "mockvia_override",
+    "mockvia_apply_preset",
+    "mockvia_reset",
+    "mockvia_match",
   ]);
   for (const { description, inputSchema } of tools) {
     expect(description).toBeTruthy();

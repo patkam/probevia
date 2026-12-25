@@ -7,6 +7,7 @@ import {
 import { type Driver, formatDiagnostic, ProbeviaError } from "@probevia/core";
 import { z } from "zod";
 import { writeCommand } from "./command-log.js";
+import { mockviaTools } from "./mockvia-tools.js";
 import { projectTools } from "./project-tools.js";
 import { TestTools } from "./test-tools.js";
 import type { Tool, ToolCall } from "./tool.js";
@@ -59,7 +60,12 @@ export function createServer(options: McpOptions): ProbeviaServer {
   });
   const web = new WebTools(workspace, driver);
   const tests = new TestTools(workspace, driver, waitMs);
-  const tools = [...web.tools(), ...tests.tools(), ...projectTools(workspace)];
+  const tools = [
+    ...web.tools(),
+    ...tests.tools(),
+    ...projectTools(workspace),
+    ...mockviaTools(workspace),
+  ];
   const calls = new Set<Promise<unknown>>();
   const server = new Server(
     { name: "probevia", version },

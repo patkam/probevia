@@ -80,5 +80,16 @@
   "read": {
     "all": "Keep the value of {{target}} as the variable {{name}}",
     "part": "Keep what matches {{match}} in {{target}} as the variable {{name}}"
+  },
+  "mock": {
+    "preset": "Use the Mockvia preset {{preset}}",
+    "response": "Make mock {{route}} answer {{response}}"
+  },
+  "expectMock": {
+    "sent": "Check that a request reached mock {{route}}",
+    "times": "Check how many requests reached mock {{route}}: {{number}}",
+    "response": "with response {{response}}",
+    "matcher": "through matcher {{matcher}}",
+    "fields": "sending the expected {{fields}}"
   }
 }

@@ -4,6 +4,7 @@ import {
   isEnabled,
   type Settings,
   type Step,
+  stepNameOf,
   type TestFile,
 } from "@probevia/schema";
 import { CallSource } from "./call-site.js";
@@ -97,6 +98,7 @@ export interface PreparedTest extends PreparedPart {
   browser: Browser;
   row?: RowPlace;
   baseUrl?: string;
+  mockvia?: { resetState: boolean };
   pools: string[];
   beforeEach: PreparedPart[];
   afterEach: PreparedPart[];
@@ -109,6 +111,7 @@ export interface PreparedRun {
   found: number;
   selected: number;
   excludedByEnvironment: number;
+  partial?: boolean;
 }
 
 function matches(loaded: LoadedTest, options: PrepareOptions): boolean {
@@ -145,6 +148,14 @@ function chooseTarget(
   }
   const only = names.length === 1 ? targets[names[0] as string] : undefined;
   return { ...(only ? { baseUrl: only.baseUrl } : {}), diagnostics: [] };
+}
+
+function chooseMockvia(
+  { mockvia: own }: TestFile,
+  { config: { mockvia } }: ProjectContext,
+): PreparedTest["mockvia"] {
+  if (!mockvia || own === "off") return undefined;
+  return { resetState: own?.resetState ?? mockvia.resetState };
 }
 
 const placeOf = ({ values: _, ...place }: DataRow): RowPlace => place;
@@ -225,6 +236,24 @@ function prepareTest(
     project,
   );
   const needsFullUrl = baseUrl === undefined && targetDiagnostics.length === 0;
+  const mockvia = chooseMockvia(test, project);
+  const problemWithStep = (step: Step) => {
+    if (needsFullUrl && "goto" in step && !absoluteUrl.test(step.goto)) {
+      return {
+        path: ["goto"],
+        message: "ไม่รู้ว่าเป็นเว็บไหน ใส่ target ใน test หรือใช้ URL เต็ม",
+      };
+    }
+    const name = stepNameOf(step);
+    if (mockvia || (name !== "mock" && name !== "expectMock")) return undefined;
+    return {
+      path: [name],
+      message:
+        test.mockvia === "off"
+          ? `step ${name} ใช้ไม่ได้ เพราะ test นี้ตั้ง mockvia: off`
+          : `step ${name} ใช้ไม่ได้ เพราะยังไม่ได้เปิดใช้ mockvia ใน probevia.config.yaml`,
+    };
+  };
   const cells = readRow(row, { ...config.variables, ...own.value }, project);
   const variables = { ...config.variables, ...own.value, ...cells.value };
   const runtimeNames = new Set<string>();
@@ -241,13 +270,7 @@ function prepareTest(
       secrets,
       runtimeNames,
       ...how,
-      checkStep: (step) =>
-        needsFullUrl && "goto" in step && !absoluteUrl.test(step.goto)
-          ? {
-              path: ["goto"],
-              message: "ไม่รู้ว่าเป็นเว็บไหน ใส่ target ใน test หรือใช้ URL เต็ม",
-            }
-          : undefined,
+      checkStep: problemWithStep,
     });
     const keptSession = findKeptSession(
       expanded.steps,
@@ -330,6 +353,7 @@ function prepareTest(
       browser,
       ...(row ? { row: placeOf(row) } : {}),
       ...(baseUrl ? { baseUrl } : {}),
+      ...(mockvia ? { mockvia } : {}),
       ...main,
       pools: [...new Set(usedPools)],
       beforeEach: before,
@@ -420,6 +444,9 @@ export async function prepareRun(
     paths.map((path) => discoverTests(options.cwd, config.root, path)),
   );
   const files = [...new Set(discovered.flat())];
+  const everyFile = config.mockvia
+    ? (await discoverTests(options.cwd, config.root, undefined)).length
+    : files.length;
   const loaded = await loadAll(files);
   const selected = loaded.filter((test) => matches(test, options));
   const included = selected.filter(
@@ -461,5 +488,6 @@ export async function prepareRun(
     found: loaded.length,
     selected: included.length,
     excludedByEnvironment: selected.length - included.length,
+    partial: included.length < loaded.length || files.length < everyFile,
   };
 }

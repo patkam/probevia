@@ -2,6 +2,7 @@ import { rmSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { MockUse } from "@probevia/schema";
 import { AssetFolder } from "./asset-folder.js";
 import type { ResolvedSettings } from "./config.js";
 import { findFfmpeg } from "./convert-video.js";
@@ -10,6 +11,7 @@ import { DownloadFolder } from "./download-folder.js";
 import type { Driver, SessionState } from "./driver.js";
 import { safeFileName } from "./file-names.js";
 import { readGitState } from "./git-state.js";
+import { MockviaRun } from "./mockvia-run.js";
 import type { PreparedRun, PreparedTest } from "./prepare.js";
 import {
   createRunFolder,
@@ -34,6 +36,7 @@ interface RunContext {
   options: RunOptions;
   sessions: Map<string, SessionState>;
   pools: RunPools;
+  mockvia: MockviaRun | undefined;
   recordingDir: string;
   ffmpeg: readonly string[];
   warn(message: string): void;
@@ -104,9 +107,13 @@ async function runAttempts(
   const downloads = new DownloadFolder(folder, folderName);
   const clearFiles = () => Promise.all([images.clear(), downloads.clear()]);
   let opened = 0;
-  const attemptWith = (renewing: boolean) => {
+  let mockUse: MockUse | undefined;
+  const blocked = context.mockvia?.problemWith(test);
+  const attemptWith = async (renewing: boolean): Promise<AttemptOutcome> => {
+    if (blocked) return { steps: [], failure: blocked, recording: {} };
     opened += 1;
-    return new TestAttempt({
+    const mocks = context.mockvia?.mocksOf(test);
+    const outcome = await new TestAttempt({
       test,
       project: run.project,
       driver,
@@ -116,8 +123,16 @@ async function runAttempts(
       sessions,
       pools,
       renewing,
+      ...(mocks ? { mocks } : {}),
       recordingDir: join(context.recordingDir, `${order}-${opened}`),
     }).execute();
+    try {
+      mockUse = await mocks?.finish();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      outcome.failure ??= { message };
+    }
+    return outcome;
   };
   const attempt = async () => {
     const outcome = await attemptWith(false);
@@ -131,7 +146,12 @@ async function runAttempts(
   events?.emit("testStart", test);
   let outcome = await attempt();
   const attempts = [toAttemptResult(outcome, startedAt, started)];
-  while (outcome.failure && !outcome.stopped && attempts.length <= retries) {
+  while (
+    outcome.failure &&
+    !blocked &&
+    !outcome.stopped &&
+    attempts.length <= retries
+  ) {
     if (!pools.renew()) {
       context.warn(noRowForRetry);
       break;
@@ -165,12 +185,16 @@ async function runAttempts(
     steps,
     ...recording,
     ...(session === undefined ? {} : { session }),
+    ...(mockUse === undefined ? {} : { mockvia: mockUse }),
     ...(failure === undefined ? {} : { error: failure.message }),
     ...(failure?.at === undefined ? {} : { errorAt: failure.at }),
     ...(attempts.length > 1 ? { attempts } : {}),
     ...(attempts.length > 1 && !failure ? { flaky: true } : {}),
     ...(outcome.stopped ? { stopped: true } : {}),
   };
+  if (mockUse && result.status === "passed") {
+    context.mockvia?.warnAboutStale(test.name, mockUse);
+  }
   return result;
 }
 
@@ -244,6 +268,15 @@ async function runTests(
   };
   process.once("exit", removeRecordings);
   const warned = new Set<string>();
+  const warn = (message: string) => {
+    if (warned.has(message)) return;
+    warned.add(message);
+    options.events?.emit("warning", message);
+  };
+  const mockvia = await MockviaRun.open(prepared, {
+    coverage: !options.debug,
+    warn,
+  });
   const context: RunContext = {
     run: prepared,
     folder,
@@ -253,11 +286,8 @@ async function runTests(
     pools,
     recordingDir,
     ffmpeg: capture.video === "off" ? [] : await findFfmpeg(),
-    warn: (message) => {
-      if (warned.has(message)) return;
-      warned.add(message);
-      options.events?.emit("warning", message);
-    },
+    mockvia,
+    warn,
   };
   const tests: TestResult[] = [];
   try {
@@ -277,6 +307,7 @@ async function runTests(
   const stopped =
     tests.length < prepared.tests.length ||
     tests.some((test) => test.stopped === true);
+  const mockReport = await mockvia?.report(stopped);
   const passed = !stopped && tests.every(({ status }) => status === "passed");
   const result: RunResult = {
     ...folder,
@@ -286,6 +317,7 @@ async function runTests(
     durationMs: performance.now() - started,
     status: passed ? "passed" : "failed",
     ...(stopped ? { stopped: true } : {}),
+    ...(mockReport ? { mockvia: mockReport } : {}),
     tests,
   };
   options.events?.emit("runEnd", result);

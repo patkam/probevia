@@ -57,6 +57,21 @@ function describeProblem({ file, steps, error, errorAt }: TestReport): string {
   ].join("\n");
 }
 
+function mockSummary({ mockvia }: TestReport): string[] {
+  if (!mockvia) return [];
+  const { applied, requests } = mockvia;
+  return [
+    ...applied.map((mock) =>
+      "preset" in mock
+        ? `mock preset ${mock.preset}`
+        : `mock ${mock.route} → ${mock.response}`,
+    ),
+    ...requests.map(({ method, url, mock, by, response, status }) =>
+      `${method} ${url} → ${mock ? `${mock}/${response ?? by}` : by} ${status ?? ""}`.trimEnd(),
+    ),
+  ];
+}
+
 function attachmentsOf(test: TestReport, runPath: string): string[] {
   return test.steps
     .flatMap(({ screenshots, downloads = [] }) => [
@@ -108,9 +123,9 @@ export function toJunitXml(
           })
           .txt([error, placeOf(errorAt)].filter(Boolean).join("\n"));
       }
-      const attachments = attachmentsOf(test, runPath);
-      if (attachments.length > 0) {
-        testcase.ele("system-out").txt(attachments.join("\n"));
+      const output = [...mockSummary(test), ...attachmentsOf(test, runPath)];
+      if (output.length > 0) {
+        testcase.ele("system-out").txt(output.join("\n"));
       }
     }
   }

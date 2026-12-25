@@ -19,6 +19,7 @@ export const kindGroups = {
   use: ["use"],
   storageSet: ["storageSet"],
   storageCheck: ["storageCheck"],
+  mock: ["mock", "expectMock"],
   other: ["storageRemove", "storageClear", "download", "shell"],
 } as const;
 
@@ -103,6 +104,8 @@ export function kindOf(step: Step): StepKind {
   if ("dialog" in step) return "dialog";
   if ("tab" in step) return "tab";
   if ("read" in step) return "read";
+  if ("mock" in step) return "mock";
+  if ("expectMock" in step) return "expectMock";
   return "file" in step ? "file" : "shell";
 }
 
@@ -227,6 +230,10 @@ export function newStep(kind: StepKind, given?: Locator): Step {
       return { storage: { type: "localStorage", key: "", remove: true } };
     case "storageClear":
       return { storage: { type: "localStorage", clear: true } };
+    case "mock":
+      return { mock: { route: "", response: "" } };
+    case "expectMock":
+      return { expectMock: { route: "" } };
     case "download":
       return { download: "" };
     case "file":

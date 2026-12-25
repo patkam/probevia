@@ -12,6 +12,7 @@ import {
 } from "@probevia/core";
 import type {
   AttemptReport,
+  MockUse,
   Results,
   Step,
   StepProblem,
@@ -160,6 +161,24 @@ function toAttempt(
   };
 }
 
+function toMockUse(
+  { applied, requests }: MockUse,
+  mask: Mask,
+): Pick<TestReport, "mockvia"> {
+  return {
+    mockvia: {
+      applied,
+      requests: requests.map(({ durationMs, ...request }) => ({
+        ...request,
+        url: mask(request.url),
+        ...(durationMs === undefined
+          ? {}
+          : { durationMs: wholeMs(durationMs) }),
+      })),
+    },
+  };
+}
+
 function toTest(result: TestResult, root: string, mask: Mask): TestReport {
   return {
     file: displayPath(result.file, root),
@@ -212,6 +231,7 @@ function toTest(result: TestResult, root: string, mask: Mask): TestReport {
     ...(result.networkError === undefined
       ? {}
       : { networkError: mask(result.networkError) }),
+    ...(result.mockvia === undefined ? {} : toMockUse(result.mockvia, mask)),
     steps: result.steps.map((step) => toStep(step, root, mask)),
   };
 }
@@ -246,6 +266,7 @@ export function toResults(prepared: PreparedRun, run: RunResult): Results {
       network: config.settings.network,
       storage: config.settings.storage,
     },
+    ...(run.mockvia === undefined ? {} : { mockvia: run.mockvia }),
     tests: run.tests.map((test) => toTest(test, config.root, mask)),
   };
 }

@@ -1,0 +1,11 @@
+name: สั่งซื้อสินค้าในตะกร้า
+tags: [checkout]
+steps:
+  - goto: /checkout
+  - expect: { text: ตะกร้าว่าง, visible: true }
+  - click: { role: button, name: กาแฟ }
+  - click: { role: button, name: ชา }
+  - expect: { text: มี 2 ชิ้น, visible: true }
+  - click: { role: button, name: ยืนยันการสั่งซื้อ }
+  - expect: { text: ขอบคุณสำหรับคำสั่งซื้อ 1001, visible: true }
+  - expectMock: { route: post-orders, response: ok-200, times: 1 }

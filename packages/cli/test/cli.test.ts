@@ -11,6 +11,11 @@ import { basename, dirname, join } from "node:path";
 import { type Driver, listRuns } from "@probevia/core";
 import { resultsSchema } from "@probevia/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  cartRoute,
+  loginRoute,
+  startMockvia,
+} from "../../core/test/fake-mockvia.js";
 import { supportsColor } from "../src/color.js";
 import { type CliContext, execute } from "../src/index.js";
 
@@ -538,4 +543,39 @@ describe("pool", () => {
       "pools/dev/phone.csv:2:1 จำนวนช่องไม่เท่ากับหัวตาราง",
     );
   });
+});
+
+it("prints how much of the mocks was used, and what was not", async () => {
+  const many = Array.from({ length: 10 }, (_, number) => ({
+    ...cartRoute,
+    id: `get-${number}`,
+    url: `/${number}`,
+  }));
+  const mockvia = await startMockvia({ routes: [loginRoute, ...many] });
+  await writeFile(
+    join(cwd, "probevia.config.yaml"),
+    `version: 1\nname: x\nmockvia: { url: "${mockvia.url}", intercept: ["**/login"] }\n`,
+  );
+  await addTest("a", `name: a\n${open}`);
+  await addTest("b", `name: b\n${open}`);
+  const url = "https://example.com/login";
+  const driver: Driver = {
+    open: async ({ intercept }) => ({
+      execute: async () => {
+        await intercept?.handle({ method: "POST", url, headers: {} });
+      },
+      screenshot,
+      close: async () => {},
+    }),
+  };
+  expect(await cli(["run", "tests/a.probe.yaml"], { driver })).toBe(0);
+  expect(printed()).toContain(
+    "mock coverage 8% (ใช้ 1 จาก 12 ทาง) นับเฉพาะ test ที่ run รอบนี้",
+  );
+  expect(printed()).toContain(
+    "ยังไม่มี test ที่ได้ 200 จาก POST /login (matcher right-password)",
+  );
+  expect(printed()).toContain("200 จาก GET /0 (default)");
+  expect(printed()).toContain("และอีก 1 ทาง ดูใน report");
+  await mockvia.close();
 });

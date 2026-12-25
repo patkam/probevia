@@ -6,6 +6,7 @@ import {
   type StepOf,
   stepNameOf,
 } from "@probevia/schema";
+import { showBody } from "./mock-body.js";
 import { hideIfSecret } from "./secrets.js";
 
 export { describeLocator };
@@ -111,6 +112,25 @@ export function describeStep(step: Step): string {
     const { path, expect } = step.file;
     const shown = isAbsolute(path) ? basename(path) : path;
     return `file "${shown}" ${describeValue(expect)}`;
+  }
+  if ("mock" in step) {
+    const { mock } = step;
+    return "preset" in mock
+      ? `mock preset "${mock.preset}"`
+      : `mock ${mock.route} → ${mock.response}`;
+  }
+  if ("expectMock" in step) {
+    const { route, times, body, ...checks } = step.expectMock;
+    return [
+      `expectMock ${route}`,
+      ...Object.entries(checks).map(
+        ([check, value]) => `${check} ${JSON.stringify(value)}`,
+      ),
+      ...(body === undefined
+        ? []
+        : [`body ${showBody({ text: "", value: body })}`]),
+      ...(times === undefined ? [] : [`times ${times}`]),
+    ].join(" ");
   }
   if ("shell" in step) return `shell "${step.shell.run}"`;
   if ("storage" in step) return `storage ${describeStorage(step.storage)}`;

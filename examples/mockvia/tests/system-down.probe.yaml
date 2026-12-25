@@ -1,0 +1,9 @@
+name: หน้าสั่งซื้อบอกเมื่อระบบล่ม
+tags: [checkout]
+steps:
+  - mock: { preset: ระบบล่ม }
+  - goto: /checkout
+  - expect: { text: ขออภัย ระบบขัดข้อง, visible: true }
+  - click: { role: button, name: ยืนยันการสั่งซื้อ }
+  - expectMock: { route: post-orders, response: error-500 }
+  - expect: { text: ขออภัย ระบบขัดข้อง, visible: true }

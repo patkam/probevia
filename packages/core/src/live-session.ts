@@ -9,6 +9,7 @@ import type {
   RefuseNavigation,
   SnapshotOptions,
 } from "./driver.js";
+import { isMockStep, runMockStep } from "./execute-step.js";
 import {
   escapeLocator,
   passwordVariable,
@@ -16,9 +17,11 @@ import {
   withFallback,
   writeLocators,
 } from "./literal-text.js";
+import { openLiveMocks } from "./mockvia-run.js";
 import { looksSecret } from "./secrets.js";
 import { timeoutFor } from "./test-attempt.js";
 import { checkStep } from "./test-loader.js";
+import type { TestMocks } from "./test-mocks.js";
 import { asVariables, createUniqueValues } from "./unique-values.js";
 import { interpolate } from "./variables.js";
 import { withinTime } from "./within-time.js";
@@ -39,26 +42,34 @@ export interface LiveSessionOptions {
 export class LiveSession {
   readonly #options: LiveSessionOptions;
   readonly #session: DriverSession;
+  readonly #mocks: TestMocks | undefined;
   readonly #steps: Step[] = [];
   readonly #saved: Record<string, string> = asVariables(createUniqueValues());
   #hidPassword = false;
 
-  private constructor(options: LiveSessionOptions, session: DriverSession) {
+  private constructor(
+    options: LiveSessionOptions,
+    session: DriverSession,
+    mocks: TestMocks | undefined,
+  ) {
     this.#options = options;
     this.#session = session;
+    this.#mocks = mocks;
   }
 
   static async open(options: LiveSessionOptions): Promise<LiveSession> {
     const { project, driver, baseUrl, refuseNavigation } = options;
     const { config } = project;
+    const mocks = await openLiveMocks(config);
     const session = await driver.open({
       config,
       testFile: config.root,
       browser: config.settings.browser,
       ...(baseUrl === undefined ? {} : { baseUrl }),
       ...(refuseNavigation ? { refuseNavigation } : {}),
+      ...(mocks ? { intercept: mocks } : {}),
     });
-    return new LiveSession(options, session);
+    return new LiveSession(options, session, mocks);
   }
 
   get steps(): readonly Step[] {
@@ -77,8 +88,11 @@ export class LiveSession {
     let password: string | undefined;
     try {
       recorded = await this.#withBestLocators(step, resolved, timeoutMs);
-      await withinTime(timeoutMs, (signal) =>
-        this.#session.execute(resolved, {
+      await withinTime(timeoutMs, (signal) => {
+        if (isMockStep(resolved)) {
+          return runMockStep(resolved, this.#mocks, { signal, timeoutMs });
+        }
+        return this.#session.execute(resolved, {
           signal,
           timeoutMs,
           usedFallback: () => {},
@@ -94,8 +108,8 @@ export class LiveSession {
           saveDownload: async () => {
             throw new Error("เก็บไฟล์ที่ดาวน์โหลดได้เฉพาะตอน run test");
           },
-        }),
-      );
+        });
+      });
     } catch (error) {
       this.#forgetDialogs();
       const message = error instanceof Error ? error.message : String(error);
@@ -124,8 +138,9 @@ export class LiveSession {
     };
   }
 
-  close(): Promise<void> {
-    return this.#session.close();
+  async close(): Promise<void> {
+    await this.#session.close();
+    await this.#mocks?.finish();
   }
 
   #resolve(step: Step): Step {

@@ -24,6 +24,7 @@ import { readSnapshot, suggestLocators } from "./page-snapshot.js";
 import { StepClock } from "./poll.js";
 import { PageWatcher, prepareWatching } from "./recorder/watch.js";
 import { openRecordedPage } from "./recording.js";
+import { installMocks } from "./request-mocks.js";
 import {
   isWebSessionState,
   openSavedPage,
@@ -84,6 +85,9 @@ async function openPage(
           )
         : error;
     });
+    if (options.intercept) {
+      await installMocks(page.context(), options.intercept);
+    }
     const guard = options.refuseNavigation
       ? await NavigationGuard.install(page, options.refuseNavigation)
       : undefined;

@@ -95,6 +95,7 @@ These guides are in Thai, with examples that read the same in any language:
 - [Every step, locator and check](docs/test-file.md)
 - [Steps that several tests share, such as logging in](docs/reusable-steps.md)
 - [Test data that can be used only once, such as coupon codes](docs/data-pool.md)
+- [Mock the API with Mockvia](docs/mockvia.md)
 - [Tests in TypeScript](docs/typescript.md)
 - [Project settings, environments and secrets](docs/config.md)
 - [Reports, pictures, video and network](docs/report.md)

@@ -208,6 +208,7 @@ export async function readSettings(
       name,
       targets: urlsOf(environment.targets),
       variables: environment.variables ?? {},
+      mockvia: environment.mockvia ?? {},
     })),
     ...(defaultEnv === undefined ? {} : { defaultEnvironment: defaultEnv }),
     ...(browser === undefined ? {} : { browser }),
@@ -218,6 +219,7 @@ export async function readSettings(
     network,
     resultsDir,
     mcp: await readMcp(path, config, processEnv, cli),
+    mockvia: config.mockvia ?? {},
     secrets: await readSecretStatus(path, config, processEnv),
   };
 }
