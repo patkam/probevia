@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -19,21 +19,38 @@ beforeAll(async () => {
 
 afterAll(() => rm(project, { recursive: true, force: true }));
 
-function problemsIn(text: string, options: ts.CompilerOptions): string[] {
-  const file = join(project, "a.probe.ts").replaceAll("\\", "/");
-  const compilerOptions = { strict: true, noEmit: true, types: [], ...options };
+function problemsIn(
+  texts: Record<string, string>,
+  options: ts.CompilerOptions,
+): string[] {
+  const files = new Map(
+    Object.entries(texts).map(([name, text]) => [
+      join(project, name).replaceAll("\\", "/"),
+      text,
+    ]),
+  );
+  const compilerOptions = {
+    strict: true,
+    noEmit: true,
+    skipDefaultLibCheck: true,
+    types: [],
+    ...options,
+  };
   const host = ts.createCompilerHost(compilerOptions);
   const { fileExists, getSourceFile } = host;
-  host.fileExists = (name) => name === file || fileExists(name);
-  host.getSourceFile = (name, version, ...rest) =>
-    name === file
-      ? ts.createSourceFile(name, text, version)
-      : getSourceFile(name, version, ...rest);
-  const program = ts.createProgram([file], compilerOptions, host);
+  host.fileExists = (name) => files.has(name) || fileExists(name);
+  host.getSourceFile = (name, version, ...rest) => {
+    const text = files.get(name);
+    return text === undefined
+      ? getSourceFile(name, version, ...rest)
+      : ts.createSourceFile(name, text, version);
+  };
+  const program = ts.createProgram([...files.keys()], compilerOptions, host);
   return ts
     .getPreEmitDiagnostics(program)
-    .map(({ messageText }) =>
-      ts.flattenDiagnosticMessageText(messageText, "\n"),
+    .map(
+      ({ file, messageText }) =>
+        `${basename(file?.fileName ?? "")}: ${ts.flattenDiagnosticMessageText(messageText, "\n")}`,
     );
 }
 
@@ -66,11 +83,13 @@ describe("the published package", () => {
     (_name, module, moduleResolution) => {
       const options = { module, moduleResolution };
       const right = `${header}test("a", async (p) => { await p.goto("/"); await p.click({ text: "b" }, { timeout: "5s" }); });`;
-      expect(problemsIn(right, options)).toEqual([]);
       const wrong = `${header}test("a", async (p) => { await p.goto(1); });`;
-      expect(problemsIn(wrong, options)).toEqual([
-        expect.stringContaining("'string'"),
-      ]);
+      expect(
+        problemsIn(
+          { "right.probe.ts": right, "wrong.probe.ts": wrong },
+          options,
+        ),
+      ).toEqual([expect.stringMatching(/^wrong\.probe\.ts: .*'string'/s)]);
     },
     60_000,
   );
