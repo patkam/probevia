@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: patkam/mockvia
-          ref: 84403ed2a6dd08566d3b8dd5e5473c7d9eae828f
+          ref: c04d7df5f55b665d340af830b25edf1ef7cd144b
           path: mockvia
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
