@@ -2,7 +2,13 @@ import { execFileSync, spawn } from "node:child_process";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { describePage, press, see, takePicture } from "./mac-page.mjs";
+import {
+  checkInFront,
+  describePage,
+  press,
+  see,
+  takePicture,
+} from "./mac-page.mjs";
 import { closeAndCheck, findOpenedApp } from "./opened-app.mjs";
 import { closeWindow, descendantsOf, waitUntilGone } from "./processes.mjs";
 import { startUpdateServer } from "./start-update-server.mjs";
@@ -73,6 +79,8 @@ try {
   const updated = await findOpenedApp(60_000);
   const seconds = ((performance.now() - begin) / 1000).toFixed(1);
   console.log(`the app updated and opened again in ${seconds} s`);
+  await checkInFront();
+  console.log("the new version is in front, with one icon in the Dock");
   await mcpClosed;
   if (versionOnDisk() !== version) throw new Error(`it is ${versionOnDisk()}`);
   execFileSync("codesign", ["--verify", "--deep", "--strict", app]);
