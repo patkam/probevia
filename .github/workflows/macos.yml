@@ -3,7 +3,17 @@ name: macos
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "apps/docs/**"
+      - "apps/web/**"
+      - "**/*.md"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "apps/docs/**"
+      - "apps/web/**"
+      - "**/*.md"
   workflow_dispatch:
 
 permissions:
