@@ -26,13 +26,13 @@ Windows, in PowerShell:
 irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
 ```
 
-macOS 14 (Sonoma) or later, on Apple silicon or Intel:
+macOS 14 (Sonoma) or later, on Apple silicon or Intel, and Linux:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
 ```
 
-The script needs no administrator rights. It downloads Node.js if you have none, builds Probevia from this repository, adds `probevia` to your PATH. Tests run in the Chrome or Edge you already have; if you have neither, the script installs Chromium. Run it again to update. [More about installing and uninstalling](docs/install.md) (Thai)
+The script needs no administrator rights. It downloads Node.js if you have none, builds Probevia from this repository, adds `probevia` to your PATH. Tests run in the Chrome or Edge you already have; if you have neither, the script installs Chromium. If that download fails, Probevia is still installed, and the script ends by saying how to install a browser later. Run it again to update. [More about installing and uninstalling](docs/install.md) (Thai)
 
 The desktop app is one file with everything in it, from [Releases](https://github.com/patkam/probevia/releases). If a release has no file for your system yet, take the newest build from the artifacts of the [installer workflow](https://github.com/patkam/probevia/actions/workflows/installer.yml), which needs a GitHub account. The files are not signed with a paid certificate, so both systems warn you the first time.
 
