@@ -13,6 +13,14 @@ use crate::engine::Engine;
 
 const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
 const INSTALLER_LOG: &str = "probevia-update.log";
+#[cfg(not(windows))]
+const OPEN_ONCE_CLOSED: &str = r#"
+for try in $(seq 300); do
+  kill -0 "$1" 2>/dev/null || break
+  sleep 0.1
+done
+exec /usr/bin/open "$2"
+"#;
 
 fn keep_installer_log() -> [String; 2] {
     let log = std::env::temp_dir().join(INSTALLER_LOG);
@@ -48,7 +56,24 @@ fn open_new_version(_app: &AppHandle) {}
 fn open_new_version(app: &AppHandle) {
     app.state::<Engine>().stop();
     close_running_commands();
-    app.request_restart();
+    match open_once_closed() {
+        Ok(_) => app.exit(0),
+        Err(_) => app.request_restart(),
+    }
+}
+
+#[cfg(not(windows))]
+fn open_once_closed() -> std::io::Result<std::process::Child> {
+    use std::os::unix::process::CommandExt;
+
+    let program = std::env::current_exe()?;
+    let bundle = program.ancestors().nth(3).unwrap_or(&program);
+    std::process::Command::new("/bin/sh")
+        .args(["-c", OPEN_ONCE_CLOSED, "open-probevia"])
+        .arg(std::process::id().to_string())
+        .arg(bundle)
+        .process_group(0)
+        .spawn()
 }
 
 fn is_installed_on_mac(program: &Path) -> bool {
