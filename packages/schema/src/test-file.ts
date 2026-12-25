@@ -16,6 +16,11 @@ export const dataSourceSchema = z.strictObject({
     .describe("ชื่อ sheet ของไฟล์ .xlsx ถ้าไม่ใส่จะใช้ sheet แรก"),
 });
 
+export const testMockviaSchema = z.union(
+  [z.literal("off"), z.strictObject({ resetState: z.boolean() })],
+  { error: "ต้องเป็น off หรือ { resetState: false }" },
+);
+
 export type DataSource = z.infer<typeof dataSourceSchema>;
 
 export const testFileShape = {
@@ -38,6 +43,9 @@ export const testFileShape = {
     .meta({ uniqueItems: true })
     .optional()
     .describe("รันเทสต์นี้ครั้งละหนึ่ง browser ตามรายการ"),
+  mockvia: testMockviaSchema
+    .optional()
+    .describe("off คือเทสต์นี้ไม่ใช้ Mockvia หรือ resetState: false เพื่อไม่ล้าง state"),
   beforeEach: z
     .array(stepSchema)
     .min(1)

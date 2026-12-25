@@ -1,5 +1,6 @@
 export { CopyButton } from "./copy-button.js";
 export { formatTime, toRelativeUrl } from "./format.js";
+export { MockCoverageSection } from "./mock-coverage-section.js";
 export { PoolRows } from "./pool-rows.js";
 export {
   type DownloadButtonProps,

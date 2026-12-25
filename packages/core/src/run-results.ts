@@ -3,6 +3,8 @@ import type {
   Browser,
   CommandOutput,
   GitState,
+  MockUse,
+  MockviaReport,
   NetworkReport,
   PoolUse,
   RunSource,
@@ -83,6 +85,7 @@ export interface TestResult extends TestRecording {
   steps: StepResult[];
   session?: SessionReport;
   pools?: PoolUse[];
+  mockvia?: MockUse;
   error?: string;
   errorAt?: FilePosition;
   flaky?: true;
@@ -99,6 +102,7 @@ export interface RunResult {
   durationMs: number;
   status: "passed" | "failed";
   stopped?: true;
+  mockvia?: MockviaReport;
   tests: TestResult[];
 }
 

@@ -19,6 +19,7 @@ import { BrowsersCard } from "./browsers-card.js";
 import { EnvironmentsCard } from "./environments-card.js";
 import { LanguageCard } from "./language-card.js";
 import { McpCard } from "./mcp-card.js";
+import { MockviaCard } from "./mockvia-card.js";
 import {
   Line,
   NewEntry,
@@ -267,6 +268,7 @@ function ProjectSections({
         </div>
         <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-3.5">
           <BrowsersCard />
+          <MockviaCard path={path} settings={data} save={save} />
           <McpCard path={path} mcp={data.mcp} save={save} />
         </div>
       </div>

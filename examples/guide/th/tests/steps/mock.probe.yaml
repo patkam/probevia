@@ -1,0 +1,7 @@
+name: ตัวอย่าง step mock
+tags: [step, mock]
+env: [mock]
+steps:
+  - mock: { route: get-products, response: empty }
+  - goto: "/search?q=ลำโพง"
+  - expect: { text: ไม่พบสินค้า }

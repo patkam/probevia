@@ -1,0 +1,15 @@
+name: เข้าสู่ระบบไม่ได้เมื่อระบบล่ม
+target: shop-web
+variables:
+  user: somchai
+steps:
+  - mock: { route: post-login, response: error-500 }
+  - goto: /login
+  - type: { into: { label: ชื่อผู้ใช้ }, text: "${user}" }
+  - click: { role: button, name: เข้าสู่ระบบ }
+  - expectMock:
+      route: post-login
+      response: error-500
+      body: { username: "${user}" }
+      times: 1
+  - expect: { text: ระบบขัดข้อง, visible: true }

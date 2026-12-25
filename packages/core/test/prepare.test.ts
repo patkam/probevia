@@ -240,8 +240,8 @@ it("prepares every example in dev and staging", async () => {
   const processEnv = { QA_EMAIL: "qa@example.com", QA_PASSWORD: "pa55word" };
   const dev = await prepareRun({ cwd, processEnv });
   const staging = await prepareRun({ cwd, processEnv, envName: "staging" });
-  expect(dev).toMatchObject({ selected: 4, tests: { length: 5 } });
-  expect(staging).toMatchObject({ selected: 3, tests: { length: 4 } });
+  expect(dev).toMatchObject({ selected: 5, tests: { length: 6 } });
+  expect(staging).toMatchObject({ selected: 4, tests: { length: 5 } });
   const search = (run: typeof dev) =>
     run.tests.find(({ name }) => name === "ค้นหาสินค้า")?.baseUrl;
   expect(search(dev)).toBe("https://dev.shop.example.com");

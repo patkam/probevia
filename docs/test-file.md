@@ -153,6 +153,8 @@ element ใน iframe ใส่ `frame` เป็น CSS ของ iframe เช
 | `shell`      | `shell: { run: "npm run seed", saveAs: orderId }` ดู [คำสั่ง shell](#คำสั่ง-shell)                      |
 | `download`   | `download: report.csv` ดู [ไฟล์และการดาวน์โหลด](#ไฟล์และการดาวน์โหลด)                                   |
 | `file`       | `file: { path: report.csv, expect: { sizeMin: 1, contains: "order_id" } }`                         |
+| `mock`       | `mock: { route: post-login, response: error-500 }` ดู [mock API จาก Mockvia](mockvia.md)            |
+| `expectMock` | `expectMock: { route: post-login, times: 1 }` ดู [mock API จาก Mockvia](mockvia.md)                 |
 | `use`        | `use: login` พร้อม `with: { email: "${env.QA_EMAIL}" }` ดู [reusable steps](reusable-steps.md)       |
 
 ชื่อปุ่มของ `press` ใช้ตาม Playwright เช่น `Control+A` หรือ `ControlOrMeta+A` ที่ใช้ Ctrl บน Windows และ Cmd บน macOS

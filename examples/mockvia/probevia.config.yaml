@@ -1,0 +1,12 @@
+version: 1
+name: shop-demo
+targets:
+  web:
+    baseUrl: http://127.0.0.1:5173
+settings:
+  keepSession: false
+mockvia:
+  url: http://127.0.0.1:4100
+  intercept:
+    - https://api.example.com/**
+  strict: true

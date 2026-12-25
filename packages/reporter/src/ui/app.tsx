@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatTime } from "./format.js";
 import { languages } from "./i18n.js";
+import { MockCoverageSection } from "./mock-coverage-section.js";
 import { useRowTitle } from "./row-title.js";
 import { Segmented } from "./segmented.js";
 import { StatusIcon } from "./status-icon.js";
@@ -70,6 +71,7 @@ export function App({ results }: { results: Results }) {
           onChange={(language) => i18n.changeLanguage(language)}
         />
       </header>
+      {results.mockvia && <MockCoverageSection report={results.mockvia} />}
       <div className="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <nav
           aria-label={t("tests")}

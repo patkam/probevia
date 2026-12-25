@@ -1,0 +1,7 @@
+name: Example of the mock step
+tags: [step, mock]
+env: [mock]
+steps:
+  - mock: { route: get-products, response: empty }
+  - goto: "/en/search?q=speaker"
+  - expect: { text: No products found }

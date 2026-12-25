@@ -68,6 +68,13 @@ const actionKeys = [
   "equals",
   "matches",
   "expect",
+  "route",
+  "response",
+  "preset",
+  "matcher",
+  "body",
+  "query",
+  "times",
 ];
 
 export type StepField = "beforeEach" | "steps" | "afterEach";

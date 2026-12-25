@@ -8,6 +8,7 @@ on:
       - examples/**
       - apps/docs/content/**
       - scripts/run-docs-commands.mjs
+      - packages/core/**
       - packages/driver-web/**
       - .github/workflows/examples.yml
   workflow_dispatch:
@@ -58,3 +59,53 @@ jobs:
         with:
           name: probevia-results-${{ matrix.os }}
           path: examples/demo-shop/probevia-results
+
+  mockvia:
+    name: Mockvia on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: patkam/mockvia
+          ref: 84403ed2a6dd08566d3b8dd5e5473c7d9eae828f
+          path: mockvia
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: build Probevia
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo run build --filter=probevia
+      - name: build Mockvia
+        working-directory: mockvia
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo run build --filter=./packages/cli
+      - name: install Chromium
+        run: pnpm probevia install-browsers chromium
+      - name: the same result ten times, with no backend
+        run: |
+          (cd mockvia && node packages/cli/dist/main.js serve examples/shop-demo) &
+          (cd mockvia && node examples/shop-demo/web/serve.mjs) &
+          for url in http://127.0.0.1:4100/__mockvia/health http://127.0.0.1:5173/login; do
+            curl --silent --show-error --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors "$url"
+          done
+          for round in 1 2 3 4 5 6 7 8 9 10; do
+            pnpm probevia run examples/mockvia/tests --browser chromium --reporter dot
+          done
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: mockvia-results-${{ matrix.os }}
+          path: examples/mockvia/probevia-results
