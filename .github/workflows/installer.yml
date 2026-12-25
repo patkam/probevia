@@ -178,7 +178,11 @@ jobs:
       - name: install the app from the .dmg and run tests with it
         run: node apps/desktop/test/app/try-dmg.mjs dmg/*.dmg
       - name: update from inside the app
-        run: node apps/desktop/test/app/try-mac-update.mjs older/Probevia.app dmg/*.app.tar.gz older/*.sig ${{ matrix.system }}
+        run: |
+          for round in 1 2 3 4 5 6 7 8; do
+            echo "round $round"
+            node apps/desktop/test/app/try-mac-update.mjs older/Probevia.app dmg/*.app.tar.gz older/*.sig ${{ matrix.system }}
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
