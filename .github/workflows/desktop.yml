@@ -3,6 +3,12 @@ name: desktop
 on:
   push:
     branches: [main]
+    paths:
+      - apps/**
+      - packages/**
+      - examples/demo-shop/**
+      - pnpm-lock.yaml
+      - .github/workflows/desktop.yml
   pull_request:
     paths:
       - apps/**
