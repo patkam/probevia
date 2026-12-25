@@ -68,6 +68,32 @@ jobs:
           if (Test-Path (Join-Path $env:LOCALAPPDATA 'Probevia\app')) { throw 'the app is still here' }
           if ([Environment]::GetEnvironmentVariable('Path', 'User') -match 'Probevia') { throw 'PATH still has it' }
 
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: install while the browser download fails
+        run: |
+          url="https://raw.githubusercontent.com/${{ github.repository }}/$PROBEVIA_REF/install.sh"
+          if curl -fsSL "$url" | PROBEVIA_BROWSERS=chromium PLAYWRIGHT_DOWNLOAD_HOST=http://127.0.0.1:9 sh >out 2>err; then exit 1; fi
+          cat out err
+          grep -q 'ติดตั้ง Probevia' out
+          grep -q 'probevia install-browsers chromium' err
+          ~/.probevia/bin/probevia --version
+      - name: quick start of the README, with the Chrome of the runner
+        run: |
+          first="$PWD/examples/quick-start/tests/first.probe.yaml"
+          cd "$RUNNER_TEMP"
+          bash -ic 'probevia init my-tests --url https://demo.playwright.dev'
+          cp "$first" my-tests/tests
+          bash -ic 'cd my-tests && probevia run tests/first.probe.yaml'
+      - name: uninstall
+        run: |
+          sh install.sh --uninstall
+          test ! -e ~/.probevia
+          ! grep -q '# probevia' ~/.bashrc
+
   macos:
     runs-on: macos-latest
     timeout-minutes: 20

@@ -172,11 +172,16 @@ param([switch]$Uninstall)
     Write-Command $node
     if ($editPath) { Set-UserPath $true }
     $command = Join-Path $bin 'probevia.cmd'
+    $browsersInstalled = $true
     if ($browsers -eq 'none') {
       Write-Host '4/4 ข้ามการลง browser'
     } else {
       Write-Host "4/4 ลง browser: $browsers"
-      Invoke-Tool $command (@('install-browsers') + ($browsers -split '\s+'))
+      try {
+        Invoke-Tool $command (@('install-browsers') + ($browsers -split '\s+'))
+      } catch {
+        $browsersInstalled = $false
+      }
     }
     $version = & $command --version
   } finally {
@@ -189,4 +194,9 @@ param([switch]$Uninstall)
   Write-Host "ติดตั้ง Probevia $version ใน $installHome แล้ว"
   Write-Host 'ลองได้เลย: probevia init my-tests'
   Write-Host 'ถอนการติดตั้ง: ดูคำสั่งใน docs/install.md'
+  if (-not $browsersInstalled) {
+    $retry = if ($browsers -eq 'auto') { 'chromium' } else { $browsers }
+    Write-Host ''
+    throw "แต่ลง browser ไม่สำเร็จ ดูข้อความด้านบน test จึงยัง run ไม่ได้ ลง Chrome หรือ Edge หรือ run อีกครั้ง: probevia install-browsers $retry"
+  }
 } -Uninstall $Uninstall.IsPresent

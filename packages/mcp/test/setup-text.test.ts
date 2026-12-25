@@ -53,7 +53,13 @@ it("matches the text in the guide", async () => {
   for (const client of ["claude-desktop", "claude-code"] as const) {
     for (const platform of ["windows", "macos"] as const) {
       const project = folders[platform];
-      expect(evenlySpaced).toContain(setupText({ client, platform, project }));
+      const command =
+        client === "claude-desktop" && platform === "macos"
+          ? ["/Users/me/.probevia/bin/probevia"]
+          : undefined;
+      expect(evenlySpaced).toContain(
+        setupText({ client, platform, project, command }),
+      );
     }
   }
   const windowsApp = "C:\\Users\\me\\AppData\\Local\\Probevia";

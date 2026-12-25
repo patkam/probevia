@@ -181,18 +181,26 @@ main() {
   say "3/4 เพิ่มคำสั่ง probevia"
   write_command
   add_to_path
+  browsers_installed=1
   if [ "$browsers" = none ]; then
     say "4/4 ข้ามการลง browser"
   else
     say "4/4 ลง browser: $browsers"
     # shellcheck disable=SC2086
-    "$home/bin/probevia" install-browsers $browsers
+    "$home/bin/probevia" install-browsers $browsers || browsers_installed=0
   fi
 
   say ""
   say "ติดตั้ง Probevia $("$home/bin/probevia" --version) ใน $home แล้ว"
   say "เปิด terminal ใหม่ แล้วลอง: probevia init my-tests"
   say "ถอนการติดตั้ง: run script นี้อีกครั้งพร้อม --uninstall"
+  [ "$browsers_installed" = 1 ] && return
+  retry="$browsers"
+  [ "$retry" = auto ] && retry=chromium
+  say "" >&2
+  say "แต่ลง browser ไม่สำเร็จ ดูข้อความด้านบน test จึงยัง run ไม่ได้" >&2
+  say "ลง Chrome หรือ Edge หรือ run อีกครั้งใน terminal ใหม่: probevia install-browsers $retry" >&2
+  exit 1
 }
 
 main "$@"

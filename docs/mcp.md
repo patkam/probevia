@@ -86,13 +86,13 @@ Windows
 }
 ```
 
-macOS
+macOS ใส่ path เต็มของคำสั่ง `probevia` เพราะ Claude Desktop ที่เปิดจาก Dock หรือ Finder อาจไม่เห็น PATH ที่สคริปต์เพิ่มไว้ใน `~/.zshrc` path ที่สคริปต์ติดตั้งคือ `/Users/ชื่อผู้ใช้/.probevia/bin/probevia` ดูของเครื่องคุณได้ด้วย `which probevia` ใน terminal
 
 ```json
 {
   "mcpServers": {
     "probevia": {
-      "command": "probevia",
+      "command": "/Users/me/.probevia/bin/probevia",
       "args": ["mcp", "--project", "/Users/me/shop"]
     }
   }
@@ -227,7 +227,7 @@ test ที่ AI บันทึกมี `needsReview: true` และยั�
 
 ## แก้ปัญหา
 
-- **ไม่พบคำสั่ง `probevia` หรือ `spawn probevia ENOENT`:** โปรแกรมหาคำสั่งใน PATH ไม่เจอ เปิด Claude ใหม่หลังติดตั้ง ถ้ายังไม่ได้ ใส่ path เต็มแทนคำว่า `probevia` หาได้ด้วย `where probevia` บน Windows หรือ `which probevia` บน macOS
+- **ไม่พบคำสั่ง `probevia` หรือ `spawn probevia ENOENT`:** โปรแกรมหาคำสั่งใน PATH ไม่เจอ ใส่ path เต็มแทนคำว่า `probevia` หาได้ด้วย `which probevia` บน macOS หรือ `where probevia` บน Windows แล้วปิดโปรแกรมให้สนิทและเปิดใหม่ บน Windows ถ้าเพิ่งติดตั้ง ลองเปิดโปรแกรมใหม่ก่อนก็ได้
 - **ไม่เห็น `probevia` ใน Claude Desktop:** ตรวจว่า JSON ถูกต้องและปิดโปรแกรมสนิทแล้ว ดู log `mcp-server-probevia.log` บน Windows อยู่ที่ `%LOCALAPPDATA%\Claude\logs` หรือ `%APPDATA%\Claude\logs` ส่วน macOS อยู่ที่ `~/Library/Logs/Claude`
 - **เคยใช้ได้แล้วต่อไม่ติดหลังเปลี่ยนรุ่น Node.js:** ถ้าใช้ nvm คำสั่ง `probevia` ใช้ Node.js รุ่นที่เลือกอยู่ เปลี่ยนกลับไปรุ่นที่ใช้ได้ คือ 22.18, 24.11 หรือ 26 ขึ้นไป หรือ run ตัวติดตั้งซ้ำ
 - **บอกว่ายังไม่ได้ลง browser ทั้งที่ลงแล้ว:** ถ้าตั้ง `PLAYWRIGHT_BROWSERS_PATH` ไว้ โปรแกรมอาจไม่ส่งค่านี้ต่อ ให้ใส่ใน `env` ข้าง `args` ของ config
@@ -270,7 +270,7 @@ Open Settings > Developer > Edit Config and edit the `claude_desktop_config.json
 - **Windows:** `%APPDATA%\Claude`, or a folder whose name starts with `claude_` in `%LOCALAPPDATA%\Claude-Data`
 - **macOS:** `~/Library/Application Support/Claude`
 
-Paste the [Windows or macOS text above](#claude-desktop) and change the path to your project. Use a full path. If the file already has `mcpServers`, add only the `probevia` part.
+Paste the [Windows or macOS text above](#claude-desktop) and change the path to your project. Use a full path. On macOS, also use the full path of `probevia` in `command`, because Claude Desktop opened from the Dock or Finder may not see the PATH that the script adds to `~/.zshrc`. The script installs it as `/Users/your-name/.probevia/bin/probevia`; `which probevia` in a terminal shows yours. If the file already has `mcpServers`, add only the `probevia` part.
 
 Save, quit Claude Desktop completely (closing the window is not enough) and open it again. `probevia` appears under the + button, in Connectors.
 
@@ -358,7 +358,7 @@ Tests that the AI saves have `needsReview: true` and no `expect` steps yet. Revi
 
 ### Fix problems
 
-- **`probevia` not found, or `spawn probevia ENOENT`:** the app cannot find the command in its PATH. Restart Claude after installing. If that does not help, use the full path instead of `probevia`. Find it with `where probevia` on Windows or `which probevia` on macOS.
+- **`probevia` not found, or `spawn probevia ENOENT`:** the app cannot find the command in its PATH. Use the full path instead of `probevia`, which `which probevia` shows on macOS and `where probevia` on Windows, then quit the app completely and open it again. On Windows, right after installing, restarting the app alone may be enough.
 - **`probevia` is missing in Claude Desktop:** check that the JSON is valid and that you quit the app completely. Read `mcp-server-probevia.log`. On Windows it is in `%LOCALAPPDATA%\Claude\logs` or `%APPDATA%\Claude\logs`, on macOS in `~/Library/Logs/Claude`.
 - **It stopped connecting after you changed the Node.js version:** with nvm, `probevia` runs on the version that is selected. Go back to 22.18, 24.11, or 26 and later, or run the installer again.
 - **It says that no browser is installed, but one is:** if you set `PLAYWRIGHT_BROWSERS_PATH`, the app may not pass it on. Add it under `env`, next to `args`.
