@@ -109,7 +109,11 @@ export async function checkInFront() {
 }
 
 export function describePage() {
-  return execFileSync("osascript", ["-e", listing], { encoding: "utf8" });
+  try {
+    return run(listing);
+  } catch (error) {
+    return `there is no page: ${error.stderr || error.message}`;
+  }
 }
 
 export function takePicture(path) {

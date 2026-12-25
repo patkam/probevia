@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { mkdir, readFile, rm } from "node:fs/promises";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   checkInFront,
@@ -10,7 +10,12 @@ import {
   takePicture,
 } from "./mac-page.mjs";
 import { closeAndCheck, findOpenedApp } from "./opened-app.mjs";
-import { closeWindow, descendantsOf, waitUntilGone } from "./processes.mjs";
+import {
+  closeWindow,
+  descendantsOf,
+  waitFor,
+  waitUntilGone,
+} from "./processes.mjs";
 import { startUpdateServer } from "./start-update-server.mjs";
 
 const [older, archive, signature, system] = process.argv.slice(2);
@@ -46,6 +51,14 @@ function startMcp() {
   );
 }
 
+const isStillOpening = () =>
+  execFileSync("ps", ["-A", "-ww", "-o", "args="], {
+    encoding: "utf8",
+  }).includes("open-probevia");
+
+const openingLog = () =>
+  readFile(join(tmpdir(), "probevia-update.log"), "utf8").catch(() => "none");
+
 const projectsIn = async () =>
   JSON.stringify(JSON.parse(await readFile(saved, "utf8")).state.projects);
 
@@ -79,6 +92,8 @@ try {
   const updated = await findOpenedApp(60_000);
   const seconds = ((performance.now() - begin) / 1000).toFixed(1);
   console.log(`the app updated and opened again in ${seconds} s`);
+  await waitFor("the opener to end", () => !isStillOpening());
+  console.log(`tries that did not open it: ${(await openingLog()) || "none"}`);
   await checkInFront();
   console.log("the new version is in front, with one icon in the Dock");
   await mcpClosed;
@@ -93,6 +108,7 @@ try {
 } catch (error) {
   takePicture(join(pictures, "stopped.png"));
   console.error(`the page when it stopped:\n${describePage()}`);
+  console.error(`the log of the update:\n${await openingLog()}`);
   throw error;
 } finally {
   mcp.kill();
