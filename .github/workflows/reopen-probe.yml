@@ -1,0 +1,69 @@
+name: reopen probe
+on:
+  push:
+    branches: [claude/project-thread-3ndhik]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, chip: x64, system: darwin-x86_64, n: 1 }
+          - { os: macos-15-intel, chip: x64, system: darwin-x86_64, n: 2 }
+          - { os: macos-15, chip: aarch64, system: darwin-aarch64, n: 1 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 26, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: get builds
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh run download 51719198801 -n dmg-${{ matrix.chip }} -D dmg
+          gh run download 51719198801 -n older-mac-${{ matrix.chip }} -D .
+          tar -xzf older-${{ matrix.chip }}.tar.gz
+          ls dmg older
+      - run: node apps/desktop/test/app/try-dmg.mjs dmg/*.dmg
+      - name: simulate closing, replacing and opening
+        if: always()
+        run: |
+          mkdir -p new && tar -xzf dmg/*.app.tar.gz -C new
+          app=/Applications/Probevia.app
+          bin=$app/Contents/MacOS/probevia-desktop
+          rm -rf $app; ditto older/Probevia.app $app
+          now() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
+          for i in $(seq 15); do
+            open $app; sleep 8
+            pid=$(pgrep -x probevia-desktop || true)
+            if [ -z "$pid" ]; then echo "round $i: not running before"; continue; fi
+            mv $app /tmp/gone-$i
+            if [ $((i % 2)) = 0 ]; then ditto older/Probevia.app $app; else ditto new/Probevia.app $app; fi
+            pkill -f probevia-node || true
+            kill -TERM $pid
+            while kill -0 $pid 2>/dev/null; do sleep 0.1; done
+            a=$(now); set +e; out=$(/usr/bin/open $app 2>&1); code=$?; set -e; b=$(now)
+            sleep 10
+            echo "round $i: open=$code took $(echo "$b-$a"|bc) running=[$(pgrep -x probevia-desktop | tr '\n' ' ')] $out"
+            pkill -x probevia-desktop || true; sleep 3; rm -rf /tmp/gone-$i
+          done
+      - name: real update, several times
+        if: always()
+        run: |
+          for i in 1 2 3 4 5; do
+            s=$(date '+%Y-%m-%d %H:%M:%S')
+            if node apps/desktop/test/app/try-mac-update.mjs older/Probevia.app dmg/*.app.tar.gz older/*.sig ${{ matrix.system }} > out.txt 2>&1; then
+              echo "real $i ok: $(grep 'opened again' out.txt)"
+            else
+              echo "real $i FAILED"; tail -5 out.txt
+              ps -axww -o pid,ppid,etime,comm | grep -i probevia || true
+              log show --start "$s" --style compact --predicate 'process == "open" OR ((process == "launchservicesd" OR process == "lsd" OR process == "CoreServicesUIAgent" OR process == "syspolicyd" OR process == "runningboardd" OR process == "launchd") AND eventMessage CONTAINS[c] "probevia")' | cut -c1-500 | tail -150
+              pkill -x probevia-desktop || true
+              sleep 3
+            fi
+          done
