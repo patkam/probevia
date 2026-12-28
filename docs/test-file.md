@@ -136,26 +136,27 @@ element ใน iframe ใส่ `frame` เป็น CSS ของ iframe เช
 
 `thumbnail` คือที่อยู่ของภาพเล็กที่แอปถ่ายไว้ตอน record ใช้แสดงในแอปเท่านั้น ไม่มีผลต่อการ run
 
-| step         | ตัวอย่าง                                                                                             |
-| ------------ | -------------------------------------------------------------------------------------------------- |
-| `goto`       | `goto: /contact`                                                                                   |
-| `click`      | `click: { role: button, name: "ส่ง" }`                                                              |
-| `type`       | `type: { into: { label: "อีเมล" }, text: "qa@example.com" }`                                        |
-| `press`      | `press: Enter` หรือ `press: { key: Escape, into: { css: body } }`                                   |
-| `select`     | `select: { from: { label: "หัวข้อ" }, option: "สอบถาม" }`                                            |
-| `hover`      | `hover: { text: "เมนู" }`                                                                           |
-| `upload`     | `upload: { into: { label: "ไฟล์แนบ" }, files: assets/note.txt }`                                    |
-| `wait`       | `wait: 500ms` หรือ `wait: { for: { testId: list }, state: hidden }`                                 |
-| `screenshot` | `screenshot: หลังกดส่ง` หรือ `screenshot: { name: "หัวเว็บ", area: element, element: { css: header } }` |
-| `dialog`     | `dialog: accept` ดู [กล่องข้อความของ browser](#กล่องข้อความของ-browser)                                 |
-| `tab`        | `tab: 2` หรือ `tab: close` ดู [แท็บใหม่](#แท็บใหม่)                                                      |
-| `read`       | `read: { from: { testId: order }, saveAs: orderId }` ดู [เก็บค่าจากหน้าเว็บ](#เก็บค่าจากหน้าเว็บ)           |
-| `shell`      | `shell: { run: "npm run seed", saveAs: orderId }` ดู [คำสั่ง shell](#คำสั่ง-shell)                      |
-| `download`   | `download: report.csv` ดู [ไฟล์และการดาวน์โหลด](#ไฟล์และการดาวน์โหลด)                                   |
-| `file`       | `file: { path: report.csv, expect: { sizeMin: 1, contains: "order_id" } }`                         |
-| `mock`       | `mock: { route: post-login, response: error-500 }` ดู [mock API จาก Mockvia](mockvia.md)            |
-| `expectMock` | `expectMock: { route: post-login, times: 1 }` ดู [mock API จาก Mockvia](mockvia.md)                 |
-| `use`        | `use: login` พร้อม `with: { email: "${env.QA_EMAIL}" }` ดู [reusable steps](reusable-steps.md)       |
+| step          | ตัวอย่าง                                                                                             |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| `goto`        | `goto: /contact`                                                                                   |
+| `click`       | `click: { role: button, name: "ส่ง" }`                                                              |
+| `doubleClick` | `doubleClick: { text: "ซื้อนม" }`                                                                    |
+| `type`        | `type: { into: { label: "อีเมล" }, text: "qa@example.com" }`                                        |
+| `press`       | `press: Enter` หรือ `press: { key: Escape, into: { css: body } }`                                   |
+| `select`      | `select: { from: { label: "หัวข้อ" }, option: "สอบถาม" }`                                            |
+| `hover`       | `hover: { text: "เมนู" }`                                                                           |
+| `upload`      | `upload: { into: { label: "ไฟล์แนบ" }, files: assets/note.txt }`                                    |
+| `wait`        | `wait: 500ms` หรือ `wait: { for: { testId: list }, state: hidden }`                                 |
+| `screenshot`  | `screenshot: หลังกดส่ง` หรือ `screenshot: { name: "หัวเว็บ", area: element, element: { css: header } }` |
+| `dialog`      | `dialog: accept` ดู [กล่องข้อความของ browser](#กล่องข้อความของ-browser)                                 |
+| `tab`         | `tab: 2` หรือ `tab: close` ดู [แท็บใหม่](#แท็บใหม่)                                                      |
+| `read`        | `read: { from: { testId: order }, saveAs: orderId }` ดู [เก็บค่าจากหน้าเว็บ](#เก็บค่าจากหน้าเว็บ)           |
+| `shell`       | `shell: { run: "npm run seed", saveAs: orderId }` ดู [คำสั่ง shell](#คำสั่ง-shell)                      |
+| `download`    | `download: report.csv` ดู [ไฟล์และการดาวน์โหลด](#ไฟล์และการดาวน์โหลด)                                   |
+| `file`        | `file: { path: report.csv, expect: { sizeMin: 1, contains: "order_id" } }`                         |
+| `mock`        | `mock: { route: post-login, response: error-500 }` ดู [mock API จาก Mockvia](mockvia.md)            |
+| `expectMock`  | `expectMock: { route: post-login, times: 1 }` ดู [mock API จาก Mockvia](mockvia.md)                 |
+| `use`         | `use: login` พร้อม `with: { email: "${env.QA_EMAIL}" }` ดู [reusable steps](reusable-steps.md)       |
 
 ชื่อปุ่มของ `press` ใช้ตาม Playwright เช่น `Control+A` หรือ `ControlOrMeta+A` ที่ใช้ Ctrl บน Windows และ Cmd บน macOS
 

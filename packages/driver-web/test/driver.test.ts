@@ -104,6 +104,14 @@ describe("actions", () => {
     await step(log("กด Escape"));
   });
 
+  it("double-clicks, which two clicks do not do", async () => {
+    await step({ click: { css: "h1" } });
+    await step({ click: { css: "h1" } });
+    await step(log(""));
+    await step({ doubleClick: { css: "h1" } });
+    await step(log("ดับเบิลคลิกแล้ว"));
+  });
+
   it("types, selects and presses inside a field", async () => {
     await step({ type: { into: { label: "อีเมล" }, text: "qa@example.com" } });
     await step({ press: { key: "End", into: { css: "[name=email]" } } });
@@ -169,6 +177,12 @@ describe("settling before a screenshot", () => {
     await step({ click: { css: "#load-slow" } });
     await timeTaken(2000);
     await step({ expect: { css: "#loaded", text: "โหลดแล้ว" } }, 100);
+  });
+
+  it("waits for a request that a double click started", async () => {
+    await step({ doubleClick: { css: "#load-twice" } });
+    await timeTaken(2000);
+    await step({ expect: { css: "#loaded", text: "โหลดหลังดับเบิลคลิก" } }, 100);
   });
 
   it("gives up on a request that never ends, and only once", async () => {

@@ -86,6 +86,7 @@ it("records the most stable locator with two others", async () => {
   });
   await session.perform({ click: { css: "#buy" } });
   await session.perform({ click: { text: "$${x}" } });
+  await session.perform({ doubleClick: { css: "#buy" } });
   expect(done[0]).toEqual({ click: { css: "#buy" } });
   expect(session.steps).toEqual([
     {
@@ -96,6 +97,13 @@ it("records the most stable locator with two others", async () => {
       },
     },
     { click: { text: "$${x}" } },
+    {
+      doubleClick: {
+        role: "button",
+        name: "ราคา $${x}",
+        fallback: [{ testId: "buy" }, { text: "ซื้อ" }],
+      },
+    },
   ]);
 });
 

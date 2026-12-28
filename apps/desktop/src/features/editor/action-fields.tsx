@@ -523,6 +523,14 @@ export function ActionFields({
       />
     );
   }
+  if ("doubleClick" in step) {
+    return (
+      <LocatorFields
+        locator={step.doubleClick}
+        onChange={(doubleClick) => onChange({ ...step, doubleClick })}
+      />
+    );
+  }
   if ("hover" in step) {
     return (
       <LocatorFields

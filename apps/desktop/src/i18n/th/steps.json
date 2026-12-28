@@ -1,6 +1,7 @@
 {
   "goto": "เปิดหน้า {{url}}",
   "click": "คลิก{{target}}",
+  "doubleClick": "ดับเบิลคลิก{{target}}",
   "hover": "เลื่อนเมาส์ไปที่{{target}}",
   "type": "พิมพ์ {{text}} ใน{{target}}",
   "clear": "ล้างค่าใน{{target}}",

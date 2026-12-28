@@ -2,7 +2,17 @@ import type { Locator, Step, StepOf } from "@probevia/schema";
 import { latestFile } from "./used-variables.js";
 
 export const kindGroups = {
-  act: ["click", "type", "press", "select", "hover", "upload", "dialog", "tab"],
+  act: [
+    "click",
+    "doubleClick",
+    "type",
+    "press",
+    "select",
+    "hover",
+    "upload",
+    "dialog",
+    "tab",
+  ],
   check: [
     "checkVisible",
     "checkHidden",
@@ -93,6 +103,7 @@ export function kindOf(step: Step): StepKind {
   }
   if ("goto" in step) return "goto";
   if ("click" in step) return "click";
+  if ("doubleClick" in step) return "doubleClick";
   if ("type" in step) return "type";
   if ("press" in step) return "press";
   if ("select" in step) return "select";
@@ -111,6 +122,7 @@ export function kindOf(step: Step): StepKind {
 
 export function locatorOf(step: Step): Locator | undefined {
   if ("click" in step) return step.click;
+  if ("doubleClick" in step) return step.doubleClick;
   if ("hover" in step) return step.hover;
   if ("type" in step) return step.type.into;
   if ("select" in step) return step.select.from;
@@ -136,6 +148,7 @@ export function locatorOf(step: Step): Locator | undefined {
 
 export function withLocator(step: Step, locator: Locator): Step {
   if ("click" in step) return { ...step, click: locator };
+  if ("doubleClick" in step) return { ...step, doubleClick: locator };
   if ("hover" in step) return { ...step, hover: locator };
   if ("type" in step) return { ...step, type: { ...step.type, into: locator } };
   if ("select" in step) {
@@ -180,6 +193,8 @@ export function newStep(kind: StepKind, given?: Locator): Step {
       return { goto: "" };
     case "click":
       return { click: element };
+    case "doubleClick":
+      return { doubleClick: element };
     case "hover":
       return { hover: element };
     case "type":

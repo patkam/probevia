@@ -174,6 +174,10 @@ export class LiveSession {
     if ("click" in step && "click" in resolved) {
       return { ...step, click: await best(step.click, resolved.click) };
     }
+    if ("doubleClick" in step && "doubleClick" in resolved) {
+      const doubleClick = await best(step.doubleClick, resolved.doubleClick);
+      return { ...step, doubleClick };
+    }
     if ("read" in step && "read" in resolved) {
       const from = await best(step.read.from, resolved.read.from);
       return { ...step, read: { ...step.read, from } };

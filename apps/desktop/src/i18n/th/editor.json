@@ -33,6 +33,7 @@
   },
   "kind": {
     "click": "คลิก",
+    "doubleClick": "ดับเบิลคลิก",
     "type": "พิมพ์",
     "press": "กดปุ่มคีย์บอร์ด",
     "select": "เลือกใน dropdown",
