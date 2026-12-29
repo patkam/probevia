@@ -8,6 +8,7 @@ import {
   type FakeMockvia,
   startMockvia,
 } from "../../../packages/core/test/fake-mockvia.js";
+import { teamServer, token } from "../../../packages/core/test/team-server.js";
 import {
   button,
   folder,
@@ -107,6 +108,77 @@ it("says what to do when Mockvia is closed", async () => {
   await user.click(card.getByRole("button", { name: "เติมจาก mock ที่มี" }));
   expect((await card.findByRole("alert")).textContent).toMatch(
     /ต่อ Mockvia ที่ .* ไม่ได้ ให้เปิด project ใน Mockvia/,
+  );
+});
+
+it("keeps the token of a deployed Mockvia outside the project", async () => {
+  const team = await teamServer();
+  const path = await folder({
+    "probevia.config.yaml": `version: 1\nname: shop\nmockvia: { url: "${team.url}" }\n`,
+  });
+  const { user, card, kept } = await openCard(path);
+  const check = async () =>
+    user.click(card.getByRole("button", { name: "ทดสอบการเชื่อมต่อ" }));
+  await check();
+  await card.findByText(/ต้องใช้ token ให้ใส่ในหน้าตั้งค่า/);
+  await typeInto(user, card.getByLabelText("Token ของ Mockvia"), token);
+  await card.findByText("เก็บ token แล้ว");
+  expect(card.queryByText(/ต้องใช้ token/)).toBeNull();
+  expect(kept.get(team.url)).toBe(token);
+  expect(card.queryByDisplayValue(token)).toBeNull();
+  expect(
+    await readFile(join(path, "probevia.config.yaml"), "utf8"),
+  ).not.toMatch(/token/);
+  await check();
+  await card.findByText("โปรเจกต์ shop-demo มี 2 mock");
+  await user.click(card.getByRole("button", { name: "ลบ token" }));
+  await waitFor(() => expect(card.queryByText("เก็บ token แล้ว")).toBeNull());
+  expect(kept.size).toBe(0);
+  await check();
+  await card.findByText(/ต้องใช้ token ให้ใส่ในหน้าตั้งค่า/);
+});
+
+it("gives the kept token to the engine when the project opens", async () => {
+  const team = await teamServer();
+  const path = await folder({
+    "probevia.config.yaml": `version: 1\nname: shop\nenvironments: { uat: { mockvia: { url: "${team.url}/" } } }\n`,
+  });
+  const { user } = await openApp({
+    projects: [path],
+    tokens: { [team.url]: token },
+  });
+  await user.click(nav("ตั้งค่า"));
+  const card = within(
+    await screen.findByRole("region", { name: "Mockvia ตอบแทน API จริง" }),
+  );
+  await pick(user, "ตั้งค่าของ", "uat");
+  await card.findByText("เก็บ token แล้ว");
+  await user.click(card.getByRole("button", { name: "ทดสอบการเชื่อมต่อ" }));
+  await card.findByText("โปรเจกต์ shop-demo มี 2 mock");
+});
+
+it("says when the keychain cannot be read, and asks no token for this computer", async () => {
+  const path = await folder({
+    "probevia.config.yaml":
+      'version: 1\nname: shop\nmockvia: { url: "https://mock.team" }\n',
+  });
+  const { user } = await openApp({
+    projects: [path],
+    platform: {
+      readMockviaToken: async () => {
+        throw new Error("the keychain is locked");
+      },
+    },
+  });
+  await user.click(nav("ตั้งค่า"));
+  await screen.findByText("อ่าน token จาก keychain ไม่ได้");
+  await typeInto(
+    user,
+    screen.getByLabelText("URL ของ Mockvia"),
+    "http://localhost:4100",
+  );
+  await waitFor(() =>
+    expect(screen.queryByLabelText("Token ของ Mockvia")).toBeNull(),
   );
 });
 

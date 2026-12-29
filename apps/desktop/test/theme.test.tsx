@@ -51,6 +51,9 @@ it.each([
     pickSaveFile: never,
     showInFolder: never,
     openReport: never,
+    readMockviaToken: async () => null,
+    saveMockviaToken: never,
+    deleteMockviaToken: never,
     setTitle: async () => {},
     setTheme: async (theme) => {
       asked.push(theme);

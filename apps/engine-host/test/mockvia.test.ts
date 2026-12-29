@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import {
@@ -6,6 +6,7 @@ import {
   loginRoute,
   startMockvia,
 } from "../../../packages/core/test/fake-mockvia.js";
+import { teamServer, token } from "../../../packages/core/test/team-server.js";
 import { engine, folder } from "./helpers.js";
 
 const configOf = (mockvia: string) => ({
@@ -78,4 +79,39 @@ it("keeps the settings of each environment apart", async () => {
   });
   const text = await readFile(join(path, "probevia.config.yaml"), "utf8");
   expect(text).not.toContain("enabled");
+});
+
+it("uses the token that the app keeps, for that server only", async () => {
+  const team = await teamServer();
+  const path = await folder({
+    ...configOf(`mockvia: { url: "${team.url}/" }\n`),
+    "tests/a.probe.yaml":
+      "name: a\nsteps:\n  - mock: { preset: down }\n  - goto: https://shop.example.com\n",
+  });
+  const { client, next } = await engine();
+  expect(await client.call("mockvia.status", { path })).toMatchObject({
+    state: "unreachable",
+    problem: { text: expect.stringContaining("ต้องใช้ token") },
+  });
+  await client.call("mockvia.useToken", {
+    url: "https://other.team",
+    token: "other",
+  });
+  await client.call("mockvia.useToken", { url: team.url, token });
+  expect(await client.call("mockvia.status", { path })).toMatchObject({
+    state: "ready",
+    project: "shop-demo",
+  });
+  await client.call("run.start", { path, language: "th" });
+  expect(await next("testFinished")).toMatchObject({ status: "passed" });
+  expect(await next("runFinished")).toMatchObject({ status: "passed" });
+  const results = join(path, "probevia-results");
+  for (const file of await readdir(results, { recursive: true })) {
+    const bytes = await readFile(join(results, file)).catch(() => "");
+    expect(bytes.includes(token), file).toBe(false);
+  }
+  await client.call("mockvia.useToken", { url: `${team.url}/`, token: null });
+  expect(await client.call("mockvia.status", { path })).toMatchObject({
+    state: "unreachable",
+  });
 });

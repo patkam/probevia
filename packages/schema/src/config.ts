@@ -71,11 +71,27 @@ const targetsSchema = z.record(
 
 export const interceptPattern = /^(https?:\/\/|\*)/i;
 
+export const mockviaTokenPattern = /^\$\{env\.([A-Za-z_]\w*)\}$/;
+
+const thisComputer = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/i;
+
+export function isOnThisComputer(url: string): boolean {
+  return URL.canParse(url) && thisComputer.test(new URL(url).hostname);
+}
+
 export const mockviaSchema = z.strictObject({
   enabled: z.boolean().optional().describe("false คือไม่ใช้ Mockvia ไม่ใส่คือ true"),
   url: nonEmptyString
     .optional()
     .describe("control API ของ Mockvia ไม่ใส่คือ http://127.0.0.1:4100"),
+  token: z
+    .string()
+    .regex(
+      mockviaTokenPattern,
+      "ต้องอ่านจาก environment variable เช่น ${env.MOCKVIA_TOKEN} ห้ามใส่ token ลงในไฟล์นี้",
+    )
+    .optional()
+    .describe("token ของ Mockvia ที่ deploy ไว้ เช่น ${env.MOCKVIA_TOKEN}"),
   intercept: z
     .array(nonEmptyString)
     .optional()

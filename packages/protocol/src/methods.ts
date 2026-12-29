@@ -119,6 +119,10 @@ export const methodParams = {
     path,
     environment: nonEmptyString.optional(),
   }),
+  "mockvia.useToken": z.strictObject({
+    url: nonEmptyString,
+    token: nonEmptyString.nullable(),
+  }),
   "project.create": z.strictObject({
     location: path,
     name: nonEmptyString,
@@ -342,6 +346,7 @@ export interface MethodResults {
   "environment.copy": null;
   "mcp.latestLog": { file: string | null };
   "mockvia.status": MockviaStatus;
+  "mockvia.useToken": null;
   "project.create": ProjectSummary;
   "project.watch": null;
   "project.runs": RunPage;

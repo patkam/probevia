@@ -1,8 +1,7 @@
-import { EventEmitter } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Step } from "@probevia/schema";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import {
   compilePatterns,
   type Driver,
@@ -10,134 +9,26 @@ import {
   type InterceptedReply,
   LiveSession,
   loadProject,
-  type PrepareOptions,
   patternOf,
-  prepareRun,
   RecordingSession,
-  type RequestInterceptor,
-  type RunEvents,
-  type RunOptions,
   run,
   type WatchOptions,
 } from "../src/index.js";
-import {
-  cartRoute,
-  type FakeMockvia,
-  type FakeMockviaOptions,
-  loginRoute,
-  startMockvia,
-} from "./fake-mockvia.js";
+import { cartRoute, loginRoute, startMockvia } from "./fake-mockvia.js";
 import { failure, project } from "./helpers.js";
-
-const servers: FakeMockvia[] = [];
-
-afterEach(async () => {
-  await Promise.all(servers.splice(0).map((server) => server.close()));
-});
-
-async function mockvia(options?: FakeMockviaOptions) {
-  const server = await startMockvia(options);
-  servers.push(server);
-  return server;
-}
-
-interface Sent {
-  method?: string;
-  url: string;
-  body?: unknown;
-  type?: string;
-}
-
-const api = "https://api.example.com";
-const right = { username: "demo", password: "1234" };
-const login = (body: unknown = right): Sent => ({
-  method: "POST",
-  url: `${api}/login`,
-  body,
-});
-
-function send(
-  interceptor: RequestInterceptor | undefined,
-  { method = "GET", url, body, type = "application/json" }: Sent,
-): Promise<InterceptedReply> | undefined {
-  if (!interceptor?.matches(url)) return undefined;
-  return interceptor.handle({
-    method,
-    url,
-    headers: { "content-type": type, host: "api.example.com", ":path": "/" },
-    ...(body === undefined
-      ? {}
-      : {
-          body: Buffer.from(
-            typeof body === "string" ? body : JSON.stringify(body),
-          ),
-        }),
-  });
-}
-
-function browser(pages: Record<string, Sent[]>) {
-  const replies: (InterceptedReply | undefined)[] = [];
-  const driver: Driver = {
-    open: async ({ intercept }) => ({
-      execute: async (step) => {
-        if (!("goto" in step)) return;
-        for (const sent of pages[step.goto] ?? []) {
-          replies.push(await send(intercept, sent));
-        }
-      },
-      screenshot: async () => new Uint8Array(),
-      close: async () => {},
-    }),
-  };
-  return { driver, replies };
-}
-
-const configOf = (url: string, extra = "") => `version: 1
-name: shop
-targets: { web: { baseUrl: "https://shop.example.com" } }
-settings: { timeout: 300ms, capture: { screenshots: off } }
-mockvia:
-  url: ${url}
-  intercept: ["${api}/**"]
-${extra}`;
-
-interface RunSetup {
-  url: string;
-  steps: string;
-  config?: string;
-  test?: string;
-  files?: Record<string, string>;
-  options?: Partial<PrepareOptions>;
-}
-
-async function prepare({ url, steps, config, test, files, options }: RunSetup) {
-  const cwd = await project({
-    "probevia.config.yaml": configOf(url, config),
-    "tests/a.probe.yaml": `name: a\n${test ?? ""}steps:\n${steps}`,
-    ...files,
-  });
-  return prepareRun({ cwd, ...options });
-}
-
-async function runWith(
-  setup: RunSetup,
-  pages: Record<string, Sent[]> = {},
-  options: RunOptions = {},
-) {
-  const { driver, replies } = browser(pages);
-  const events: RunEvents = new EventEmitter();
-  const warnings: string[] = [];
-  events.on("warning", (message) => warnings.push(message));
-  const result = await run(await prepare(setup), driver, {
-    events,
-    ...options,
-  });
-  return { result, test: result.tests[0], replies, warnings };
-}
-
-const open = '  - goto: "/"\n';
-const at = "https://shop.example.com/";
-const pages = (...sent: Sent[]) => ({ "/": sent, [at]: sent });
+import {
+  api,
+  browser,
+  configOf,
+  login,
+  mockvia,
+  open,
+  pages,
+  prepare,
+  right,
+  runWith,
+  send,
+} from "./mocked-run.js";
 
 it("answers the requests of the page and says which mock answered", async () => {
   const { url, calls } = await mockvia();
@@ -475,6 +366,7 @@ it("fails the test when Mockvia stops before it starts or ends", async () => {
   });
   expect(after.test?.status).toBe("failed");
   expect(after.warnings).toEqual([
+    expect.stringContaining("ไม่มี session"),
     expect.stringContaining("อ่าน coverage ของ mock ไม่ได้"),
   ]);
 });

@@ -212,7 +212,7 @@ test ที่ AI บันทึกมี `needsReview: true` และยั�
 | `save_test`                                                 | บันทึก step ที่ทำเป็นไฟล์ใหม่ใน `tests/` ไม่เขียนทับไฟล์เดิม                                           |
 | `list_tests`, `run_tests`, `get_results`                    | ดูรายการ test, run และอ่านผล ถ้า run นานกว่า 40 วินาที AI จะเรียก `get_results` ต่อจนจบ            |
 | `mockvia_list_routes`, `mockvia_match`                      | ดู mock, response และ preset ใน [Mockvia](mockvia.md) และถามว่า request หนึ่งจะได้ response ไหน |
-| `mockvia_override`, `mockvia_apply_preset`, `mockvia_reset` | ตั้ง response หรือ preset ที่ Mockvia ใช้ และยกเลิก                                               |
+| `mockvia_override`, `mockvia_apply_preset`, `mockvia_reset` | ตั้ง response หรือ preset ให้หน้าเว็บที่ AI เปิดอยู่ และยกเลิก                                         |
 | `create_project`, `add_target`                              | สร้าง project ใหม่ในโฟลเดอร์ของ `--projects-dir` (ปกติคือโฟลเดอร์ project) และเพิ่มเว็บเป้าหมาย      |
 
 `--env <name>` เลือก environment ที่ AI ใช้

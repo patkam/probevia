@@ -28,9 +28,27 @@ The app has the same settings on the **Settings** page. **Fill from the mocks** 
 
 If Mockvia is closed, the tests that use it fail at once and tell you to open it. A test with `mockvia: off` still runs.
 
+## Share one Mockvia with your team
+
+A Mockvia that your team runs on a server needs a token. In the app, open **Settings**, enter the address of the server in **Mockvia URL**, and enter the token below it. The app keeps the token in the keychain of your computer, not in the project.
+
+For the command line and CI, put the token in an environment variable or in `.env`, and name it in `probevia.config.yaml`. A token written in this file is refused.
+
+```yaml
+mockvia:
+  url: https://control.mock.team
+  token: ${env.MOCKVIA_TOKEN}
+  intercept:
+    - https://api.example.com/**
+```
+
+Everyone can run tests at the same time. Each test has its own responses and state, so nobody changes the answers of someone else.
+
+This needs a Mockvia newer than 0.1.0. Such a Mockvia on your own computer also keeps tests apart, with nothing to set. With 0.1.0, run one set of tests at a time.
+
 ## Choose an answer
 
-Without a step, the matchers in Mockvia choose the response. A `mock` step sets one response, or a preset of several, until the test ends.
+Without a step, the matchers in Mockvia choose the response. A `mock` step sets one response, or a preset of several, until the test ends. It changes nothing for other tests. A response that you forced in the Mockvia app does not reach tests that have their own session, so use this step instead.
 
 <Example file="tests/steps/mock.probe.yaml" />
 
@@ -52,6 +70,7 @@ If Mockvia found that a response no longer matches the real API, the run warns y
 
 ## Limits
 
-- Only calls from the browser are sent to Mockvia. For calls between servers, set the base URL of the API on your server to the mock server of Mockvia, such as `http://127.0.0.1:4000`. `expectMock` sees these calls too.
+- Only calls from the browser are sent to Mockvia. For calls between servers, set the base URL of the API on your server to the mock server of Mockvia, such as `http://127.0.0.1:4000`. `expectMock` sees these calls too, but only on a Mockvia on your computer. A `mock` step changes them only when the Mockvia is version 0.1.0.
 - Calls made by a service worker, WebSocket messages and code of your own in `.probe.ts` files are not sent to Mockvia.
-- Do not run two test runs against one Mockvia at the same time. They would change the responses of each other.
+- With Mockvia 0.1.0, or for tests with `resetState: false` on your own computer, do not run two test runs against one Mockvia at the same time. They would change the responses of each other.
+- A team server that uses `--mock-token` does not work with Probevia yet.

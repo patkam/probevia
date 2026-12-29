@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   type EnvironmentVariables,
   loadProject,
+  newMockviaSession,
   ProbeviaError,
   type ProjectContext,
   refusalFor,
@@ -26,6 +27,7 @@ const notReviewed =
 
 export class Workspace {
   readonly secrets = new SecretRegistry();
+  readonly mockviaSession = newMockviaSession();
   readonly dir: string;
   readonly projectsDir: string;
   readonly processEnv: EnvironmentVariables;

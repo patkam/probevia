@@ -371,6 +371,28 @@ export const english: Readonly<Record<string, string>> = {
   "Mockvia ตอบ HTTP {0}: {1}": "Mockvia answered HTTP {0}: {1}",
   "ต่อ Mockvia ที่ {0} ไม่ได้ ให้เปิด project ใน Mockvia แล้วกดเริ่ม mock server หรือสั่ง mockvia serve ถ้าใช้ port อื่นให้แก้ mockvia.url ใน probevia.config.yaml":
     "Mockvia at {0} could not be reached. Open the project in Mockvia and start its mock server, or run mockvia serve. If it uses another port, change mockvia.url in probevia.config.yaml",
+  "ต่อ Mockvia ที่ {0} ไม่ได้ ให้ตรวจว่า mockvia.url ถูกต้อง เครื่องนี้เข้า network ของ server ได้ และ server เปิดอยู่":
+    "Mockvia at {0} could not be reached. Check that mockvia.url is right, that this computer can reach the network of the server, and that the server is running",
+  "Mockvia ที่ {0} ต้องใช้ token ให้ใส่ในหน้าตั้งค่าของแอป Probevia หรือตั้ง {1} ใน .env แล้วใส่ mockvia.token: ${env.{2}} ใน probevia.config.yaml":
+    "Mockvia at {0} needs a token. Enter it on the Settings page of the Probevia app, or set {1} in .env and add mockvia.token: ${env.{2}} to probevia.config.yaml",
+  "token ของ Mockvia ที่ {0} ไม่ถูกต้อง ให้ขอ token ล่าสุดจากคนที่ดูแล server แล้วใส่ใหม่":
+    "The token of Mockvia at {0} is wrong. Ask the person who runs the server for the latest token and enter it again",
+  "token ของ Mockvia ใช้ไม่ได้ ต้องเป็นตัวอักษรอังกฤษ ตัวเลข และเครื่องหมาย ไม่มีเว้นวรรค ให้คัดลอกมาใหม่":
+    "The token of Mockvia cannot be used. It must have only English letters, digits and symbols, without spaces. Copy it again",
+  "ต้องอ่านจาก environment variable เช่น ${env.MOCKVIA_TOKEN} ห้ามใส่ token ลงในไฟล์นี้":
+    "must be read from an environment variable, such as ${env.MOCKVIA_TOKEN}. Do not write the token in this file",
+  "Mockvia ที่ {0} เป็นรุ่นเก่าที่ไม่มี session ให้คนที่ดูแล server อัปเดต Mockvia ก่อน เพื่อไม่ให้ test ของแต่ละคนทับกัน":
+    "Mockvia at {0} is an older version without sessions. Ask the person who runs the server to update Mockvia first, so that the tests of different people do not disturb each other",
+  "Mockvia ที่ {0} บอกว่า mock server อยู่ที่ {1} ซึ่งเครื่องอื่นเข้าไม่ได้ ให้คนที่ดูแล server ตั้ง --public-url":
+    "Mockvia at {0} says that its mock server is at {1}, which other computers cannot reach. Ask the person who runs the server to set --public-url",
+  "ต่อ mock server ของ Mockvia ที่ {0} ไม่ได้ ให้คนที่ดูแล server ตรวจว่าเปิด port นี้ และ --public-url ถูกต้อง":
+    "The mock server of Mockvia at {0} could not be reached. Ask the person who runs the server to check that this port is open and that --public-url is right",
+  "mock server ของ Mockvia ที่ {0} ต้องใช้ token ของ mock ซึ่ง Probevia ยังส่งให้ไม่ได้ ให้คนที่ดูแล server เอา --mock-token ออก":
+    "The mock server of Mockvia at {0} needs a token for the mocks, which Probevia cannot send yet. Ask the person who runs the server to remove --mock-token",
+  "Mockvia มี response ที่ตั้งค้างไว้ก่อน run คือ {0} แต่ test ไม่ได้ response นี้ เพราะแต่ละ test ใช้ session ของตัวเอง ถ้าต้องการ ให้ใส่ step mock ใน test":
+    "Mockvia already had responses set before the run: {0}. The tests do not get them, because each test uses a session of its own. To use them, add a mock step to the test",
+  "Mockvia รุ่นนี้ไม่มี session จึงยัง run ได้ทีละชุด ถ้ามี run อื่นใช้ Mockvia ตัวนี้พร้อมกัน step mock จะเปลี่ยน response ของกันและกัน":
+    "This version of Mockvia has no sessions, so only one run can use it at a time. If another run uses this Mockvia at the same time, their mock steps change the responses of each other",
   "{0} ไม่ใช่ control API ของ Mockvia ให้ตรวจ mockvia.url ใน probevia.config.yaml":
     "{0} is not the control API of Mockvia. Check mockvia.url in probevia.config.yaml",
   'Mockvia ใช้ preset "{0}" อยู่ก่อน run test จะได้ response ตาม preset นี้':

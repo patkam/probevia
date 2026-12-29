@@ -8,6 +8,7 @@ export interface ForwardedReply {
   body: Uint8Array;
 }
 
+const sessionHeader = "x-mockvia-session";
 const notForwarded = new Set([
   "accept-encoding",
   "connection",
@@ -38,12 +39,17 @@ export function pathOf(url: string): string {
   return `${pathname}${search}`;
 }
 
+export interface ForwardOptions {
+  signal: AbortSignal;
+  session?: string | undefined;
+}
+
 export function forwardRequest(
   server: string,
   { method, url, headers, body }: InterceptedRequest,
-  signal: AbortSignal,
+  { signal, session }: ForwardOptions,
 ): Promise<ForwardedReply> {
-  const target = new URL(pathOf(url), server);
+  const target = new URL(`${server.replace(/\/+$/, "")}${pathOf(url)}`);
   const { request } = target.protocol === "https:" ? https : http;
   return new Promise((resolve, reject) => {
     const sent = request(
@@ -53,6 +59,7 @@ export function forwardRequest(
         signal,
         headers: {
           ...headersToSend(headers),
+          ...(session === undefined ? {} : { [sessionHeader]: session }),
           ...(body ? { "content-length": String(body.byteLength) } : {}),
         },
       },

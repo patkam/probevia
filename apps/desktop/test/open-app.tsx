@@ -98,6 +98,7 @@ interface OpenOptions extends Partial<EngineOptions> {
   language?: "th" | "en";
   platform?: Partial<Platform>;
   stayOnDashboard?: boolean;
+  tokens?: Record<string, string>;
 }
 
 export async function openApp(options: OpenOptions = {}) {
@@ -107,10 +108,12 @@ export async function openApp(options: OpenOptions = {}) {
     language,
     platform,
     stayOnDashboard,
+    tokens,
     ...engine
   } = options;
   const token = "token";
   const servers: EngineServer[] = [];
+  const kept = new Map(Object.entries(tokens ?? {}));
   const state = {
     projects: projects.map((path) => ({ path, name: "shop" })),
     current: projects[0],
@@ -183,6 +186,13 @@ export async function openApp(options: OpenOptions = {}) {
         openReport: async (path) => {
           calls.reports.push(path);
         },
+        readMockviaToken: async (server) => kept.get(server) ?? null,
+        saveMockviaToken: async (server, token) => {
+          kept.set(server, token);
+        },
+        deleteMockviaToken: async (server) => {
+          kept.delete(server);
+        },
         setTheme: async (theme) => {
           calls.theme = theme;
         },
@@ -200,7 +210,7 @@ export async function openApp(options: OpenOptions = {}) {
   if (!stayOnDashboard && screen.queryByRole("navigation")) {
     await user.click(nav(language === "en" ? "Tests" : "เทสต์ทั้งหมด"));
   }
-  return { ...app, calls, servers, user };
+  return { ...app, calls, kept, servers, user };
 }
 
 export async function button(name: string | RegExp) {

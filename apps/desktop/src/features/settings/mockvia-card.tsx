@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useCall } from "../../app/engine.js";
 import { useAttempt } from "../../app/failures.js";
 import { useLanguage } from "../../app/language.js";
+import { needsToken } from "../../app/mockvia-tokens.js";
 import { Button, LinkButton } from "../../components/ui/button.js";
 import { Card, Notice } from "../../components/ui/card.js";
 import { Chip } from "../../components/ui/chip.js";
@@ -13,6 +14,7 @@ import { SavedInput } from "../../components/ui/input.js";
 import { Select } from "../../components/ui/select.js";
 import { Tick } from "../../components/ui/tick.js";
 import { useChecks } from "../projects/checks.js";
+import { MockviaToken } from "./mockvia-token.js";
 import { Line, NewEntry, type SectionProps } from "./parts.js";
 
 const defaultUrl = "http://127.0.0.1:4100";
@@ -205,6 +207,13 @@ export function MockviaCard({
               onSave={(value) => change("url", value)}
             />
           </Line>
+          {needsToken(url) && (
+            <MockviaToken
+              key={url}
+              url={url}
+              onChanged={() => setStatus(undefined)}
+            />
+          )}
           <Patterns
             patterns={intercept}
             filling={filling}

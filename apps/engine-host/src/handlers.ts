@@ -43,6 +43,7 @@ import { toProblem } from "./failures.js";
 import type { FileShare } from "./file-share.js";
 import { latestMcpLog } from "./mcp.js";
 import { readMockvia } from "./mockvia.js";
+import { TokenStore } from "./mockvia-tokens.js";
 import {
   importRows,
   readPools,
@@ -88,9 +89,10 @@ export function createHandlers(
   files: FileShare,
 ): MethodHandlers {
   const { processEnv, driver, version, cli } = options;
-  const runs = new RunService(driver, processEnv, send);
-  const recorder = new Recorder(driver, processEnv, send);
-  const debug = new DebugService(driver, processEnv, send);
+  const tokens = new TokenStore();
+  const runs = new RunService(driver, processEnv, send, tokens.find);
+  const recorder = new Recorder(driver, processEnv, send, tokens.find);
+  const debug = new DebugService(driver, processEnv, send, tokens.find);
   const watcher = new ProjectWatcher((path) =>
     send({ type: "projectChanged", path }),
   );
@@ -108,7 +110,11 @@ export function createHandlers(
     "mcp.latestLog": async ({ path }) => ({
       file: await latestMcpLog(path, processEnv),
     }),
-    "mockvia.status": (params) => readMockvia(params, processEnv),
+    "mockvia.status": (params) => readMockvia(params, processEnv, tokens.find),
+    "mockvia.useToken": async ({ url, token }) => {
+      tokens.use(url, token);
+      return null;
+    },
     "project.update": ({ path, changes }) =>
       inTurn(async () => {
         await changeSettings(path, changes);
