@@ -33,7 +33,7 @@ mockvia:
 
 เมื่อ Mockvia มี session แต่ละ test ได้ session ของตัวเอง ทั้ง override, preset และ state จึงไม่ปนกับ test อื่น หลายคนหรือหลาย terminal run พร้อมกันกับ Mockvia ตัวเดียวได้ ไม่ต้องตั้งค่าเพิ่ม ภายใน run เดียว test ยังทำงานทีละตัว
 
-- ต้องใช้ Mockvia ที่ใหม่กว่า 0.1.0 รุ่น 0.1.0 ยังใช้ได้เหมือนเดิมแต่ต้อง run ทีละชุด และ run ที่มี step `mock` จะเตือนเรื่องนี้
+- ต้องใช้ Mockvia 0.2.0 ขึ้นไป รุ่น 0.1.0 ยังใช้ได้เหมือนเดิมแต่ต้อง run ทีละชุด และ run ที่มี step `mock` จะเตือนเรื่องนี้
 - response ที่บังคับไว้ในแอป Mockvia ไม่มีผลกับ test ให้ใส่ step `mock` ใน test แทน Probevia เตือนเมื่อพบ
 - บน Mockvia ในเครื่อง test ที่ตั้ง `resetState: false` และ project ที่ `intercept` ว่าง ใช้ค่ากลางร่วมกัน จึงต้อง run ทีละชุด
 
