@@ -62,7 +62,11 @@ async function settle(page: Page, timeout: number): Promise<void> {
 
 function oftenLoadsData(step: Step): boolean {
   return (
-    "click" in step || "press" in step || "select" in step || "upload" in step
+    "click" in step ||
+    "doubleClick" in step ||
+    "press" in step ||
+    "select" in step ||
+    "upload" in step
   );
 }
 

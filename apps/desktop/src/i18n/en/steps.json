@@ -1,6 +1,7 @@
 {
   "goto": "Open {{url}}",
   "click": "Click {{target}}",
+  "doubleClick": "Double-click {{target}}",
   "hover": "Hover over {{target}}",
   "type": "Type {{text}} in {{target}}",
   "clear": "Clear {{target}}",

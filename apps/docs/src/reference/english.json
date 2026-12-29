@@ -14,6 +14,7 @@
   "ชื่อ sheet ของไฟล์ .xlsx ถ้าไม่ใส่จะใช้ sheet แรก": "Sheet of the .xlsx file. The first sheet if left out",
   "เปิดหน้าเว็บ ใส่ path หรือ URL เต็ม": "Opens a page. Takes a path or a full URL",
   "คลิก element": "Clicks an element",
+  "ดับเบิลคลิก element": "Double-clicks an element",
   "พิมพ์ข้อความลงในช่อง": "Types text into a field",
   "กดปุ่มคีย์บอร์ด เช่น Enter หรือ Control+A": "Presses a key, such as Enter or Control+A",
   "เลือกค่าใน dropdown": "Picks an option in a dropdown",

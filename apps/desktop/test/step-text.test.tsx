@@ -13,6 +13,7 @@ const mail = { label: "Email" };
 const sentences: [Step, string, string][] = [
   [{ goto: "/cart" }, "เปิดหน้า /cart", "Open /cart"],
   [{ click: save }, "คลิกปุ่ม Save", "Click the button Save"],
+  [{ doubleClick: save }, "ดับเบิลคลิกปุ่ม Save", "Double-click the button Save"],
   [
     { hover: { role: "img", name: "Logo" } },
     "เลื่อนเมาส์ไปที่ img Logo",

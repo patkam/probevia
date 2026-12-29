@@ -36,6 +36,7 @@
   },
   "kind": {
     "click": "Click",
+    "doubleClick": "Double-click",
     "type": "Type",
     "press": "Press a key",
     "select": "Select in a dropdown",

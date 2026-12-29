@@ -66,6 +66,9 @@ export function describeStep(step: Step): string {
   const name = stepNameOf(step);
   if ("goto" in step) return `goto ${step.goto}`;
   if ("click" in step) return `click ${describeLocator(step.click)}`;
+  if ("doubleClick" in step) {
+    return `doubleClick ${describeLocator(step.doubleClick)}`;
+  }
   if ("hover" in step) return `hover ${describeLocator(step.hover)}`;
   if ("type" in step) {
     return `type "${step.type.text}" → ${describeLocator(step.type.into)}`;

@@ -50,6 +50,7 @@ setTimeout(() => { late.textContent = 'รหัส 77' }, 400)</script>`,
   "/closing": `<h1>กำลังปิด</h1><p id="none"></p>
 <script>setTimeout(() => window.close(), 600)</script>`,
   "/pay": `<h1>ชำระเงิน</h1><button onclick="window.close()">ยืนยัน</button>
+<p ondblclick="window.close()">ปิดเมื่อดับเบิลคลิก</p>
 <script>addEventListener("keydown", ({ key }) => key === "Escape" && window.close())</script>`,
 };
 
@@ -222,6 +223,12 @@ it(
       },
     );
     await run(heading("ร้านค้า"));
+    await run(
+      click("จ่ายเงิน"),
+      { tab: 2 },
+      { doubleClick: { text: "ปิดเมื่อดับเบิลคลิก" } },
+      heading("ร้านค้า"),
+    );
     await run(click("จ่ายเงิน"), { tab: 2 }, heading("ชำระเงิน"));
     await run({ press: "Escape" }, heading("ร้านค้า"));
     await expect(run(300, { tab: 2 })).rejects.toThrow(
