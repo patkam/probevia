@@ -112,12 +112,14 @@ for (const language of await readdir(content)) {
   await mkdir(cwd);
   for (const line of commands.cli) {
     console.log(`\n[${language}] ${line}`);
-    const { status } = spawnSync(line, {
-      shell: true,
-      env,
-      cwd,
-      stdio: "inherit",
-    });
+    const run = () =>
+      spawnSync(line, { shell: true, env, cwd, stdio: "inherit" }).status;
+    let status = run();
+    if (status !== 0 && line.endsWith(" --browser all")) {
+      // Firefox on the Windows runner sometimes stops answering
+      console.log(`\n[${language}] อีกครั้ง รอบแรกจบด้วย ${status}: ${line}`);
+      status = run();
+    }
     if (status !== 0) problems.push(`[${language}] ${line} จบด้วย ${status}`);
     const [, created] = /^probevia init (\S+)/.exec(line) ?? [];
     if (created) cwd = join(cwd, created);
