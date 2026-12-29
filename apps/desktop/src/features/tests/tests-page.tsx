@@ -29,9 +29,15 @@ import { TestActions } from "./test-actions.js";
 const everything = "*";
 const noFilters: TestFilters = { search: "" };
 
-export function TestDescription({ test }: { test: TestSummary }) {
+export function TestDescription({
+  test,
+  steps = test.steps,
+}: {
+  test: TestSummary;
+  steps?: readonly unknown[] | undefined;
+}) {
   const { t } = useTranslation("tests");
-  const { steps, needsReview, runsCommands } = test;
+  const { needsReview, runsCommands } = test;
   const notes = [
     steps ? t("steps", { count: steps.length }) : t("typescript"),
     ...(needsReview ? [t("needsReview")] : []),

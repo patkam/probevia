@@ -17,6 +17,9 @@
   "removeShort": "Delete",
   "noSteps": "No steps yet. Add one with the buttons below.",
   "addStep": "Add a step",
+  "addsAtEnd": "New steps go to the end. To insert one, select the step before it.",
+  "addsAfter": "New steps go after step {{number}}",
+  "addsAfterIn": "New steps go after step {{number}} · {{phase}}",
   "group": {
     "act": "Click or type",
     "check": "Check",
