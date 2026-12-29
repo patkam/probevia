@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: patkam/mockvia
-          ref: c04d7df5f55b665d340af830b25edf1ef7cd144b
+          ref: fb66a6dbd9cc268dcfb4ff59bf41a2c6229e8226
           path: mockvia
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
@@ -104,6 +104,14 @@ jobs:
           for round in 1 2 3 4 5 6 7 8 9 10; do
             pnpm probevia run examples/mockvia/tests --browser chromium --reporter dot
           done
+      - name: every test at the same time, with responses that differ
+        run: |
+          runs=()
+          for test in examples/mockvia/tests/*.probe.yaml; do
+            pnpm probevia run "$test" --browser chromium --reporter dot &
+            runs+=($!)
+          done
+          for run in "${runs[@]}"; do wait "$run"; done
       - uses: actions/upload-artifact@v5
         if: always()
         with:

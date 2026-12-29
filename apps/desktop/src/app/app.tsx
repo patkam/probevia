@@ -7,6 +7,7 @@ import { DebugProvider } from "./debugging.js";
 import { DraftsProvider } from "./drafts.js";
 import { EngineProvider } from "./engine.js";
 import { Layout } from "./layout.js";
+import { MockviaTokens } from "./mockvia-tokens.js";
 import { NavigationProvider } from "./navigation.js";
 import { type Platform, PlatformContext } from "./platform.js";
 import { ProjectWatch } from "./project-watch.js";
@@ -47,6 +48,7 @@ export function App({
                       <UpdatesProvider>
                         <ProjectWatch />
                         <BrowserWatch />
+                        <MockviaTokens />
                         <Layout />
                       </UpdatesProvider>
                     </NavigationProvider>

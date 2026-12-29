@@ -36,6 +36,7 @@ export interface LiveSessionOptions {
   driver: Driver;
   baseUrl?: string;
   refuseNavigation?: RefuseNavigation;
+  mockviaSession?: string;
   saveScreenshot(name: string, png: Uint8Array): Promise<void>;
 }
 
@@ -58,9 +59,10 @@ export class LiveSession {
   }
 
   static async open(options: LiveSessionOptions): Promise<LiveSession> {
-    const { project, driver, baseUrl, refuseNavigation } = options;
+    const { project, driver, baseUrl, refuseNavigation, mockviaSession } =
+      options;
     const { config } = project;
-    const mocks = await openLiveMocks(config);
+    const mocks = await openLiveMocks(config, mockviaSession);
     const session = await driver.open({
       config,
       testFile: config.root,

@@ -31,6 +31,9 @@ export interface Platform {
   pickSaveFile(name: string): Promise<string | undefined>;
   showInFolder(path: string): Promise<void>;
   openReport(path: string): Promise<void>;
+  readMockviaToken(server: string): Promise<string | null>;
+  saveMockviaToken(server: string, token: string): Promise<void>;
+  deleteMockviaToken(server: string): Promise<void>;
   setTitle(title: string): Promise<void>;
   setTheme(theme: Theme): Promise<void>;
   appVersion(): Promise<AppVersion>;

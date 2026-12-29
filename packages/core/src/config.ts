@@ -7,6 +7,7 @@ import {
   interceptPattern,
   type MockviaSettings,
   mockviaSchema,
+  mockviaTokenPattern,
   type PoolSettings,
   type ProjectConfig,
   poolSettingsSchema,
@@ -30,6 +31,8 @@ import {
 } from "./variables.js";
 import { YamlSource } from "./yaml-source.js";
 
+const sendableToken = /^[!-~]+$/;
+
 export const configFileName = "probevia.config.yaml";
 
 export interface ResolvedSettings {
@@ -46,6 +49,8 @@ export interface ResolvedSettings {
 
 export interface ResolvedMockvia {
   url: string;
+  token?: string;
+  tokenName?: string;
   intercept: string[];
   strict: boolean;
   resetState: boolean;
@@ -81,7 +86,10 @@ export interface ProjectOptions {
   defaultBrowser?: Browser;
   processEnv?: EnvironmentVariables;
   secrets?: SecretRegistry;
+  mockviaTokens?: MockviaTokens;
 }
+
+export type MockviaTokens = (url: string) => string | undefined;
 
 export const defaultSettings: ResolvedSettings = {
   browser: "chromium",
@@ -236,11 +244,31 @@ export function parseConfig(file: string, text: string) {
   return { source, config: result.data };
 }
 
+function resolveToken(
+  name: string | undefined,
+  url: string,
+  { env, secrets }: VariableScope,
+  tokens: MockviaTokens | undefined,
+): Pick<ResolvedMockvia, "token" | "tokenName"> & { problem?: string } {
+  const written = name === undefined ? undefined : env[name]?.trim();
+  const token = written || tokens?.(url);
+  const named = name === undefined ? {} : { tokenName: name };
+  if (!token) return named;
+  secrets.add("token", token);
+  return sendableToken.test(token)
+    ? { ...named, token }
+    : {
+        problem:
+          "token ของ Mockvia ใช้ไม่ได้ ต้องเป็นตัวอักษรอังกฤษ ตัวเลข และเครื่องหมาย ไม่มีเว้นวรรค ให้คัดลอกมาใหม่",
+      };
+}
+
 function resolveMockvia(
   source: YamlSource,
   config: ProjectConfig,
   chosen: string | undefined,
   scope: VariableScope,
+  tokens: MockviaTokens | undefined,
 ): { mockvia?: ResolvedMockvia; diagnostics: Diagnostic[] } {
   const layers: [Path, MockviaSettings | undefined][] = [
     [["mockvia"], config.mockvia],
@@ -251,8 +279,16 @@ function resolveMockvia(
   ];
   const diagnostics: Diagnostic[] = [];
   let merged: MockviaSettings | undefined;
-  for (const [path, settings] of layers) {
-    if (!settings) continue;
+  let tokenAt: { name: string | undefined; path: Path } | undefined;
+  for (const [path, layer] of layers) {
+    if (!layer) continue;
+    const { token: text, ...settings } = layer;
+    if (text !== undefined) {
+      tokenAt = {
+        name: mockviaTokenPattern.exec(text)?.[1],
+        path: [...path, "token"],
+      };
+    }
     const resolved = interpolate(settings, scope, source, path);
     diagnostics.push(...resolved.diagnostics);
     const { url, intercept = [] } = resolved.value;
@@ -282,7 +318,14 @@ function resolveMockvia(
     strict = false,
     resetState = true,
   } = merged;
-  return { mockvia: { url, intercept, strict, resetState }, diagnostics };
+  const { problem, ...token } = resolveToken(tokenAt?.name, url, scope, tokens);
+  if (problem !== undefined) {
+    diagnostics.push(source.at(tokenAt?.path ?? ["mockvia"], problem));
+  }
+  return {
+    mockvia: { url, ...token, intercept, strict, resetState },
+    diagnostics,
+  };
 }
 
 export async function loadProject(
@@ -362,6 +405,7 @@ export async function loadProject(
     config,
     chosen,
     scope,
+    options.mockviaTokens,
   );
   const diagnostics = [
     ...[base, overridden, variables].flatMap((result) => result.diagnostics),

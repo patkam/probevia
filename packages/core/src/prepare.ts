@@ -8,7 +8,11 @@ import {
   type TestFile,
 } from "@probevia/schema";
 import { CallSource } from "./call-site.js";
-import { loadProject, type ProjectContext } from "./config.js";
+import {
+  loadProject,
+  type MockviaTokens,
+  type ProjectContext,
+} from "./config.js";
 import {
   type DataRow,
   type DataTable,
@@ -65,6 +69,7 @@ export interface PrepareOptions {
   defaultBrowser?: Browser;
   processEnv?: EnvironmentVariables;
   secrets?: SecretRegistry;
+  mockviaTokens?: MockviaTokens;
 }
 
 export interface ExpandedCall {

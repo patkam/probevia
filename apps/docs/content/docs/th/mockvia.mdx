@@ -5,7 +5,7 @@ description: ทดสอบหน้าจอตอน API ช้า ตอบ�
 
 [Mockvia](https://github.com/patkam/mockvia) เป็นแอปฟรีอีกตัวที่ตอบ API ด้วย response ที่คุณเลือก ระหว่างรันเทสต์ Probevia จะส่ง request ของหน้าเว็บไปที่ Mockvia โดยไม่ต้องแก้ตัวเว็บ
 
-Mockvia ยังไม่มีตัวติดตั้ง วิธี build จาก source อยู่ใน README ของ Mockvia
+ดาวน์โหลด Mockvia สำหรับ Windows หรือ macOS ได้จาก[หน้า Releases](https://github.com/patkam/mockvia/releases) หรือลงเฉพาะคำสั่งด้วย `npm install --global @mockvia/cli`
 
 ## เปิดใช้
 
@@ -28,9 +28,27 @@ mockvia:
 
 ถ้า Mockvia ปิดอยู่ เทสต์ที่ใช้ Mockvia จะพังทันทีและบอกให้เปิด ส่วนเทสต์ที่ใส่ `mockvia: off` ยังรันได้
 
+## ใช้ Mockvia ร่วมกันทั้งทีม
+
+Mockvia ที่ทีมเปิดไว้บน server ต้องใช้ token ในแอปให้เปิดหน้า **ตั้งค่า** ใส่ที่อยู่ของ server ใน **URL ของ Mockvia** แล้วใส่ token ในช่องด้านล่าง แอปเก็บ token ไว้ใน keychain ของเครื่องคุณ ไม่ลงในโปรเจกต์ ต้องใช้แอปที่ใหม่กว่า 0.1.5
+
+ถ้าใช้ CLI หรือ CI ให้ใส่ token ใน environment variable หรือ `.env` แล้วอ้างชื่อใน `probevia.config.yaml` ใส่ token ลงในไฟล์นี้ตรงๆ ไม่ได้ ถ้า server อยู่นอก network ของทีม ให้ใช้ที่อยู่ `https://` เพราะ `http://` ส่ง token เป็นข้อความธรรมดา
+
+```yaml
+mockvia:
+  url: https://control.mock.team
+  token: ${env.MOCKVIA_TOKEN}
+  intercept:
+    - https://api.example.com/**
+```
+
+ทุกคนรันเทสต์พร้อมกันได้ เพราะแต่ละเทสต์มี response และ state ของตัวเอง ไม่มีใครเปลี่ยนคำตอบของคนอื่น
+
+ต้องใช้ Mockvia 0.2.0 ขึ้นไป ซึ่งแยกเทสต์ให้เองแม้เปิดในเครื่องของคุณ โดยไม่ต้องตั้งค่าอะไร ถ้าใช้ 0.1.0 ให้รันทีละชุด
+
 ## เลือก response
 
-ถ้าไม่มี step นี้ matcher ใน Mockvia จะเลือก response เอง step `mock` ตั้ง response หนึ่งตัว หรือ preset ที่ตั้งหลายตัวพร้อมกัน และมีผลจนจบเทสต์
+ถ้าไม่มี step นี้ matcher ใน Mockvia จะเลือก response เอง step `mock` ตั้ง response หนึ่งตัว หรือ preset ที่ตั้งหลายตัวพร้อมกัน และมีผลจนจบเทสต์ โดยไม่เปลี่ยนอะไรของเทสต์อื่น response ที่บังคับไว้ในแอป Mockvia ไม่มีผลกับเทสต์ที่มี session ของตัวเอง ให้ใช้ step นี้แทน
 
 <Example file="tests/steps/mock.probe.yaml" />
 
@@ -52,6 +70,7 @@ Probevia ล้าง state ของ Mockvia ก่อนแต่ละเท�
 
 ## ข้อจำกัด
 
-- ส่งไป Mockvia เฉพาะ request จาก browser ถ้าเป็น request ระหว่าง server ให้ตั้ง base URL ของ API ที่ server ของคุณเป็น mock server ของ Mockvia เช่น `http://127.0.0.1:4000` โดย `expectMock` เห็น request เหล่านี้ด้วย
+- ส่งไป Mockvia เฉพาะ request จาก browser ถ้าเป็น request ระหว่าง server ให้ตั้ง base URL ของ API ที่ server ของคุณเป็น mock server ของ Mockvia เช่น `http://127.0.0.1:4000` โดย `expectMock` เห็น request เหล่านี้ด้วย เฉพาะเมื่อ Mockvia อยู่ในเครื่องของคุณ ส่วน step `mock` เปลี่ยน response ของ request เหล่านี้ได้เฉพาะกับ Mockvia 0.1.0 หรือเทสต์ที่ตั้ง `resetState: false` กับ Mockvia ในเครื่อง
 - request จาก service worker ข้อความ WebSocket และโค้ดที่เขียนเองในไฟล์ `.probe.ts` ไม่ถูกส่งไป Mockvia
-- อย่ารันเทสต์สองชุดกับ Mockvia ตัวเดียวพร้อมกัน เพราะจะเปลี่ยน response ของกันและกัน
+- ถ้าใช้ Mockvia 0.1.0 หรือเทสต์ตั้ง `resetState: false` กับ Mockvia ในเครื่อง อย่ารันเทสต์สองชุดกับ Mockvia ตัวเดียวพร้อมกัน เพราะจะเปลี่ยน response ของกันและกัน
+- ยังใช้กับ server ของทีมที่ตั้ง `--mock-token` ไม่ได้

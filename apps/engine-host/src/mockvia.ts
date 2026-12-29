@@ -1,10 +1,13 @@
 import { join } from "node:path";
 import {
+  checkMockvia,
   configFileName,
   type EnvironmentVariables,
   loadProject,
-  MockviaClient,
   type MockviaRoute,
+  type MockviaTokens,
+  mockviaClientFor,
+  newMockviaSession,
   patternOf,
 } from "@probevia/core";
 import { toEngineMessage } from "@probevia/messages";
@@ -37,26 +40,26 @@ function toMock({
 export async function readMockvia(
   { path, environment }: ParamsOf<"mockvia.status">,
   processEnv: EnvironmentVariables,
+  mockviaTokens: MockviaTokens,
 ): Promise<MockviaStatus> {
   const { config } = await loadProject({
     cwd: path,
     configPath: join(path, configFileName),
     processEnv,
+    mockviaTokens,
     ...(environment === undefined ? {} : { envName: environment }),
   });
   if (!config.mockvia) return { state: "off" };
-  const client = new MockviaClient(config.mockvia.url);
+  const client = mockviaClientFor(config.mockvia, newMockviaSession());
   const { url } = client;
   try {
-    const [{ project }, { routes, presets }] = await Promise.all([
-      client.health(),
-      client.routes(),
-    ]);
+    const { health } = await checkMockvia(client);
+    const { routes, presets } = await client.routes();
     const patterns = routes.flatMap((route) => patternOf(route.url) ?? []);
     return {
       state: "ready",
       url,
-      project,
+      project: health.project,
       mocks: routes.map(toMock),
       presets: presets.map(({ name }) => name),
       patterns: [...new Set(patterns)],

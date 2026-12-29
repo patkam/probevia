@@ -36,6 +36,7 @@ export interface TestMocksOptions {
   stale: ReadonlySet<string>;
   applying?(): void;
   resetDone?(): void;
+  endSession?(): Promise<void>;
 }
 
 export interface ExpectMockContext {
@@ -44,6 +45,15 @@ export interface ExpectMockContext {
 }
 
 const matchHeader = "x-mockvia-match";
+const unauthorized = "unauthorized";
+const cannotConnect = new Set([
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+]);
 const intervalMs = 100;
 const listedRequests = 20;
 const outcomes: Record<string, MockedRequest["by"]> = {
@@ -204,28 +214,45 @@ export class TestMocks implements RequestInterceptor {
         requests: requests.map(({ sent: _sent, ...request }) => request),
       };
     } finally {
-      if (this.#applied.length > 0) {
-        await this.#options.client.reset();
-        this.#options.resetDone?.();
-      }
+      await this.#cleanUp();
+    }
+  }
+
+  async #cleanUp(): Promise<void> {
+    const { client, resetDone, endSession } = this.#options;
+    if (endSession) {
+      await endSession();
+    } else if (this.#applied.length > 0) {
+      await client.reset();
+      resetDone?.();
     }
   }
 
   async #answer(request: InterceptedRequest): Promise<InterceptedReply> {
-    const { serverUrl, settings } = this.#options;
+    const { client, serverUrl, settings } = this.#options;
     const started = performance.now();
     let reply: ForwardedReply | undefined;
     try {
-      reply = await forwardRequest(serverUrl, request, this.#ended.signal);
+      reply = await forwardRequest(serverUrl, request, {
+        signal: this.#ended.signal,
+        session: client.session,
+      });
     } catch (error) {
       this.#ended.signal.throwIfAborted();
-      if ((error as NodeJS.ErrnoException).code === "ECONNREFUSED") {
+      if (cannotConnect.has((error as NodeJS.ErrnoException).code ?? "")) {
         throw new Error(
-          `mock server ของ Mockvia ที่ ${serverUrl} หยุดระหว่าง test ให้กดเริ่มใหม่ใน Mockvia`,
+          client.isLocal
+            ? `mock server ของ Mockvia ที่ ${serverUrl} หยุดระหว่าง test ให้กดเริ่มใหม่ใน Mockvia`
+            : `ต่อ mock server ของ Mockvia ที่ ${serverUrl} ไม่ได้ ให้คนที่ดูแล server ตรวจว่าเปิด port นี้ และ --public-url ถูกต้อง`,
         );
       }
     }
     const header = reply?.headers.find(([name]) => name === matchHeader)?.[1];
+    if (header === unauthorized) {
+      throw new Error(
+        `mock server ของ Mockvia ที่ ${serverUrl} ต้องใช้ token ของ mock ซึ่ง Probevia ยังส่งให้ไม่ได้ ให้คนที่ดูแล server เอา --mock-token ออก`,
+      );
+    }
     if (header === "cors-preflight" && reply) {
       return { action: "reply", ...reply };
     }
@@ -290,9 +317,10 @@ export class TestMocks implements RequestInterceptor {
     url,
   }: InterceptedRequest): Promise<MockviaLogEntry | undefined> {
     const path = pathOf(url);
-    const { entries } = await this.#options.client.log(this.#logStart);
-    const entry = entries.findLast(
+    const { session } = this.#options.client;
+    const entry = (await this.#readLog()).findLast(
       (item) =>
+        item.session === session &&
         item.method === method &&
         item.url === path &&
         !this.#claimed.has(item.id),
@@ -301,14 +329,22 @@ export class TestMocks implements RequestInterceptor {
     return entry;
   }
 
+  async #readLog(): Promise<MockviaLogEntry[]> {
+    const { client } = this.#options;
+    const reader = client.isLocal ? client.withSession(undefined) : client;
+    const { entries } = await reader.log(this.#logStart);
+    return entries.filter(
+      ({ session }) => session === undefined || session === client.session,
+    );
+  }
+
   async #allRequests(route?: string): Promise<SeenRequest[]> {
     const own = this.#requests.filter(
       ({ mock }) => route === undefined || mock === route,
     );
     if (route !== undefined && own.length > 0) return own;
     const intercepted = new Set(this.#requests.map(({ mock }) => mock));
-    const { entries } = await this.#options.client.log(this.#logStart);
-    const others = entries.flatMap((entry): SeenRequest[] => {
+    const others = (await this.#readLog()).flatMap((entry): SeenRequest[] => {
       const { mock, method, url, body, status, durationMs } = entry;
       if (mock === undefined || intercepted.has(mock)) return [];
       if (route !== undefined && mock !== route) return [];
