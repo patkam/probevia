@@ -140,20 +140,29 @@ it("shows Kanit for Thai and Latin text without a network", async () => {
 it("scrolls through 2,000 requests in a moved folder", async () => {
   await openNetwork();
   const list = page.getByRole("list", { name: "รายการ request" });
-  const slowest = await list.evaluate(async (element) => {
+  const scrolled = await list.evaluate(async (element) => {
     const scroller = element.parentElement as HTMLElement;
+    const frames: number[] = [];
+    let mostRows = 0;
     let last = performance.now();
-    let longest = 0;
     for (let frame = 0; frame < 60; frame += 1) {
       scroller.scrollTop += 900;
       await new Promise(requestAnimationFrame);
-      longest = Math.max(longest, performance.now() - last);
-      last = performance.now();
+      const now = performance.now();
+      frames.push(now - last);
+      last = now;
+      mostRows = Math.max(mostRows, element.children.length);
     }
     scroller.scrollTop = scroller.scrollHeight;
-    return longest;
+    frames.sort((a, b) => a - b);
+    return {
+      mostRows,
+      typicalFrame: frames[Math.floor(frames.length / 2)] as number,
+    };
   });
-  expect(slowest).toBeLessThan(500);
+  expect(scrolled.mostRows).toBeGreaterThan(10);
+  expect(scrolled.mostRows).toBeLessThan(60);
+  expect(scrolled.typicalFrame).toBeLessThan(100);
   await page.getByRole("button", { name: /item\/1999/ }).click();
   await page.getByRole("tab", { name: "Response" }).click();
   expect(await page.locator("pre").textContent()).toContain("สินค้า 1999");
