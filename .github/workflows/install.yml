@@ -42,6 +42,21 @@ jobs:
           irm "https://raw.githubusercontent.com/${{ github.repository }}/$env:PROBEVIA_REF/install.ps1" | iex
       - name: install again
         run: irm "https://raw.githubusercontent.com/${{ github.repository }}/$env:PROBEVIA_REF/install.ps1" | iex
+      - name: install while the browser download fails
+        env:
+          PROBEVIA_BROWSERS: chromium
+          PLAYWRIGHT_DOWNLOAD_HOST: http://127.0.0.1:9
+        run: |
+          $problem = ''
+          try {
+            irm "https://raw.githubusercontent.com/${{ github.repository }}/$env:PROBEVIA_REF/install.ps1" | iex
+          } catch {
+            $problem = "$_"
+          }
+          $problem
+          if ($problem -notmatch 'probevia install-browsers chromium') { throw 'the script did not say how to install a browser' }
+          & (Join-Path $env:LOCALAPPDATA 'Probevia\bin\probevia.cmd') --version
+          exit $LASTEXITCODE
       - name: quick start of the README, with the PATH of the user
         run: |
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:Path"
