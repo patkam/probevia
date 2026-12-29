@@ -24,13 +24,13 @@ Windows เปิด PowerShell แล้ว run
 irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
 ```
 
-macOS 14 (Sonoma) ขึ้นไป ทั้ง Apple silicon และ Intel
+macOS 14 (Sonoma) ขึ้นไป ทั้ง Apple silicon และ Intel และ Linux
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
 ```
 
-สคริปต์ไม่ต้องใช้สิทธิ์ผู้ดูแลเครื่อง ถ้าไม่มี Node.js จะดาวน์โหลดให้ แล้ว build Probevia จาก repo นี้ เพิ่มคำสั่ง `probevia` ใน PATH test ใช้ Chrome หรือ Edge ที่มีอยู่แล้ว ถ้าไม่มีทั้งคู่สคริปต์จะลง Chromium ให้ run ซ้ำเพื่ออัปเดต [รายละเอียดและวิธีถอนการติดตั้ง](docs/install.md)
+สคริปต์ไม่ต้องใช้สิทธิ์ผู้ดูแลเครื่อง ถ้าไม่มี Node.js จะดาวน์โหลดให้ แล้ว build Probevia จาก repo นี้ เพิ่มคำสั่ง `probevia` ใน PATH test ใช้ Chrome หรือ Edge ที่มีอยู่แล้ว ถ้าไม่มีทั้งคู่สคริปต์จะลง Chromium ให้ ถ้าดาวน์โหลด browser ไม่สำเร็จ Probevia ก็ยังติดตั้งแล้ว และสคริปต์บอกท้ายสุดว่าลง browser ทีหลังอย่างไร run ซ้ำเพื่ออัปเดต [รายละเอียดและวิธีถอนการติดตั้ง](docs/install.md)
 
 แอปเป็นไฟล์เดียวที่มีทุกอย่างครบ ดาวน์โหลดจาก [Releases](https://github.com/patkam/probevia/releases) ถ้ายังไม่มีไฟล์สำหรับเครื่องของคุณ ให้ดาวน์โหลดรุ่นล่าสุดจาก artifact ใน [workflow installer](https://github.com/patkam/probevia/actions/workflows/installer.yml) ซึ่งต้องมีบัญชี GitHub ไฟล์ยังไม่ได้ sign ด้วยใบรับรองแบบเสียเงิน ทั้งสองระบบจึงเตือนตอนเปิดครั้งแรก
 

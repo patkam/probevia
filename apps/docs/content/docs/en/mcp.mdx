@@ -23,13 +23,13 @@ claude mcp add probevia -- cmd /c probevia mcp --project C:\Users\me\shop
 
 ## Claude Desktop
 
-If you use the app, go to Settings, find "MCP server for AI" and press "Copy text". Without the app, open Settings > Developer > Edit Config in Claude Desktop and add this. On Windows, set `command` to `cmd` and put `/c` and `probevia` first in `args`.
+If you use the app, go to Settings, find "MCP server for AI" and press "Copy text". Without the app, open Settings > Developer > Edit Config in Claude Desktop and add this. On macOS, put the full path of `probevia` in `command`, because Claude Desktop may not see the PATH that is set in `~/.zshrc`. `which probevia` shows the path. On Windows, set `command` to `cmd` and put `/c` and `probevia` first in `args`.
 
 ```json
 {
   "mcpServers": {
     "probevia": {
-      "command": "probevia",
+      "command": "/Users/me/.probevia/bin/probevia",
       "args": ["mcp", "--project", "/Users/me/shop"]
     }
   }

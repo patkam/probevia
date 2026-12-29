@@ -45,7 +45,7 @@ Windows (PowerShell)
 irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1 | iex
 ```
 
-macOS 14 (Sonoma) ขึ้นไป ทั้ง Apple silicon และ Intel
+macOS 14 (Sonoma) ขึ้นไป ทั้ง Apple silicon และ Intel และ Linux
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh
@@ -53,7 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | s
 
 macOS ที่เก่ากว่า 14 ใช้ไม่ได้ เพราะ Playwright 1.63 ไม่มี browser ให้ สคริปต์จะหยุดก่อนติดตั้ง
 
-สคริปต์ของ macOS ใช้บน Linux ได้ด้วย เพิ่ม `--with-deps` ตอนลง browser ถ้าเครื่องยังไม่มี library ที่ browser ต้องใช้
+บน Linux ถ้าเครื่องยังไม่มี library ที่ browser ต้องใช้ ให้ run `probevia install-browsers chromium --with-deps` หลังติดตั้ง
 
 ### สิ่งที่สคริปต์ทำ
 
@@ -62,7 +62,9 @@ macOS ที่เก่ากว่า 14 ใช้ไม่ได้ เพร
 3. เพิ่มคำสั่ง `probevia` ใน PATH ของผู้ใช้
 4. ลง Chromium เฉพาะเมื่อเครื่องไม่มีทั้ง Chrome และ Edge
 
-ทุกอย่างอยู่ใน `~/.probevia` บน macOS และ `%LOCALAPPDATA%\Probevia` บน Windows ยกเว้น browser ซึ่งอยู่ในโฟลเดอร์กลางของ Playwright
+ถ้าขั้นที่ 4 ดาวน์โหลด browser ไม่สำเร็จ เช่น network ของบริษัทปิดเว็บของ Playwright คำสั่ง `probevia` ยังติดตั้งแล้ว สคริปต์จะบอกท้ายสุดว่าให้ลง Chrome หรือ Edge หรือ run `probevia install-browsers chromium` อีกครั้ง และจบด้วย exit code 1
+
+ทุกอย่างอยู่ใน `~/.probevia` บน macOS และ Linux และอยู่ใน `%LOCALAPPDATA%\Probevia` บน Windows ยกเว้น browser ซึ่งอยู่ในโฟลเดอร์กลางของ Playwright
 
 run ซ้ำได้ จะได้ Probevia รุ่นล่าสุดจาก `main`
 
@@ -85,7 +87,7 @@ Windows
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/patkam/probevia/main/install.ps1))) -Uninstall
 ```
 
-macOS
+macOS และ Linux
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/patkam/probevia/main/install.sh | sh -s -- --uninstall
