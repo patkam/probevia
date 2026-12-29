@@ -30,9 +30,9 @@ If Mockvia is closed, the tests that use it fail at once and tell you to open it
 
 ## Share one Mockvia with your team
 
-A Mockvia that your team runs on a server needs a token. In the app, open **Settings**, enter the address of the server in **Mockvia URL**, and enter the token below it. The app keeps the token in the keychain of your computer, not in the project.
+A Mockvia that your team runs on a server needs a token. In the app, open **Settings**, enter the address of the server in **Mockvia URL**, and enter the token below it. The app keeps the token in the keychain of your computer, not in the project. This needs an app newer than 0.1.5.
 
-For the command line and CI, put the token in an environment variable or in `.env`, and name it in `probevia.config.yaml`. A token written in this file is refused.
+For the command line and CI, put the token in an environment variable or in `.env`, and name it in `probevia.config.yaml`. A token written in this file is refused. Use an `https://` address outside the network of your team, because `http://` sends the token as plain text.
 
 ```yaml
 mockvia:
@@ -70,7 +70,7 @@ If Mockvia found that a response no longer matches the real API, the run warns y
 
 ## Limits
 
-- Only calls from the browser are sent to Mockvia. For calls between servers, set the base URL of the API on your server to the mock server of Mockvia, such as `http://127.0.0.1:4000`. `expectMock` sees these calls too, but only on a Mockvia on your computer. A `mock` step changes them only when the Mockvia is version 0.1.0.
+- Only calls from the browser are sent to Mockvia. For calls between servers, set the base URL of the API on your server to the mock server of Mockvia, such as `http://127.0.0.1:4000`. `expectMock` sees these calls too, but only on a Mockvia on your computer. A `mock` step changes them only with Mockvia 0.1.0, or on your computer in a test with `resetState: false`.
 - Calls made by a service worker, WebSocket messages and code of your own in `.probe.ts` files are not sent to Mockvia.
 - With Mockvia 0.1.0, or for tests with `resetState: false` on your own computer, do not run two test runs against one Mockvia at the same time. They would change the responses of each other.
 - A team server that uses `--mock-token` does not work with Probevia yet.

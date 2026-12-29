@@ -89,6 +89,6 @@ mockvia:
 
 ## ข้อจำกัด
 
-- ดักได้เฉพาะ request จาก browser ถ้าเป็น request ระหว่าง server ให้ตั้ง base URL ของ API ที่ server ของคุณเป็น mock server ของ Mockvia เช่น `http://127.0.0.1:4000` `expectMock` เห็น request เหล่านี้ด้วย ถ้า mock นั้นไม่มี request จาก browser ใน test เดียวกัน แต่ request ระหว่าง server ไม่มี session จึงไม่ได้ response จาก step `mock` และบน Mockvia ที่ deploy ไว้ `expectMock` ไม่เห็น
+- ดักได้เฉพาะ request จาก browser ถ้าเป็น request ระหว่าง server ให้ตั้ง base URL ของ API ที่ server ของคุณเป็น mock server ของ Mockvia เช่น `http://127.0.0.1:4000` `expectMock` เห็น request เหล่านี้ด้วย ถ้า mock นั้นไม่มี request จาก browser ใน test เดียวกัน แต่ request ระหว่าง server ไม่มี session จึงไม่ได้ response จาก step `mock` ยกเว้น test ที่ตั้ง `resetState: false` กับ Mockvia ในเครื่อง และบน Mockvia ที่ deploy ไว้ `expectMock` ไม่เห็น
 - request จาก service worker, WebSocket และโค้ดที่เขียนเองใน `.probe.ts` ไม่ถูกดัก
 - ถ้า Mockvia ไม่มี session ห้ามสอง run ใช้ Mockvia ตัวเดียวกันพร้อมกัน เพราะเปลี่ยน response ของกันและกัน
