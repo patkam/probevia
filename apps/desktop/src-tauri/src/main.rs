@@ -2,6 +2,7 @@
 
 mod engine;
 mod files;
+mod tokens;
 mod updates;
 
 use engine::Engine;
@@ -27,6 +28,9 @@ fn main() {
             engine::engine_connection,
             files::show_project,
             files::open_report,
+            tokens::read_mockvia_token,
+            tokens::save_mockvia_token,
+            tokens::delete_mockvia_token,
             updates::app_version,
             updates::find_update,
             updates::install_update

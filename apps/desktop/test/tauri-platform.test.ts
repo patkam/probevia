@@ -50,6 +50,9 @@ it("asks the app shell for everything outside the page", async () => {
   stop();
   await platform.showInFolder("/a");
   await platform.openReport("/a/report.html");
+  await platform.readMockviaToken("https://mock.team");
+  await platform.saveMockviaToken("https://mock.team", "t");
+  await platform.deleteMockviaToken("https://mock.team");
   await platform.setTitle("Probevia");
   await platform.setTheme("dark");
   await platform.setTheme("system");
@@ -60,6 +63,10 @@ it("asks the app shell for everything outside the page", async () => {
     .filter(([command]) => command === "plugin:window|set_theme")
     .map(([, args]) => (args as { value: unknown }).value);
   expect(themes).toEqual(["dark", null]);
+  const server = "https://mock.team";
+  expect(asked).toContainEqual(["read_mockvia_token", { server }]);
+  expect(asked).toContainEqual(["save_mockvia_token", { server, token: "t" }]);
+  expect(asked).toContainEqual(["delete_mockvia_token", { server }]);
   expect(asked).toContainEqual(["show_project", { path: "/a" }]);
   expect(asked).toContainEqual(["open_report", { path: "/a/report.html" }]);
 });

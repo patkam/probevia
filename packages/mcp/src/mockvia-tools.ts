@@ -1,8 +1,9 @@
 import {
-  MockviaClient,
+  checkMockvia,
   type MockviaMatch,
   type MockviaRoute,
   mockProblem,
+  mockviaClientFor,
   ProbeviaError,
 } from "@probevia/core";
 import { nonEmptyString, type StepActions } from "@probevia/schema";
@@ -63,7 +64,9 @@ export function mockviaTools(workspace: Workspace): Tool[] {
   const connect = async () => {
     const { config } = await workspace.loadReviewed();
     if (!config.mockvia) throw new ProbeviaError({ message: turnedOff });
-    return new MockviaClient(config.mockvia.url);
+    const client = mockviaClientFor(config.mockvia, workspace.mockviaSession);
+    if (!client.isLocal) await checkMockvia(client);
+    return client;
   };
   const apply = async (mock: StepActions["mock"]) => {
     const client = await connect();
@@ -73,7 +76,7 @@ export function mockviaTools(workspace: Workspace): Tool[] {
     else await client.setOverride(mock.route, mock.response);
   };
   const untilReset =
-    "มีผลกับทุก request จนกว่าจะเรียก mockvia_reset หรือจบ test ที่มี step mock";
+    "มีผลกับหน้าเว็บที่เปิดอยู่จนกว่าจะเรียก mockvia_reset ถ้าจะตั้งให้ test ที่ run ให้ใส่ step mock ใน test";
 
   return [
     defineTool({

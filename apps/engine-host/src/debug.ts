@@ -4,6 +4,7 @@ import {
   debugTest,
   displayPath,
   type EnvironmentVariables,
+  type MockviaTokens,
   type PreparedRun,
   type PreparedTest,
   prepareRun,
@@ -28,16 +29,19 @@ export class DebugService {
   readonly #driver: Driver;
   readonly #processEnv: EnvironmentVariables;
   readonly #send: (event: EngineEvent) => void;
+  readonly #mockviaTokens: MockviaTokens;
   #current: Current | undefined;
 
   constructor(
     driver: Driver,
     processEnv: EnvironmentVariables,
     send: (event: EngineEvent) => void,
+    mockviaTokens: MockviaTokens,
   ) {
     this.#driver = driver;
     this.#processEnv = processEnv;
     this.#send = send;
+    this.#mockviaTokens = mockviaTokens;
   }
 
   get current(): StepDebugger {
@@ -52,6 +56,7 @@ export class DebugService {
       cwd: path,
       paths: [file],
       processEnv: this.#processEnv,
+      mockviaTokens: this.#mockviaTokens,
       defaultBrowser: this.#driver.defaultBrowser?.(),
       ...(environment === undefined ? {} : { envName: environment }),
     });

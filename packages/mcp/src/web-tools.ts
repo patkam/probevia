@@ -242,6 +242,7 @@ export class WebTools {
       driver: this.#driver,
       ...(baseUrl === undefined ? {} : { baseUrl }),
       refuseNavigation: (url) => this.#workspace.refuse(draft.project, url),
+      mockviaSession: this.#workspace.mockviaSession,
       saveScreenshot: async (name, png) => {
         draft.pictures += 1;
         const order = String(draft.pictures).padStart(2, "0");

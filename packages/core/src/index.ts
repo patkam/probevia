@@ -66,6 +66,11 @@ export * from "./mock-patterns.js";
 export * from "./mock-references.js";
 export * from "./mockvia-client.js";
 export {
+  checkMockvia,
+  mockviaClientFor,
+  newMockviaSession,
+} from "./mockvia-run.js";
+export {
   type PickedForStep,
   thumbnailsFolder,
 } from "./picked-element.js";

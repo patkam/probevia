@@ -6,6 +6,7 @@ import {
   type FakeMockvia,
   startMockvia,
 } from "../../core/test/fake-mockvia.js";
+import { teamServer, token } from "../../core/test/team-server.js";
 import { type Connection, connect, removeFolder } from "./helpers.js";
 
 let dir: string;
@@ -114,4 +115,22 @@ it("says how to turn Mockvia on", async () => {
   const { ok, text } = await ai.call("mockvia_list_routes");
   expect(ok).toBe(false);
   expect(text).toContain("ยังไม่ได้ใช้ Mockvia");
+});
+
+it("keeps what the AI sets on a deployed Mockvia in one session", async () => {
+  const team = await teamServer();
+  await writeFile(join(dir, ".env"), `MOCKVIA_TOKEN=${token}\n`);
+  await configure(
+    `mockvia: { url: "${team.url}", token: "\${env.MOCKVIA_TOKEN}" }\n`,
+  );
+  const set = await ai.call("mockvia_apply_preset", { preset: "down" });
+  expect(set.ok).toBe(true);
+  expect((await read("mockvia_list_routes")).activePreset).toBe("down");
+  expect(team.overrides.size).toBe(0);
+  expect(team.sessions.size).toBe(1);
+  await writeFile(join(dir, ".env"), "MOCKVIA_TOKEN=wrong-token-0123456789\n");
+  const refused = await ai.call("mockvia_list_routes");
+  expect(refused.ok).toBe(false);
+  expect(refused.text).toContain("token ของ Mockvia");
+  expect(refused.text).not.toContain("wrong-token");
 });

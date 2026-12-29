@@ -1,5 +1,11 @@
 import { spawnSync } from "node:child_process";
-import type { MockCoverage, MockviaReport, TestReport } from "@probevia/schema";
+import { randomUUID } from "node:crypto";
+import {
+  isOnThisComputer,
+  type MockCoverage,
+  type MockviaReport,
+  type TestReport,
+} from "@probevia/schema";
 import { onExit } from "signal-exit";
 import type { ResolvedConfig, ResolvedMockvia } from "./config.js";
 import type { StepOrigin } from "./expand.js";
@@ -16,6 +22,8 @@ import { staleKey, TestMocks } from "./test-mocks.js";
 
 interface Connection {
   health: MockviaHealth;
+  hasSessions: boolean;
+  counted: MockviaCoverage;
   known: MockviaRoutes;
   stale: ReadonlySet<string>;
 }
@@ -32,15 +40,49 @@ export interface BlockedTest {
 
 const resetWithinMs = 3000;
 const resetScript =
-  'fetch(process.argv[1] + "/__mockvia/reset", { method: "POST" }).catch(() => {})';
+  'const { PROBEVIA_MOCKVIA_TOKEN: token } = process.env; fetch(process.argv[1] + "/__mockvia/reset", { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {} }).catch(() => {})';
 
-function resetNow(url: string): void {
-  spawnSync(process.execPath, ["-e", resetScript, url], {
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+function resetNow({ url, token = "" }: ResolvedMockvia): void {
+  const place = url.replace(/\/+$/, "");
+  spawnSync(process.execPath, ["-e", resetScript, place], {
+    env: {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: "1",
+      PROBEVIA_MOCKVIA_TOKEN: token,
+    },
     timeout: resetWithinMs,
     stdio: "ignore",
     windowsHide: true,
   });
+}
+
+export const newMockviaSession = () => `probevia-${randomUUID()}`;
+
+export function mockviaClientFor(
+  settings: ResolvedMockvia,
+  session: string,
+): MockviaClient {
+  const client = new MockviaClient(settings.url, settings);
+  return client.isLocal ? client : client.withSession(session);
+}
+
+export async function checkMockvia(
+  client: MockviaClient,
+): Promise<Pick<Connection, "health" | "hasSessions">> {
+  const health = await client.health();
+  const hasSessions = await client.hasSessions();
+  if (client.isLocal) return { health, hasSessions };
+  if (!hasSessions) {
+    throw new Error(
+      `Mockvia ที่ ${client.url} เป็นรุ่นเก่าที่ไม่มี session ให้คนที่ดูแล server อัปเดต Mockvia ก่อน เพื่อไม่ให้ test ของแต่ละคนทับกัน`,
+    );
+  }
+  if (isOnThisComputer(health.url)) {
+    throw new Error(
+      `Mockvia ที่ ${client.url} บอกว่า mock server อยู่ที่ ${health.url} ซึ่งเครื่องอื่นเข้าไม่ได้ ให้คนที่ดูแล server ตั้ง --public-url`,
+    );
+  }
+  return { health, hasSessions };
 }
 
 async function staleResponses(client: MockviaClient): Promise<Set<string>> {
@@ -90,14 +132,50 @@ function toCoverage(
   };
 }
 
+function addCounts(
+  { mocks }: MockviaCoverage,
+  added: MockviaCoverage,
+): MockviaCoverage {
+  return {
+    mocks: mocks.map((counted) => {
+      const more = added.mocks.find(({ mock }) => mock === counted.mock);
+      if (!more) return counted;
+      const overrides = counted.overrides.map((item) => ({ ...item }));
+      for (const { response, count } of more.overrides) {
+        const known = overrides.find((item) => item.response === response);
+        if (known) known.count += count;
+        else overrides.push({ response, count });
+      }
+      return {
+        ...counted,
+        wires: counted.wires.map((wire) => ({
+          ...wire,
+          count:
+            wire.count +
+            (more.wires.find(
+              ({ matcher, response }) =>
+                matcher === wire.matcher && response === wire.response,
+            )?.count ?? 0),
+        })),
+        overrides,
+      };
+    }),
+  };
+}
+
 function warnAboutOverrides(
   { routes, activePreset }: MockviaRoutes,
+  ownSessions: boolean,
   warn: (message: string) => void,
 ): void {
   const forced = routes.flatMap(({ id, override }) =>
     override === null ? [] : [`${id} → ${override}`],
   );
-  if (activePreset) {
+  if (ownSessions && (activePreset || forced.length > 0)) {
+    warn(
+      `Mockvia มี response ที่ตั้งค้างไว้ก่อน run คือ ${activePreset ? `preset ${activePreset.name}` : forced.join(", ")} แต่ test ไม่ได้ response นี้ เพราะแต่ละ test ใช้ session ของตัวเอง ถ้าต้องการ ให้ใส่ step mock ใน test`,
+    );
+  } else if (activePreset) {
     warn(
       `Mockvia ใช้ preset "${activePreset.name}" อยู่ก่อน run test จะได้ response ตาม preset นี้`,
     );
@@ -108,18 +186,27 @@ function warnAboutOverrides(
   }
 }
 
-export async function openLiveMocks({
-  mockvia,
-}: ResolvedConfig): Promise<TestMocks | undefined> {
+export async function openLiveMocks(
+  { mockvia }: ResolvedConfig,
+  sharedSession?: string,
+): Promise<TestMocks | undefined> {
   if (!mockvia) return undefined;
-  const client = new MockviaClient(mockvia.url);
-  const { url: serverUrl } = await client.health();
+  const client = mockviaClientFor(
+    mockvia,
+    sharedSession ?? newMockviaSession(),
+  );
+  const { health } = await checkMockvia(client);
+  const endsSession =
+    client.session !== undefined && sharedSession === undefined;
   const mocks = new TestMocks({
     client,
-    serverUrl,
+    serverUrl: health.url,
     settings: mockvia,
     resetState: false,
     stale: new Set(),
+    ...(endsSession
+      ? { endSession: () => client.endSession().catch(() => {}) }
+      : {}),
   });
   await mocks.start();
   return mocks;
@@ -127,30 +214,44 @@ export async function openLiveMocks({
 
 export class MockviaRun {
   readonly #client: MockviaClient;
+  readonly #runClient: MockviaClient;
   readonly #settings: ResolvedMockvia;
   readonly #options: MockviaRunOptions;
   readonly #partial: boolean;
+  readonly #keepsApart: boolean;
+  readonly #forces: boolean;
   #connection: Connection | undefined;
   #problem = "";
 
   private constructor(
     settings: ResolvedMockvia,
-    partial: boolean,
+    { tests, partial = false }: PreparedRun,
     options: MockviaRunOptions,
   ) {
-    this.#client = new MockviaClient(settings.url);
+    this.#client = new MockviaClient(settings.url, settings);
+    this.#runClient = this.#client.withSession(newMockviaSession());
     this.#settings = settings;
     this.#partial = partial;
     this.#options = options;
+    const using = tests.filter((test) => test.mockvia);
+    this.#keepsApart =
+      !this.#client.isLocal || using.every((test) => this.#canBeAlone(test));
+    this.#forces = using.some((test) =>
+      [...test.beforeEach, test, ...test.afterEach].some(({ steps }) =>
+        steps.some((step) => "mock" in step),
+      ),
+    );
   }
 
   static async open(
-    { project, tests, partial = false }: PreparedRun,
+    prepared: PreparedRun,
     options: MockviaRunOptions,
   ): Promise<MockviaRun | undefined> {
-    const { mockvia } = project.config;
-    if (!mockvia || !tests.some((test) => test.mockvia)) return undefined;
-    const run = new MockviaRun(mockvia, partial, options);
+    const { mockvia } = prepared.project.config;
+    if (!mockvia || !prepared.tests.some((test) => test.mockvia)) {
+      return undefined;
+    }
+    const run = new MockviaRun(mockvia, prepared, options);
     await run.#connect();
     return run;
   }
@@ -174,17 +275,33 @@ export class MockviaRun {
 
   mocksOf(test: PreparedTest): TestMocks | undefined {
     if (!test.mockvia || !this.#connection) return undefined;
-    const { health, stale } = this.#connection;
-    let forget = () => {};
-    return new TestMocks({
-      client: this.#client,
+    const { health, stale, hasSessions } = this.#connection;
+    const options = {
       serverUrl: health.url,
       settings: this.#settings,
-      resetState: test.mockvia.resetState,
       stale,
+    };
+    if (hasSessions && this.#canBeAlone(test)) {
+      const client = this.#client.withSession(newMockviaSession());
+      return new TestMocks({
+        ...options,
+        client,
+        resetState: false,
+        endSession: () => this.#endSession(client),
+      });
+    }
+    if (!this.#client.isLocal) {
+      const client = this.#runClient;
+      return new TestMocks({ ...options, client, resetState: false });
+    }
+    let forget = () => {};
+    return new TestMocks({
+      ...options,
+      client: this.#client,
+      resetState: test.mockvia.resetState,
       applying: () => {
         forget();
-        forget = onExit(() => resetNow(this.#client.url));
+        forget = onExit(() => resetNow(this.#settings));
       },
       resetDone: () => forget(),
     });
@@ -205,14 +322,37 @@ export class MockviaRun {
   }
 
   async report(stopped: boolean): Promise<MockviaReport | undefined> {
-    if (!this.#connection || !this.#options.coverage) return undefined;
-    const { health, known } = this.#connection;
-    try {
-      const coverage = await this.#client.coverage();
-      return {
+    if (!this.#connection) return undefined;
+    const { health, known, counted, hasSessions } = this.#connection;
+    const own = hasSessions && this.#keepsApart;
+    const coverage = this.#options.coverage
+      ? await this.#readCoverage(own ? this.#runClient : this.#client)
+      : undefined;
+    if (!this.#client.isLocal)
+      await this.#runClient.endSession().catch(() => {});
+    return (
+      coverage && {
         project: health.project,
-        coverage: toCoverage(coverage, known, this.#partial || stopped),
-      };
+        coverage: toCoverage(
+          own ? addCounts(coverage, counted) : coverage,
+          known,
+          this.#partial || stopped,
+        ),
+      }
+    );
+  }
+
+  #canBeAlone({ mockvia }: PreparedTest): boolean {
+    const isAsked =
+      !this.#client.isLocal || this.#settings.intercept.length > 0;
+    return mockvia?.resetState === true && isAsked;
+  }
+
+  async #readCoverage(
+    client: MockviaClient,
+  ): Promise<MockviaCoverage | undefined> {
+    try {
+      return await client.coverage();
     } catch (error) {
       const reason = (error as Error).message;
       this.#options.warn(`อ่าน coverage ของ mock ไม่ได้: ${reason}`);
@@ -220,14 +360,40 @@ export class MockviaRun {
     }
   }
 
+  async #endSession(client: MockviaClient): Promise<void> {
+    const connection = this.#connection as Connection;
+    if (this.#options.coverage && this.#keepsApart) {
+      const used = await this.#readCoverage(client);
+      if (used) {
+        connection.counted = connection.counted.mocks.length
+          ? addCounts(connection.counted, used)
+          : used;
+      }
+    }
+    await client.endSession().catch(() => {});
+  }
+
   async #connect(): Promise<void> {
+    const { coverage, warn } = this.#options;
     try {
-      const health = await this.#client.health();
+      const { health, hasSessions } = await checkMockvia(this.#client);
       const known = await this.#client.routes();
       const stale = await staleResponses(this.#client);
-      if (this.#options.coverage) await this.#client.startCoverage();
-      warnAboutOverrides(known, this.#options.warn);
-      this.#connection = { health, known, stale };
+      const own = hasSessions && this.#keepsApart;
+      if (coverage && !own) await this.#client.startCoverage();
+      if (this.#client.isLocal) warnAboutOverrides(known, own, warn);
+      if (!hasSessions && this.#forces) {
+        warn(
+          "Mockvia รุ่นนี้ไม่มี session จึงยัง run ได้ทีละชุด ถ้ามี run อื่นใช้ Mockvia ตัวนี้พร้อมกัน step mock จะเปลี่ยน response ของกันและกัน",
+        );
+      }
+      this.#connection = {
+        health,
+        hasSessions,
+        known,
+        stale,
+        counted: { mocks: [] },
+      };
     } catch (error) {
       this.#problem = (error as Error).message;
     }

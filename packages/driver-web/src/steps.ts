@@ -28,7 +28,7 @@ type Act = (element: PageLocator, timeout: number) => Promise<unknown>;
 const listOf = (value: string | string[]) =>
   Array.isArray(value) ? value : [value];
 
-const actionStarted = /performing click action|elementHandle\.press\(/;
+const actionStarted = /performing (?:dbl)?click action|elementHandle\.press\(/;
 
 export class StepRunner {
   readonly #tabs: Tabs;
@@ -66,6 +66,11 @@ export class StepRunner {
     if ("click" in step) {
       return this.#act(step.click, clock, (element, timeout) =>
         element.click({ timeout }),
+      );
+    }
+    if ("doubleClick" in step) {
+      return this.#act(step.doubleClick, clock, (element, timeout) =>
+        element.dblclick({ timeout }),
       );
     }
     if ("hover" in step) {

@@ -1,0 +1,5 @@
+name: Example of the doubleClick step
+tags: [step]
+steps:
+  - goto: /en/products/usb-c
+  - doubleClick: { role: button, name: Add to cart }

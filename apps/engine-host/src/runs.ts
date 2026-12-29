@@ -4,6 +4,7 @@ import {
   displayPath,
   type EnvironmentVariables,
   type HookName,
+  type MockviaTokens,
   type PreparedRun,
   type PreparedTest,
   prepareRun,
@@ -72,13 +73,20 @@ export class RunService {
   readonly #driver: Driver;
   readonly #processEnv: EnvironmentVariables;
   readonly #send: Send;
+  readonly #mockviaTokens: MockviaTokens;
   #busy = false;
   #current: { runId: string; controller: AbortController } | undefined;
 
-  constructor(driver: Driver, processEnv: EnvironmentVariables, send: Send) {
+  constructor(
+    driver: Driver,
+    processEnv: EnvironmentVariables,
+    send: Send,
+    mockviaTokens: MockviaTokens,
+  ) {
     this.#driver = driver;
     this.#processEnv = processEnv;
     this.#send = send;
+    this.#mockviaTokens = mockviaTokens;
   }
 
   get isBusy(): boolean {
@@ -92,6 +100,7 @@ export class RunService {
       const prepared = await prepareRun({
         cwd: params.path,
         processEnv: this.#processEnv,
+        mockviaTokens: this.#mockviaTokens,
         defaultBrowser: this.#driver.defaultBrowser?.(),
         ...(params.files ? { paths: params.files } : {}),
         ...(params.environment ? { envName: params.environment } : {}),

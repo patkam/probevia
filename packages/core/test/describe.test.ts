@@ -8,6 +8,7 @@ const css = { css: "#a" };
 it.each<[string, Step]>([
   ["goto /", { goto: "/" }],
   ['click button "ส่ง"', { click: { role: "button", name: "ส่ง" } }],
+  ['doubleClick css "#a"', { doubleClick: css }],
   ["hover button", { hover: { role: "button" } }],
   [
     'type "x" → placeholder "p"',

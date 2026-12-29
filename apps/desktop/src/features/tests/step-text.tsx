@@ -245,6 +245,9 @@ export function sentencesOf(step: Step, flows?: FlowNames): Sentence[] {
   if ("click" in step) {
     return one("click", { target: targetSentence(step.click) });
   }
+  if ("doubleClick" in step) {
+    return one("doubleClick", { target: targetSentence(step.doubleClick) });
+  }
   if ("hover" in step) {
     return one("hover", { target: targetSentence(step.hover) });
   }

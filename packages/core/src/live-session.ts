@@ -36,6 +36,7 @@ export interface LiveSessionOptions {
   driver: Driver;
   baseUrl?: string;
   refuseNavigation?: RefuseNavigation;
+  mockviaSession?: string;
   saveScreenshot(name: string, png: Uint8Array): Promise<void>;
 }
 
@@ -58,9 +59,10 @@ export class LiveSession {
   }
 
   static async open(options: LiveSessionOptions): Promise<LiveSession> {
-    const { project, driver, baseUrl, refuseNavigation } = options;
+    const { project, driver, baseUrl, refuseNavigation, mockviaSession } =
+      options;
     const { config } = project;
-    const mocks = await openLiveMocks(config);
+    const mocks = await openLiveMocks(config, mockviaSession);
     const session = await driver.open({
       config,
       testFile: config.root,
@@ -173,6 +175,10 @@ export class LiveSession {
       this.#bestLocator(written, actual, timeoutMs);
     if ("click" in step && "click" in resolved) {
       return { ...step, click: await best(step.click, resolved.click) };
+    }
+    if ("doubleClick" in step && "doubleClick" in resolved) {
+      const doubleClick = await best(step.doubleClick, resolved.doubleClick);
+      return { ...step, doubleClick };
     }
     if ("read" in step && "read" in resolved) {
       const from = await best(step.read.from, resolved.read.from);

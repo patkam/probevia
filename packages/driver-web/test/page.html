@@ -12,6 +12,7 @@
 <button type="button" disabled>ปิดอยู่</button>
 <input aria-label="อ่านอย่างเดียว" readonly value="คงที่">
 <button type="button" id="load-slow">โหลดช้า</button>
+<button type="button" id="load-twice">โหลดเมื่อดับเบิลคลิก</button>
 <button type="button" id="load-never">โหลดไม่จบ</button>
 <p id="log"></p>
 <p id="loaded"></p>
@@ -31,9 +32,14 @@ document.querySelector("#send").addEventListener("click", () => log("ส่ง�
 document.querySelector("#send").addEventListener("mouseenter", () => log("ชี้อยู่"));
 document.querySelector("[name=file]").addEventListener("change", (event) => log([...event.target.files].map(({ name }) => name).join(",")));
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") log("กด Escape"); });
+document.querySelector("h1").addEventListener("dblclick", () => { document.querySelector("#loaded").textContent = "ดับเบิลคลิกแล้ว"; });
 document.querySelector("#load-slow").addEventListener("click", async () => {
   await fetch("/slow");
   document.querySelector("#loaded").textContent = "โหลดแล้ว";
+});
+document.querySelector("#load-twice").addEventListener("dblclick", async () => {
+  await fetch("/slow");
+  document.querySelector("#loaded").textContent = "โหลดหลังดับเบิลคลิก";
 });
 document.querySelector("#load-never").addEventListener("click", () => { fetch("/never"); });
 setTimeout(() => {

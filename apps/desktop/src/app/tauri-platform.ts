@@ -47,6 +47,11 @@ export function tauriPlatform(): Platform {
       (await save({ defaultPath: name })) ?? undefined,
     showInFolder: (path) => invoke("show_project", { path }),
     openReport: (path) => invoke("open_report", { path }),
+    readMockviaToken: (server) =>
+      invoke<string | null>("read_mockvia_token", { server }),
+    saveMockviaToken: (server, token) =>
+      invoke("save_mockvia_token", { server, token }),
+    deleteMockviaToken: (server) => invoke("delete_mockvia_token", { server }),
     setTitle: (title) => getCurrentWindow().setTitle(title),
     setTheme: (theme) =>
       getCurrentWindow().setTheme(theme === "system" ? null : theme),

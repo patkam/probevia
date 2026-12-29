@@ -270,6 +270,16 @@ describe("forms", () => {
       step: { select: { from: { testId: "size" }, option: ["S", "M"] } },
     },
     {
+      name: "a double click",
+      group: "คลิกหรือพิมพ์",
+      kind: "ดับเบิลคลิก",
+      act: async (user) => {
+        await pick(user, "หาจาก", "CSS selector");
+        await fill(user, "Selector", "#row");
+      },
+      step: { doubleClick: { css: "#row" } },
+    },
+    {
       name: "a hover",
       group: "คลิกหรือพิมพ์",
       kind: "เลื่อนเมาส์ไปที่",

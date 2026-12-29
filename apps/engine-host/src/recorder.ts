@@ -7,6 +7,7 @@ import {
   flowSuffix,
   loadProject,
   looksSecret,
+  type MockviaTokens,
   type RecordingEvents,
   RecordingSession,
   targetFor,
@@ -34,16 +35,19 @@ export class Recorder {
   readonly #driver: Driver;
   readonly #processEnv: EnvironmentVariables;
   readonly #send: (event: EngineEvent) => void;
+  readonly #mockviaTokens: MockviaTokens;
   #opening: Promise<Current | undefined> = Promise.resolve(undefined);
 
   constructor(
     driver: Driver,
     processEnv: EnvironmentVariables,
     send: (event: EngineEvent) => void,
+    mockviaTokens: MockviaTokens,
   ) {
     this.#driver = driver;
     this.#processEnv = processEnv;
     this.#send = send;
+    this.#mockviaTokens = mockviaTokens;
   }
 
   async start(params: ParamsOf<"record.start">): Promise<void> {
@@ -112,6 +116,7 @@ export class Recorder {
     const project = await loadProject({
       cwd: path,
       processEnv: this.#processEnv,
+      mockviaTokens: this.#mockviaTokens,
       defaultBrowser: this.#driver.defaultBrowser?.(),
       ...(environment === undefined ? {} : { envName: environment }),
     });

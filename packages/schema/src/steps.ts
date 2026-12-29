@@ -193,6 +193,7 @@ const expectMockSchema = z.strictObject({
 export const stepActionSchemas = {
   goto: nonEmptyString.describe("เปิดหน้าเว็บ ใส่ path หรือ URL เต็ม"),
   click: locatorSchema.describe("คลิก element"),
+  doubleClick: locatorSchema.describe("ดับเบิลคลิก element"),
   type: z
     .strictObject({ into: locatorSchema, text: z.string() })
     .describe("พิมพ์ข้อความลงในช่อง"),
