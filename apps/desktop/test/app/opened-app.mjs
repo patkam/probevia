@@ -19,9 +19,13 @@ export async function findOpenedApp(timeoutMs) {
     () => listProcesses().find(({ name }) => appName.test(name)),
     timeoutMs,
   );
-  await waitFor("the engine", () =>
-    descendantsOf(app.pid).find(({ name }) => name.startsWith("probevia-node")),
-  );
+  const findEngine = () =>
+    descendantsOf(app.pid).find(({ name }) => name.startsWith("probevia-node"));
+  // macOS checks a new app before it runs, which can take long on a runner
+  await waitFor("the engine", findEngine, 3 * 60_000).catch((error) => {
+    const names = descendantsOf(app.pid).map(({ name }) => name);
+    throw new Error(`${error.message}, running: ${names.join(", ") || "none"}`);
+  });
   if (!canDrive) {
     await sleep(3000);
     return { app };
