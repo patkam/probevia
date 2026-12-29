@@ -161,6 +161,35 @@ const keySchema = nonEmptyString.regex(
 
 const oneOrMany = z.union([nonEmptyString, z.array(nonEmptyString).min(1)]);
 
+const mockSchema = z.union([
+  z.strictObject({
+    route: nonEmptyString.describe("id ของ mock ใน Mockvia"),
+    response: nonEmptyString.describe("id ของ response ใน mock นี้"),
+  }),
+  z.strictObject({
+    preset: nonEmptyString.describe("ชื่อ preset ใน Mockvia"),
+  }),
+]);
+
+const expectMockSchema = z.strictObject({
+  route: nonEmptyString.describe("id ของ mock ใน Mockvia"),
+  response: nonEmptyString.optional().describe("response ที่ต้องได้"),
+  matcher: nonEmptyString.optional().describe("matcher ที่ต้องตรง"),
+  body: z
+    .record(nonEmptyString, z.json())
+    .optional()
+    .describe("field ของ body ที่ต้องส่ง field อื่นไม่นำมาคิด"),
+  query: z
+    .record(nonEmptyString, scalarSchema)
+    .optional()
+    .describe("query ที่ต้องส่ง ตัวอื่นไม่นำมาคิด"),
+  times: z
+    .int()
+    .min(0)
+    .optional()
+    .describe("จำนวน request ที่ต้องตรงพอดี ไม่ใส่คืออย่างน้อย 1"),
+});
+
 export const stepActionSchemas = {
   goto: nonEmptyString.describe("เปิดหน้าเว็บ ใส่ path หรือ URL เต็ม"),
   click: locatorSchema.describe("คลิก element"),
@@ -214,6 +243,8 @@ export const stepActionSchemas = {
   storage: storageSchema.describe(
     "ตั้งค่า ตรวจค่า หรือลบค่าใน localStorage, sessionStorage และ cookie",
   ),
+  mock: mockSchema.describe("ให้ Mockvia ตอบด้วย response หรือ preset นี้จนจบเทสต์"),
+  expectMock: expectMockSchema.describe("ตรวจว่ามี request ถึง mock นี้ของ Mockvia"),
   use: nonEmptyString.describe(
     "เรียกขั้นตอนใช้ซ้ำด้วยชื่อไฟล์ เช่น login คือ flows/login.flow.yaml",
   ),

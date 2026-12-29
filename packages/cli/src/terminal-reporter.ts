@@ -13,6 +13,8 @@ import {
   type StepStatus,
   type TestResult,
 } from "@probevia/core";
+import { percentOf, unusedWires } from "@probevia/reporter";
+import type { MockviaReport } from "@probevia/schema";
 import { createColors } from "picocolors";
 import type { CliContext } from "./io.js";
 
@@ -27,6 +29,8 @@ const phaseNames = {
   test: "test",
   afterEach: "หลัง test",
 };
+
+const listedWires = 10;
 
 type StepPhase = keyof typeof phaseNames;
 
@@ -162,7 +166,30 @@ class Printer {
     this.#context.write(color(status === "passed" ? "." : "F"));
   }
 
-  summary({ tests }: RunResult): void {
+  coverage({ coverage }: MockviaReport): void {
+    const { out } = this.#context;
+    const { yellow, dim } = this.#colors;
+    const { used, total, partial } = coverage;
+    const only = partial ? " นับเฉพาะ test ที่ run รอบนี้" : "";
+    out(
+      `mock coverage ${percentOf(used, total)}% (ใช้ ${used} จาก ${total} ทาง)${only}`,
+    );
+    const unused = unusedWires(coverage);
+    for (const wire of unused.slice(0, listedWires)) {
+      const { method, url, status, response, matcher } = wire;
+      const way = matcher === undefined ? "default" : `matcher ${matcher}`;
+      out(
+        yellow(
+          `  ยังไม่มี test ที่ได้ ${status ?? response} จาก ${method} ${url} (${way})`,
+        ),
+      );
+    }
+    if (unused.length > listedWires) {
+      out(dim(`  และอีก ${unused.length - listedWires} ทาง ดูใน report`));
+    }
+  }
+
+  summary({ tests, mockvia }: RunResult): void {
     const { green, red, yellow } = this.#colors;
     const { skipped } = this.#options;
     const passed = tests.filter(({ status }) => status === "passed").length;
@@ -180,6 +207,7 @@ class Printer {
     this.#context.out(
       `\n${counts.join(" ")} จาก ${tests.length} ${unit} ใช้เวลา ${formatTime(total)}`,
     );
+    if (mockvia) this.coverage(mockvia);
   }
 }
 

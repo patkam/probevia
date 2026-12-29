@@ -14,6 +14,11 @@ environments:
         baseUrl: http://localhost:4173
     variables:
       keyword: ลำโพง
+  mock:
+    mockvia:
+      url: http://127.0.0.1:4100
+      intercept:
+        - "**/api/products"
 settings:
   timeout: 5s
   retries: 1

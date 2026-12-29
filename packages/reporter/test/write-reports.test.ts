@@ -14,6 +14,7 @@ import { type Driver, prepareRun, run, StepError } from "@probevia/core";
 import { resultsSchema } from "@probevia/schema";
 import { type Browser, chromium } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startMockvia } from "../../core/test/fake-mockvia.js";
 import { type ReportFiles, toResults, writeReports } from "../src/index.js";
 
 const secret = "pa55<word>&";
@@ -191,4 +192,42 @@ describe("report.html in a browser", () => {
     await access(join(moved, "junit.xml"));
     await page.close();
   });
+});
+
+it("keeps how the mocks were used, without secrets", async () => {
+  const mockvia = await startMockvia();
+  const folder = await mkdtemp(join(tmpdir(), "probevia-report-"));
+  await mkdir(join(folder, "tests"));
+  await writeFile(join(folder, ".env"), "QA_KEY=k3y-value\n");
+  await writeFile(
+    join(folder, "probevia.config.yaml"),
+    `version: 1\nname: x\nmockvia: { url: "${mockvia.url}", intercept: ["**"] }\n`,
+  );
+  await writeFile(
+    join(folder, "tests/a.probe.yaml"),
+    "name: a\nsteps:\n  - goto: https://shop.example.com\n",
+  );
+  const prepared = await prepareRun({ cwd: folder });
+  const result = await run(prepared, {
+    open: async ({ intercept }) => ({
+      execute: async () => {
+        for (const path of ["login?key=k3y-value", "other"]) {
+          const url = `https://api.example.com/${path}`;
+          await intercept?.handle({ method: "POST", url, headers: {} });
+        }
+      },
+      screenshot: async () => new Uint8Array(),
+      close: async () => {},
+    }),
+  });
+  const parsed = resultsSchema.parse(
+    JSON.parse(JSON.stringify(toResults(prepared, result))),
+  );
+  expect(parsed.mockvia?.coverage).toMatchObject({ used: 1, total: 3 });
+  expect(parsed.tests[0]?.mockvia?.requests).toMatchObject([
+    { url: "https://api.example.com/login?key=••••", mock: "post-login" },
+    { url: "https://api.example.com/other", by: "none" },
+  ]);
+  await mockvia.close();
+  await rm(folder, { recursive: true, force: true });
 });

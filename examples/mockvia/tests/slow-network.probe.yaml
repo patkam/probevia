@@ -1,0 +1,10 @@
+name: หน้าสั่งซื้อบอกว่ากำลังโหลดเมื่อ API ช้า
+tags: [checkout]
+steps:
+  - mock: { route: post-orders, response: slow }
+  - goto: /checkout
+  - expect: { text: ตะกร้าว่าง, visible: true }
+  - click: { role: button, name: ยืนยันการสั่งซื้อ }
+  - expect: { text: กำลังโหลด…, visible: true }
+  - expect: { text: ขอบคุณสำหรับคำสั่งซื้อ, visible: true }
+    timeout: 15s

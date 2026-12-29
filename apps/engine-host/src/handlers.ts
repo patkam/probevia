@@ -42,6 +42,7 @@ import { listFlows, openFlow, openTest } from "./editor.js";
 import { toProblem } from "./failures.js";
 import type { FileShare } from "./file-share.js";
 import { latestMcpLog } from "./mcp.js";
+import { readMockvia } from "./mockvia.js";
 import {
   importRows,
   readPools,
@@ -107,6 +108,7 @@ export function createHandlers(
     "mcp.latestLog": async ({ path }) => ({
       file: await latestMcpLog(path, processEnv),
     }),
+    "mockvia.status": (params) => readMockvia(params, processEnv),
     "project.update": ({ path, changes }) =>
       inTurn(async () => {
         await changeSettings(path, changes);

@@ -11,6 +11,7 @@ export interface Schema {
   const?: unknown;
   additionalProperties?: boolean | Schema;
   definitions?: Record<string, Schema>;
+  $defs?: Record<string, Schema>;
 }
 
 export interface Field {
@@ -53,12 +54,12 @@ export class SchemaReader {
   readonly #definitions: Record<string, Schema>;
 
   constructor(root: Schema) {
-    this.#definitions = root.definitions ?? {};
+    this.#definitions = { ...root.definitions, ...root.$defs };
   }
 
   open(schema: Schema): Schema {
     if (schema.$ref) {
-      const name = schema.$ref.replace("#/definitions/", "");
+      const name = schema.$ref.replace(/^#\/(definitions|\$defs)\//, "");
       const found = this.#definitions[name];
       if (!found) throw new Error(`ไม่พบ ${schema.$ref} ใน schema`);
       return this.open(found);
@@ -90,7 +91,14 @@ export class SchemaReader {
     );
   }
 
+  #isJson({ $ref }: Schema): boolean {
+    return (
+      $ref !== undefined && JSON.stringify(this.open({ $ref })).includes($ref)
+    );
+  }
+
   #types(schema: Schema): string[] {
+    if (this.#isJson(schema)) return ["json"];
     if (this.isLocator(schema)) return ["locator"];
     return this.#choices(schema).flatMap((choice) => {
       const item = this.open(choice);
@@ -122,7 +130,9 @@ export class SchemaReader {
         type: this.typeOf(...uses),
         required: objects.every((item) => item.required?.includes(name)),
         description:
-          uses.map((use) => this.open(use).description).find(Boolean) ?? "",
+          uses
+            .map((use) => use.description ?? this.open(use).description)
+            .find(Boolean) ?? "",
       };
       return [field, ...this.#inside(first, field)];
     });

@@ -1,0 +1,15 @@
+name: เข้าสู่ระบบด้วยรหัสที่ถูก
+tags: [login]
+variables:
+  user: user
+steps:
+  - goto: /login
+  - type: { into: { label: Username }, text: "${user}" }
+  - type: { into: { label: Password }, text: "1234" }
+  - click: { role: button, name: Login }
+  - expect: { text: หน้าแรก, visible: true }
+  - expectMock:
+      route: post-login
+      matcher: right-password
+      body: { username: "${user}" }
+      times: 1

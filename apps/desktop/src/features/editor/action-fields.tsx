@@ -24,6 +24,7 @@ import {
   TextField,
 } from "./fields.js";
 import { LocatorFields } from "./locator-fields.js";
+import { ExpectMockFields, MockFields } from "./mock-fields.js";
 import { changeKind } from "./step-kinds.js";
 import { StorageFields } from "./storage-fields.js";
 import { UseFields } from "./use-fields.js";
@@ -617,6 +618,12 @@ export function ActionFields({
         onChange={(storage) => onChange({ ...step, storage })}
       />
     );
+  }
+  if ("mock" in step) {
+    return <MockFields path={path} step={step} onChange={onChange} />;
+  }
+  if ("expectMock" in step) {
+    return <ExpectMockFields path={path} step={step} onChange={onChange} />;
   }
   return (
     <TextField

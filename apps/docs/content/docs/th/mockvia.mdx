@@ -1,0 +1,57 @@
+---
+title: ใช้ mock API จาก Mockvia
+description: ทดสอบหน้าจอตอน API ช้า ตอบผิด หรือยังไม่มี โดยไม่ต้องมี backend จริง
+---
+
+[Mockvia](https://github.com/patkam/mockvia) เป็นแอปฟรีอีกตัวที่ตอบ API ด้วย response ที่คุณเลือก ระหว่างรันเทสต์ Probevia จะส่ง request ของหน้าเว็บไปที่ Mockvia โดยไม่ต้องแก้ตัวเว็บ
+
+Mockvia ยังไม่มีตัวติดตั้ง วิธี build จาก source อยู่ใน README ของ Mockvia
+
+## เปิดใช้
+
+เปิดโปรเจกต์ใน Mockvia แล้วเริ่ม mock server หรือสั่ง `mockvia serve` จากนั้นใส่รายการ request ที่จะส่งไป Mockvia ใน `probevia.config.yaml`
+
+```yaml
+mockvia:
+  url: http://127.0.0.1:4100
+  intercept:
+    - https://api.example.com/**
+  strict: true
+```
+
+- `url` คือ control API ของ Mockvia ไม่ใช่ mock server ใช้ port 4100 ถ้าไม่ได้เปลี่ยน
+- `intercept` ใส่ URL เต็มหรือรูปแบบที่ขึ้นต้นด้วย `**` โดย `*` แทน path หนึ่งช่วง และ `**` แทนกี่ช่วงก็ได้
+- `strict: true` ให้เทสต์พังเมื่อ request ในรายการไม่มี mock ถ้าไม่ใส่ request นั้นจะไปที่เว็บจริง
+- แต่ละ environment มี `mockvia` ของตัวเองได้ เช่น `enabled: false` เพื่อใช้ API จริง
+
+ในแอปตั้งค่าเดียวกันได้ที่หน้า **ตั้งค่า** ปุ่ม **เติมจาก mock ที่มี** จะสร้างรายการจาก mock ที่คุณมี
+
+ถ้า Mockvia ปิดอยู่ เทสต์ที่ใช้ Mockvia จะพังทันทีและบอกให้เปิด ส่วนเทสต์ที่ใส่ `mockvia: off` ยังรันได้
+
+## เลือก response
+
+ถ้าไม่มี step นี้ matcher ใน Mockvia จะเลือก response เอง step `mock` ตั้ง response หนึ่งตัว หรือ preset ที่ตั้งหลายตัวพร้อมกัน และมีผลจนจบเทสต์
+
+<Example file="tests/steps/mock.probe.yaml" />
+
+Probevia ล้าง state ของ Mockvia ก่อนแต่ละเทสต์ ใส่ `resetState: false` ถ้าต้องการเก็บไว้
+
+## ตรวจว่าหน้าเว็บส่งอะไร
+
+`expectMock` รอจนมี request ถึง mock นั้น ใน `body` และ `query` ใส่เฉพาะค่าที่เทสต์สนใจ
+
+<Example file="tests/steps/expectMock.probe.yaml" />
+
+`times: 0` ตรวจว่าไม่มี request ถูกส่ง
+
+## อ่านผล
+
+แท็บ **Mock** ของแต่ละเทสต์บอก request ทุกตัว mock ที่ตอบ และเหตุผลที่ได้ response นั้น รายงานยังบอก mock coverage คือเทสต์ใช้ทางไปหา response แล้วกี่ทาง และเหลือทางไหน โดยไม่นับ response ที่ได้จาก step `mock`
+
+ถ้า Mockvia ตรวจพบว่า response ไม่ตรงกับ API จริงแล้ว การรันจะเตือนแม้เทสต์ผ่าน
+
+## ข้อจำกัด
+
+- ส่งไป Mockvia เฉพาะ request จาก browser ถ้าเป็น request ระหว่าง server ให้ตั้ง base URL ของ API ที่ server ของคุณเป็น mock server ของ Mockvia เช่น `http://127.0.0.1:4000` โดย `expectMock` เห็น request เหล่านี้ด้วย
+- request จาก service worker ข้อความ WebSocket และโค้ดที่เขียนเองในไฟล์ `.probe.ts` ไม่ถูกส่งไป Mockvia
+- อย่ารันเทสต์สองชุดกับ Mockvia ตัวเดียวพร้อมกัน เพราะจะเปลี่ยน response ของกันและกัน

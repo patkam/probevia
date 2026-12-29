@@ -39,6 +39,28 @@ export interface StorageSnapshot {
   cookies: StoredCookie[];
 }
 
+export interface InterceptedRequest {
+  method: string;
+  url: string;
+  headers: Readonly<Record<string, string>>;
+  body?: Uint8Array;
+}
+
+export type InterceptedReply =
+  | { action: "continue" }
+  | { action: "abort" }
+  | {
+      action: "reply";
+      status: number;
+      headers: [string, string][];
+      body: Uint8Array;
+    };
+
+export interface RequestInterceptor {
+  matches(url: string): boolean;
+  handle(request: InterceptedRequest): Promise<InterceptedReply>;
+}
+
 export interface SessionOptions {
   config: ResolvedConfig;
   testFile: string;
@@ -47,6 +69,7 @@ export interface SessionOptions {
   headed?: boolean;
   state?: SessionState;
   refuseNavigation?: RefuseNavigation;
+  intercept?: RequestInterceptor;
   recording?: RecordingOptions;
 }
 

@@ -212,6 +212,31 @@ function readSentence({
     : { key: "read.part", values: { ...values, match } };
 }
 
+function mockSentence({ mock }: StepOf<"mock">): Sentence {
+  return "preset" in mock
+    ? { key: "mock.preset", values: { preset: mock.preset } }
+    : { key: "mock.response", values: mock };
+}
+
+function expectMockSentence({ expectMock }: StepOf<"expectMock">): Sentence[] {
+  const { route, response, matcher, body, query, times } = expectMock;
+  const sent = Object.keys({ ...body, ...query }).join(", ");
+  return [
+    times === undefined
+      ? { key: "expectMock.sent", values: { route } }
+      : { key: "expectMock.times", values: { route, number: String(times) } },
+    ...(response === undefined
+      ? []
+      : [{ key: "expectMock.response", values: { response } } as const]),
+    ...(matcher === undefined
+      ? []
+      : [{ key: "expectMock.matcher", values: { matcher } } as const]),
+    ...(sent === ""
+      ? []
+      : [{ key: "expectMock.fields", values: { fields: sent } } as const]),
+  ];
+}
+
 export function sentencesOf(step: Step, flows?: FlowNames): Sentence[] {
   const one = (key: SentenceKey, values: Sentence["values"]) => [
     { key, values },
@@ -267,6 +292,8 @@ export function sentencesOf(step: Step, flows?: FlowNames): Sentence[] {
   if ("file" in step) return fileSentences(step.file);
   if ("dialog" in step) return dialogSentences(step.dialog);
   if ("read" in step) return [readSentence(step.read)];
+  if ("mock" in step) return [mockSentence(step)];
+  if ("expectMock" in step) return expectMockSentence(step);
   if ("tab" in step) {
     return step.tab === "close"
       ? one("tab.close", {})

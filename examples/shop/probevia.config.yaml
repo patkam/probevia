@@ -36,6 +36,10 @@ settings:
     frameRate: 25
   network: true
   resultsDir: probevia-results
+mockvia:
+  url: http://127.0.0.1:4100
+  intercept:
+    - https://api.shop.example.com/**
 mcp:
   allowlist:
     - dev.shop.example.com

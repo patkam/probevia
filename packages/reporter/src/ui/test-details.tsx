@@ -5,6 +5,7 @@ import { useEngineText } from "./engine-text.js";
 import { formatTime } from "./format.js";
 import { useNetwork } from "./load-network.js";
 import { MediaBar } from "./media-bar.js";
+import { MockPanel } from "./mock-panel.js";
 import { NetworkPanel } from "./network-panel.js";
 import { Note } from "./note.js";
 import { PoolRows } from "./pool-rows.js";
@@ -17,7 +18,7 @@ import { StepTimeline } from "./step-timeline.js";
 import { StoragePanel } from "./storage-panel.js";
 import { VideoPanel } from "./video-panel.js";
 
-const views = ["video", "screenshots", "network", "storage"] as const;
+const views = ["video", "screenshots", "network", "storage", "mocks"] as const;
 
 export type ReportView = (typeof views)[number];
 
@@ -205,10 +206,9 @@ export function TestDetails({
             <Segmented<ReportView>
               label={t("view")}
               value={view}
-              options={views.map((value) => ({
-                value,
-                label: t(`views.${value}`),
-              }))}
+              options={views
+                .filter((value) => value !== "mocks" || test.mockvia)
+                .map((value) => ({ value, label: t(`views.${value}`) }))}
               onChange={show}
             />
           </div>
@@ -230,6 +230,7 @@ export function TestDetails({
               enabled={capture.storage}
             />
           )}
+          {view === "mocks" && test.mockvia && <MockPanel use={test.mockvia} />}
           {step && (view === "screenshots" || view === "video") && (
             <>
               {view === "screenshots" && (

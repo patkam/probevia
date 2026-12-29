@@ -1,0 +1,7 @@
+name: Example of the expectMock step
+tags: [step, mock]
+env: [mock]
+steps:
+  - goto: "/en/search?q=speaker"
+  - expectMock:
+      { route: get-products, response: ok-200, query: { q: speaker }, times: 1 }

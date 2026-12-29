@@ -87,8 +87,33 @@ async function until(wanted, action, answer, timeoutMs) {
 export const press = (name) => until(name, "press", "pressed", 90_000);
 export const see = (text) => until(text, "look", "found", 90_000);
 
+const inFront = `
+tell application "System Events"
+  return frontmost of first process whose bundle identifier is "dev.probevia.desktop"
+end tell
+`;
+
+const dockIcons = `
+tell application "System Events" to tell process "Dock"
+  return count of (UI elements of list 1 whose name is "Probevia")
+end tell
+`;
+
+const run = (source) =>
+  execFileSync("osascript", ["-e", source], { encoding: "utf8" }).trim();
+
+export async function checkInFront() {
+  await waitFor("the app in front", () => run(inFront) === "true", 30_000);
+  const icons = run(dockIcons);
+  if (icons !== "1") throw new Error(`the Dock shows the app ${icons} times`);
+}
+
 export function describePage() {
-  return execFileSync("osascript", ["-e", listing], { encoding: "utf8" });
+  try {
+    return run(listing);
+  } catch (error) {
+    return `there is no page: ${error.stderr || error.message}`;
+  }
 }
 
 export function takePicture(path) {

@@ -1,0 +1,57 @@
+---
+title: Mock the API with Mockvia
+description: Test the screens of slow, wrong or missing API answers, without a real backend
+---
+
+[Mockvia](https://github.com/patkam/mockvia) is a separate free app that answers API calls with the responses you choose. Probevia sends the API calls of the page to it while tests run. The website itself does not change.
+
+Mockvia has no installer yet. Its README tells how to build it from source.
+
+## Turn it on
+
+Open your project in Mockvia and start its mock server, or run `mockvia serve`. Then list the calls to send to it in `probevia.config.yaml`.
+
+```yaml
+mockvia:
+  url: http://127.0.0.1:4100
+  intercept:
+    - https://api.example.com/**
+  strict: true
+```
+
+- `url` is the control API of Mockvia, not the mock server. Its port is 4100 unless you changed it.
+- `intercept` lists full URLs or patterns that start with `**`. `*` stands for one part of the path and `**` for any number of parts.
+- `strict: true` fails the test when a listed call has no mock. Without it, the call goes to the real site.
+- An environment can have its own `mockvia`, such as `enabled: false` to use the real API.
+
+The app has the same settings on the **Settings** page. **Fill from the mocks** makes the list from the mocks that you have.
+
+If Mockvia is closed, the tests that use it fail at once and tell you to open it. A test with `mockvia: off` still runs.
+
+## Choose an answer
+
+Without a step, the matchers in Mockvia choose the response. A `mock` step sets one response, or a preset of several, until the test ends.
+
+<Example file="tests/steps/mock.probe.yaml" />
+
+Probevia clears the state of Mockvia before each test. Set `resetState: false` to keep it.
+
+## Check what the page sent
+
+`expectMock` waits until a request reaches the mock. `body` and `query` need only the values that matter to the test.
+
+<Example file="tests/steps/expectMock.probe.yaml" />
+
+`times: 0` checks that no request was sent.
+
+## Read the results
+
+The **Mock** tab of a test lists each call, the mock that answered it and why. The report also shows the mock coverage: how many of the ways to a response your tests have used, and which are still missing. Responses set with a `mock` step do not count.
+
+If Mockvia found that a response no longer matches the real API, the run warns you even when the test passes.
+
+## Limits
+
+- Only calls from the browser are sent to Mockvia. For calls between servers, set the base URL of the API on your server to the mock server of Mockvia, such as `http://127.0.0.1:4000`. `expectMock` sees these calls too.
+- Calls made by a service worker, WebSocket messages and code of your own in `.probe.ts` files are not sent to Mockvia.
+- Do not run two test runs against one Mockvia at the same time. They would change the responses of each other.

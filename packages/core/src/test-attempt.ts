@@ -14,7 +14,7 @@ import type {
   SessionState,
 } from "./driver.js";
 import { parseDuration } from "./duration.js";
-import { executeStep } from "./execute-step.js";
+import { executeStep, isMockStep } from "./execute-step.js";
 import { type ExpandedStep, lastDownloadName } from "./expand.js";
 import type { KeptSession } from "./kept-session.js";
 import type { PreparedPart, PreparedScript, PreparedTest } from "./prepare.js";
@@ -26,6 +26,7 @@ import type { StepDebugger } from "./step-debugger.js";
 import { StepError } from "./step-error.js";
 import { type FinishedStep, StepRecorder } from "./step-recorder.js";
 import { StorageDiff } from "./storage-diff.js";
+import type { TestMocks } from "./test-mocks.js";
 import { asVariables, createUniqueValues } from "./unique-values.js";
 import { untilStopped, withinTime } from "./within-time.js";
 
@@ -49,6 +50,7 @@ export interface AttemptOptions {
   sessions: Map<string, SessionState>;
   pools: TestPools;
   renewing: boolean;
+  mocks?: TestMocks;
   recordingDir: string;
 }
 
@@ -87,6 +89,7 @@ function leavesPageAlone(step: Step): boolean {
     "dialog" in step ||
     "download" in step ||
     "wait" in step ||
+    isMockStep(step) ||
     ("storage" in step && "expect" in step.storage)
   );
 }
@@ -129,7 +132,13 @@ export class TestAttempt {
   }
 
   async execute(): Promise<AttemptOutcome> {
-    const { test, sessions } = this.#options;
+    const { test, sessions, mocks } = this.#options;
+    try {
+      await mocks?.start();
+    } catch (error) {
+      this.#cannotOpen = true;
+      this.#fail({ message: this.#mask(error) });
+    }
     for (const part of test.beforeEach) {
       await this.#runPart(part, "beforeEach");
     }
@@ -142,6 +151,9 @@ export class TestAttempt {
     await this.#recorder.flush();
     clearTimeout(this.#nextPreview);
     await this.#previewing;
+    if (mocks?.problem !== undefined && !this.#isStopping()) {
+      this.#failure ??= { message: this.#mask(new Error(mocks.problem)) };
+    }
     const wasStopped = this.#failure?.message === stoppedMessage;
     const closeFailure = await this.#close();
     this.#failure ??= closeFailure;
@@ -400,7 +412,7 @@ export class TestAttempt {
     const started = performance.now();
     result.startedAt = Date.now();
     try {
-      const { pools } = this.#options;
+      const { pools, mocks } = this.#options;
       if (usedPools) pools.use(usedPools);
       if (complete) {
         result.step = complete({
@@ -418,6 +430,7 @@ export class TestAttempt {
           executeStep(step, session, {
             root: config.root,
             env,
+            mocks,
             recordOutput: (output) => {
               result.output = output;
             },
@@ -443,6 +456,7 @@ export class TestAttempt {
             : {}),
         },
       );
+      if (mocks?.problem !== undefined) throw new Error(mocks.problem);
       result.status = "passed";
     } catch (error) {
       if (this.#isStopping()) {
@@ -569,7 +583,8 @@ export class TestAttempt {
   }
 
   #open(state?: SessionState): Promise<DriverSession> {
-    const { test, project, driver, options, recordingDir } = this.#options;
+    const { test, project, driver, options, recordingDir, mocks } =
+      this.#options;
     const { capture, network } = project.config.settings;
     this.#opened += 1;
     const { debug } = options;
@@ -583,6 +598,7 @@ export class TestAttempt {
       ...(options.refuseNavigation
         ? { refuseNavigation: options.refuseNavigation }
         : {}),
+      ...(mocks ? { intercept: mocks } : {}),
       recording: {
         dir: join(recordingDir, String(this.#opened)),
         video: capture.video !== "off",

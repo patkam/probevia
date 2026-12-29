@@ -158,3 +158,29 @@ it("names the row of the test data, and says where to check it", () => {
   expect(text).toContain('name="ตะกร้า · แถวที่ 2: หูฟัง [firefox]"');
   expect(text).toContain("ตรวจข้อมูลทดสอบแถวที่ 2 ที่ data/a.csv:3");
 });
+
+it("lists the mocks that a test used", () => {
+  const request = { method: "POST", url: "https://api.example.com/login" };
+  const mocked = test({
+    mockvia: {
+      applied: [{ preset: "down" }, { route: "a", response: "b" }],
+      requests: [
+        { ...request, mock: "a", by: "override", response: "b", status: 500 },
+        { ...request, mock: "a", by: "none" },
+        { ...request, by: "none" },
+      ],
+    },
+  });
+  const { testsuites } = create(
+    toJunitXml(results([mocked]), "probevia-results/run-1"),
+  ).toObject() as unknown as {
+    testsuites: { testsuite: { testcase: { "system-out": string } } };
+  };
+  expect(testsuites.testsuite.testcase["system-out"].split("\n")).toEqual([
+    "mock preset down",
+    "mock a → b",
+    "POST https://api.example.com/login → a/b 500",
+    "POST https://api.example.com/login → a/none",
+    "POST https://api.example.com/login → none",
+  ]);
+});

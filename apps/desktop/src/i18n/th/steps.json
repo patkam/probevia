@@ -80,5 +80,16 @@
   "read": {
     "all": "เก็บค่าจาก{{target}} เป็นตัวแปร {{name}}",
     "part": "เก็บส่วนที่ตรงกับ {{match}} จาก{{target}} เป็นตัวแปร {{name}}"
+  },
+  "mock": {
+    "preset": "ให้ Mockvia ใช้ preset {{preset}}",
+    "response": "ให้ mock {{route}} ตอบ {{response}}"
+  },
+  "expectMock": {
+    "sent": "ตรวจว่ามี request ถึง mock {{route}}",
+    "times": "ตรวจว่ามี request ถึง mock {{route}} {{number}} ครั้ง",
+    "response": "ได้ response {{response}}",
+    "matcher": "ตรงกับ matcher {{matcher}}",
+    "fields": "ส่ง {{fields}} ตามที่กำหนด"
   }
 }

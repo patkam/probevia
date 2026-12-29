@@ -356,4 +356,48 @@ export const english: Readonly<Record<string, string>> = {
   "ไม่มีแท็บที่ {0} ตอนนี้เปิดอยู่ {1} แท็บ": "There is no tab {0}. Open tabs: {1}",
   "ปิดแท็บนี้ไม่ได้ เพราะเหลือแท็บเดียว":
     "This tab cannot be closed, because it is the only one left",
+  "ต้องเป็น off หรือ { resetState: false }":
+    "Must be off or { resetState: false }",
+  "mockvia.url ต้องเป็น URL เต็ม เช่น {0}":
+    "mockvia.url must be a full URL, such as {0}",
+  "mockvia.intercept ต้องขึ้นต้นด้วย http://, https:// หรือ ** เช่น https://api.example.com/** หรือ **/login":
+    "mockvia.intercept must start with http://, https:// or **, such as https://api.example.com/** or **/login",
+  "step mock และ expectMock ใช้ได้เมื่อเปิดใช้ mockvia ใน probevia.config.yaml":
+    "The steps mock and expectMock need mockvia to be on in probevia.config.yaml",
+  'ไม่มี {0} "{1}" ใน Mockvia{2} ที่มีคือ {3}':
+    'Mockvia has no {0} "{1}".{2} Available: {3}',
+  "response ของ mock {0} ชื่อ": "response of the mock {0} called",
+  "matcher ของ mock {0} ชื่อ": "matcher of the mock {0} called",
+  "Mockvia ตอบ HTTP {0}: {1}": "Mockvia answered HTTP {0}: {1}",
+  "ต่อ Mockvia ที่ {0} ไม่ได้ ให้เปิด project ใน Mockvia แล้วกดเริ่ม mock server หรือสั่ง mockvia serve ถ้าใช้ port อื่นให้แก้ mockvia.url ใน probevia.config.yaml":
+    "Mockvia at {0} could not be reached. Open the project in Mockvia and start its mock server, or run mockvia serve. If it uses another port, change mockvia.url in probevia.config.yaml",
+  "{0} ไม่ใช่ control API ของ Mockvia ให้ตรวจ mockvia.url ใน probevia.config.yaml":
+    "{0} is not the control API of Mockvia. Check mockvia.url in probevia.config.yaml",
+  'Mockvia ใช้ preset "{0}" อยู่ก่อน run test จะได้ response ตาม preset นี้':
+    'Mockvia already used the preset "{0}" before the run. Tests get the responses of this preset',
+  "Mockvia มี response ที่ตั้งค้างไว้ก่อน run คือ {0} test จะได้ response ตามนี้":
+    "Mockvia already had responses set before the run: {0}. Tests get these responses",
+  'test "{0}" ผ่านโดยใช้ response ที่ไม่ตรงกับ API จริงแล้ว ตามผลตรวจล่าสุดของ Mockvia: {1}':
+    'The test "{0}" passed with responses that no longer match the real API, according to the latest check in Mockvia: {1}',
+  "อ่าน coverage ของ mock ไม่ได้: {0}": "The mock coverage could not be read: {0}",
+  "step {0} ใช้ไม่ได้ เพราะ test นี้ตั้ง mockvia: off":
+    "The step {0} cannot be used, because this test sets mockvia: off",
+  "step {0} ใช้ไม่ได้ เพราะยังไม่ได้เปิดใช้ mockvia ใน probevia.config.yaml":
+    "The step {0} cannot be used, because mockvia is not on in probevia.config.yaml",
+  'ไม่มี request ถึง mock "{0}" (รอ {1} ms)':
+    'No request reached the mock "{0}" (waited {1} ms)',
+  'ไม่มี request ถึง mock "{0}" ที่มี {1} (รอ {2} ms)':
+    'No request reached the mock "{0}" with {1} (waited {2} ms)',
+  'คาดว่ามี request ที่ตรงถึง mock "{0}" {1} ครั้ง แต่มี {2} ครั้ง':
+    'Expected matching requests to the mock "{0}": {1}, but found: {2}',
+  "{0}\nmock นี้ยังไม่ได้รับ request": "{0}\nThis mock has not received any request",
+  "request ที่ mock นี้ได้รับ": "Requests that this mock received",
+  "mock server ของ Mockvia ที่ {0} หยุดระหว่าง test ให้กดเริ่มใหม่ใน Mockvia":
+    "The mock server of Mockvia at {0} stopped during the test. Start it again in Mockvia",
+  "ไม่มี mock ของ {0} {1} ใน Mockvia และตั้ง mockvia.strict ไว้":
+    "Mockvia has no mock for {0} {1}, and mockvia.strict is on",
+  'mock "{0}" ไม่มี matcher ที่ตรงกับ {1} {2} และตั้ง mockvia.strict ไว้':
+    'The mock "{0}" has no matcher for {1} {2}, and mockvia.strict is on',
+  "ไม่รู้ว่า request นี้ตรงกับ mock ไหน เพราะ log ของ Mockvia ถูกล้าง ให้เปิด matchHeader ใน mockvia.yaml":
+    "The mock of this request is unknown, because the log of Mockvia was cleared. Turn on matchHeader in mockvia.yaml",
 };

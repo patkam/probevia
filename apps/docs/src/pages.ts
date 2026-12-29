@@ -19,6 +19,7 @@ export const sections = [
       "cli",
       "yaml",
       "typescript",
+      "mockvia",
       "mcp",
       "ci",
       "steps",

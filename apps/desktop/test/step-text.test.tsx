@@ -242,6 +242,35 @@ const sentences: [Step, string, string][] = [
     "ตรวจว่ามี test id row 1 ถึง 3 รายการ · ตรวจว่าเห็น test id row",
     "Check that there are 1 to 3 of test id row · Check that test id row is visible",
   ],
+  [
+    { mock: { route: "post-login", response: "error-500" } },
+    "ให้ mock post-login ตอบ error-500",
+    "Make mock post-login answer error-500",
+  ],
+  [
+    { mock: { preset: "down" } },
+    "ให้ Mockvia ใช้ preset down",
+    "Use the Mockvia preset down",
+  ],
+  [
+    { expectMock: { route: "post-login" } },
+    "ตรวจว่ามี request ถึง mock post-login",
+    "Check that a request reached mock post-login",
+  ],
+  [
+    {
+      expectMock: {
+        route: "post-login",
+        response: "ok-200",
+        matcher: "right",
+        body: { user: "a" },
+        query: { page: 1 },
+        times: 2,
+      },
+    },
+    "ตรวจว่ามี request ถึง mock post-login 2 ครั้ง · ได้ response ok-200 · ตรงกับ matcher right · ส่ง user, page ตามที่กำหนด",
+    "Check how many requests reached mock post-login: 2 · with response ok-200 · through matcher right · sending the expected user, page",
+  ],
 ];
 
 it.each(["th", "en"] as const)("writes every step in %s", async (language) => {

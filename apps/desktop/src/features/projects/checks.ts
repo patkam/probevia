@@ -2,6 +2,7 @@ import {
   allowedDomain,
   configSchema,
   durationSchema,
+  interceptPattern,
   settingsSchema,
   variableNameSchema,
 } from "@probevia/schema";
@@ -40,6 +41,12 @@ export function useChecks() {
           ? t("settings:domainTaken")
           : undefined
         : t("settings:badDomain"),
+    newPattern: (value: string, taken: readonly string[]) =>
+      interceptPattern.test(value.trim())
+        ? taken.includes(value.trim())
+          ? t("nameTaken")
+          : undefined
+        : t("settings:mockvia.badPattern"),
     timeout: ((value) =>
       durationSchema.safeParse(value).success
         ? undefined

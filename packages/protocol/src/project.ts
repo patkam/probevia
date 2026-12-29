@@ -2,6 +2,7 @@ import type { EngineMessage } from "@probevia/messages";
 import type {
   Browser,
   DataSource,
+  MockviaSettings,
   Results,
   RunSource,
   Scalar,
@@ -89,6 +90,7 @@ export interface EnvironmentSettings {
   name: string;
   targets: Record<string, string>;
   variables: Record<string, Scalar>;
+  mockvia: MockviaSettings;
 }
 
 export interface SecretState {
@@ -114,6 +116,7 @@ export interface ProjectSettings {
   network: boolean;
   resultsDir: string;
   mcp: McpSettings;
+  mockvia: MockviaSettings;
   secrets: SecretState[];
 }
 
@@ -122,6 +125,27 @@ export interface McpSettings {
   allowlist: string[];
   setupText: string;
 }
+
+export interface MockSummary {
+  id: string;
+  method: string;
+  url: string;
+  responses: { id: string; status?: number }[];
+  matchers: { id: string; response?: string }[];
+  defaultResponse?: string;
+}
+
+export type MockviaStatus =
+  | { state: "off" }
+  | { state: "unreachable"; url: string; problem: EngineMessage }
+  | {
+      state: "ready";
+      url: string;
+      project: string;
+      mocks: MockSummary[];
+      presets: string[];
+      patterns: string[];
+    };
 
 export interface BrowserDownload {
   file: number;

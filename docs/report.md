@@ -117,6 +117,10 @@ test ที่เป็น TypeScript run โค้ดใหม่ทั้ง t
 - **เนื้อหาที่ใหญ่เกิน 1 MB:** ไม่เก็บ
 - **`network.js`:** ข้อมูลเดียวกับ `network.har` ให้ `report.html` อ่านได้โดยไม่ต้องมี server
 
+## Mock
+
+แท็บ Mock มีเฉพาะ test ที่ใช้ Mockvia และ report มีส่วน mock coverage ของทั้ง run ดู [mock API จาก Mockvia](mockvia.md#ผลการ-run)
+
 ## Storage
 
 `storage: true` อ่าน localStorage, sessionStorage และ cookie หลังแต่ละ step แท็บ Storage แสดงค่าหลัง step ที่เลือก และบอกว่าค่าไหนใหม่ เปลี่ยน หรือถูกลบใน step นั้น

@@ -60,6 +60,7 @@ export function RemoveButton({
 
 export function NewEntry({
   nameLabel,
+  nameHint,
   valueLabel,
   valueHint,
   addLabel,
@@ -68,6 +69,7 @@ export function NewEntry({
   onAdd,
 }: {
   nameLabel: string;
+  nameHint?: string;
   valueLabel?: string;
   valueHint?: string;
   addLabel: string;
@@ -98,7 +100,7 @@ export function NewEntry({
       <div className="flex items-center gap-1.5">
         <Input
           aria-label={nameLabel}
-          placeholder={valueLabel ? t("name") : nameLabel}
+          placeholder={nameHint ?? (valueLabel ? t("name") : nameLabel)}
           value={name}
           onChange={({ target }) => setName(target.value)}
           className={valueLabel && "max-w-[144px]"}

@@ -18,6 +18,7 @@ import { z } from "zod";
 import type {
   BrowserState,
   FlowSummary,
+  MockviaStatus,
   OpenedFlow,
   OpenedTest,
   PoolImport,
@@ -114,6 +115,10 @@ export const methodParams = {
     to: nonEmptyString,
   }),
   "mcp.latestLog": z.strictObject({ path }),
+  "mockvia.status": z.strictObject({
+    path,
+    environment: nonEmptyString.optional(),
+  }),
   "project.create": z.strictObject({
     location: path,
     name: nonEmptyString,
@@ -336,6 +341,7 @@ export interface MethodResults {
   "variable.saveSecret": null;
   "environment.copy": null;
   "mcp.latestLog": { file: string | null };
+  "mockvia.status": MockviaStatus;
   "project.create": ProjectSummary;
   "project.watch": null;
   "project.runs": RunPage;

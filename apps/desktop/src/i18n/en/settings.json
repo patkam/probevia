@@ -150,5 +150,30 @@
     "downloading": "Downloading the new version",
     "downloaded": "Downloaded {{percent}}%",
     "opening": "Installing"
+  },
+  "mockvia": {
+    "title": "Mockvia answers instead of the real API",
+    "on": "Use Mockvia",
+    "help": "While tests run, requests that match the list below go to Mockvia. Everything else goes to the real site as before",
+    "place": "Settings of",
+    "everywhere": "The whole project",
+    "ownHelp": "This environment uses the project's settings. Changes here apply only to this environment",
+    "reset": "Use the project's settings again",
+    "url": "Mockvia URL",
+    "patterns": "Requests sent to Mockvia",
+    "noPatterns": "The list is empty, so no request goes to Mockvia",
+    "pattern": "New URL pattern",
+    "patternHint": "For example https://api.example.com/**",
+    "badPattern": "Must start with http://, https:// or **",
+    "add": "Add",
+    "fill": "Fill from the mocks",
+    "nothingToFill": "Every mock is already in the list",
+    "strict": "Fail the test when a request has no mock",
+    "strictHelp": "Otherwise a request without a mock goes to the real site",
+    "test": "Test connection",
+    "connected": "Connected",
+    "connectedTo_one": "Project {{name}} has {{count}} mock",
+    "connectedTo_other": "Project {{name}} has {{count}} mocks",
+    "notConnected": "Cannot reach Mockvia"
   }
 }

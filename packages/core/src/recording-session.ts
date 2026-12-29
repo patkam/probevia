@@ -11,7 +11,9 @@ import type {
   WatchMode,
   WatchProblem,
 } from "./driver.js";
+import { isMockStep, runMockStep } from "./execute-step.js";
 import { passwordVariable, writeLocators, writeText } from "./literal-text.js";
+import { openLiveMocks } from "./mockvia-run.js";
 import {
   locatorOf,
   type PickedForStep,
@@ -26,6 +28,7 @@ import {
 } from "./prepare.js";
 import { looksSecret } from "./secrets.js";
 import { timeoutFor } from "./test-attempt.js";
+import type { TestMocks } from "./test-mocks.js";
 import { asVariables, createUniqueValues } from "./unique-values.js";
 import { withinTime } from "./within-time.js";
 
@@ -72,6 +75,7 @@ export class RecordingSession {
   readonly #steps: Step[] = [];
   readonly #problems = new Set<RecordingProblem>();
   #session: WatchedSession | undefined;
+  #mocks: TestMocks | undefined;
   readonly #saved: Record<string, string> = asVariables(createUniqueValues());
   #baseUrl: string | undefined;
   #status: RecordingStatus = "opening";
@@ -152,6 +156,7 @@ export class RecordingSession {
     await this.#work;
     this.#become("closed");
     await this.#session?.close();
+    await this.#mocks?.finish().catch(() => {});
   }
 
   async #open(): Promise<void> {
@@ -166,12 +171,14 @@ export class RecordingSession {
     });
     this.#baseUrl = prepared.baseUrl;
     this.#changed();
+    this.#mocks = await openLiveMocks(config);
     this.#session = await driver.watch({
       config,
       testFile: config.root,
       browser: config.settings.browser,
       headed: this.#options.headed ?? true,
       ...(this.#baseUrl === undefined ? {} : { baseUrl: this.#baseUrl }),
+      ...(this.#mocks ? { intercept: this.#mocks } : {}),
       labels: this.#options.labels,
       events: {
         action: (action) => {
@@ -188,6 +195,7 @@ export class RecordingSession {
         closed: () => {
           this.#become("closed");
           void this.#session?.close().catch(() => {});
+          void this.#mocks?.finish().catch(() => {});
         },
       },
     });
@@ -252,8 +260,11 @@ export class RecordingSession {
   #execute(step: Step): Promise<void> {
     const { config } = this.#options.project;
     const timeoutMs = timeoutFor(step, config.settings.timeout);
-    return withinTime(timeoutMs, async (signal) =>
-      this.#session?.execute(step, {
+    return withinTime(timeoutMs, async (signal) => {
+      if (isMockStep(step)) {
+        return runMockStep(step, this.#mocks, { signal, timeoutMs });
+      }
+      return this.#session?.execute(step, {
         signal,
         timeoutMs,
         usedFallback: () => {},
@@ -263,8 +274,8 @@ export class RecordingSession {
         },
         attachScreenshot: async () => {},
         saveDownload: async () => {},
-      }),
-    );
+      });
+    });
   }
 
   #inTurn(work: () => Promise<void>): void {

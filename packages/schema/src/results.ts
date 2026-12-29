@@ -168,6 +168,75 @@ export const dataRowSchema = z.strictObject({
   line: z.int().min(1).describe("บรรทัดในไฟล์"),
 });
 
+export const mockedRequestSchema = z.strictObject({
+  method: nonEmptyString,
+  url: nonEmptyString,
+  mock: nonEmptyString.optional().describe("ไม่มีเมื่อไม่มี mock ของ request นี้"),
+  by: z
+    .enum(["matcher", "default", "override", "proxy", "none"])
+    .describe(
+      "สิ่งที่เลือก response, proxy คือ Mockvia ส่งต่อ, none คือไม่มี mock หรือ matcher ที่ตรง",
+    ),
+  matcher: nonEmptyString.optional(),
+  response: nonEmptyString.optional(),
+  status: z.int().optional().describe("ไม่มีเมื่อ mock ไม่ตอบ"),
+  durationMs: durationMs.optional(),
+  stale: z
+    .literal(true)
+    .optional()
+    .describe("ผลตรวจล่าสุดของ Mockvia บอกว่า response นี้ไม่ตรงกับ API จริงแล้ว"),
+});
+
+export const appliedMockSchema = z.union([
+  z.strictObject({ preset: nonEmptyString }),
+  z.strictObject({ route: nonEmptyString, response: nonEmptyString }),
+]);
+
+export const mockUseSchema = z.strictObject({
+  applied: z.array(appliedMockSchema).describe("สิ่งที่ step mock ตั้งไว้ ตามลำดับ"),
+  requests: z.array(mockedRequestSchema),
+});
+
+const usedResponseShape = {
+  response: nonEmptyString,
+  status: z.int().optional(),
+  count: z.int().min(0).describe("จำนวน request"),
+};
+
+export const mockCoverageSchema = z.strictObject({
+  partial: z
+    .literal(true)
+    .optional()
+    .describe("มีเมื่อ run แค่บาง test จึงนับเฉพาะ test เหล่านั้น"),
+  used: z.int().min(0),
+  total: z.int().min(0).describe("จำนวน matcher และ default ของทุก mock"),
+  mocks: z.array(
+    z.strictObject({
+      mock: nonEmptyString,
+      method: nonEmptyString,
+      url: nonEmptyString,
+      wires: z
+        .array(
+          z.strictObject({
+            matcher: nonEmptyString
+              .optional()
+              .describe("ไม่มีเมื่อเป็น default response"),
+            ...usedResponseShape,
+          }),
+        )
+        .describe("ทางที่ mock เลือก response ได้"),
+      overrides: z
+        .array(z.strictObject(usedResponseShape))
+        .describe("response ที่ได้จาก step mock ไม่นับเป็น coverage"),
+    }),
+  ),
+});
+
+export const mockviaReportSchema = z.strictObject({
+  project: z.string(),
+  coverage: mockCoverageSchema,
+});
+
 export const testReportSchema = z.strictObject({
   file: nonEmptyString.describe("path จากราก project"),
   name: z.string(),
@@ -199,6 +268,9 @@ export const testReportSchema = z.strictObject({
   videoError: z.string().optional().describe("เหตุผลที่บันทึกหรือแปลง video ไม่ได้"),
   network: networkReportSchema.optional(),
   networkError: z.string().optional(),
+  mockvia: mockUseSchema
+    .optional()
+    .describe("มีเมื่อ test ใช้ Mockvia ไม่เก็บ header กับ body"),
   steps: z.array(stepReportSchema),
 });
 
@@ -234,6 +306,7 @@ export const resultsSchema = z.strictObject({
     network: z.boolean(),
     storage: z.boolean(),
   }),
+  mockvia: mockviaReportSchema.optional().describe("มีเมื่อ run ใช้ Mockvia"),
   tests: z.array(testReportSchema),
 });
 
@@ -252,6 +325,11 @@ export type StepProblem = z.infer<typeof stepProblemSchema>;
 export type StepReport = z.infer<typeof stepReportSchema>;
 export type PoolUse = z.infer<typeof poolUseSchema>;
 export type DataRowReport = z.infer<typeof dataRowSchema>;
+export type MockedRequest = z.infer<typeof mockedRequestSchema>;
+export type AppliedMock = z.infer<typeof appliedMockSchema>;
+export type MockUse = z.infer<typeof mockUseSchema>;
+export type MockCoverage = z.infer<typeof mockCoverageSchema>;
+export type MockviaReport = z.infer<typeof mockviaReportSchema>;
 export type TestReport = z.infer<typeof testReportSchema>;
 export type GitState = z.infer<typeof gitStateSchema>;
 export type RunSource = z.infer<typeof runSourceSchema>;

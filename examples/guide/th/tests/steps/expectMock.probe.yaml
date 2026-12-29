@@ -1,0 +1,7 @@
+name: ตัวอย่าง step expectMock
+tags: [step, mock]
+env: [mock]
+steps:
+  - goto: "/search?q=ลำโพง"
+  - expectMock:
+      { route: get-products, response: ok-200, query: { q: ลำโพง }, times: 1 }

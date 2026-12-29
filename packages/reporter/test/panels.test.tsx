@@ -618,3 +618,79 @@ describe("texts", () => {
     expect(harFileName(test())).toBe("search-run-2026-12-23.har");
   });
 });
+
+describe("mocks", () => {
+  const request = { method: "POST", url: "https://api.example.com/login" };
+
+  it("shows which mock answered each request", async () => {
+    const mocked = test({
+      mockvia: {
+        applied: [{ preset: "ระบบล่ม" }, { route: "post-login", response: "x" }],
+        requests: [
+          {
+            ...request,
+            mock: "post-login",
+            by: "matcher",
+            matcher: "right-password",
+            response: "ok-200",
+            status: 200,
+            durationMs: 12,
+            stale: true,
+          },
+          { ...request, by: "none" },
+        ],
+      },
+    });
+    render(<App results={results([mocked])} />);
+    await open("Mock");
+    expect(screen.getByText("preset ระบบล่ม")).toBeTruthy();
+    expect(screen.getByText("post-login ตอบ x")).toBeTruthy();
+    const [, first, second] = screen.getAllByRole("row");
+    expect(first?.textContent).toContain("matcher right-password");
+    expect(first?.textContent).toContain("ไม่ตรงกับ API จริงแล้ว");
+    expect(second?.textContent).toContain("ไม่มี mock ที่ตรง");
+  });
+
+  it("has the view only for tests that use Mockvia", async () => {
+    render(<App results={results([test()])} />);
+    expect(screen.queryByRole("button", { name: "Mock" })).toBeNull();
+    cleanup();
+    const quiet = test({ mockvia: { applied: [], requests: [] } });
+    render(<App results={results([quiet])} />);
+    await open("Mock");
+    expect(screen.getByText(/ไม่มี request ที่ตรง/)).toBeTruthy();
+  });
+
+  it("shows how much of the mocks the run used", () => {
+    const login = { mock: "post-login", method: "POST", url: "/login" };
+    const coverage = {
+      used: 1,
+      total: 3,
+      partial: true as const,
+      mocks: [
+        {
+          ...login,
+          wires: [
+            { matcher: "right", response: "ok-200", status: 200, count: 2 },
+            { matcher: "wrong", response: "no-401", status: 401, count: 0 },
+            { response: "gone", count: 0 },
+          ],
+          overrides: [{ response: "error-500", status: 500, count: 1 }],
+        },
+        { mock: "a", method: "GET", url: "/a", wires: [], overrides: [] },
+      ],
+    };
+    const mockvia = { project: "shop-demo", coverage };
+    render(<App results={results([test()], { mockvia })} />);
+    expect(screen.getByText("Mock coverage 33% (ใช้ 1 จาก 3 ทาง)")).toBeTruthy();
+    expect(screen.getByText(/นับเฉพาะ test ที่ run รอบนี้/)).toBeTruthy();
+    expect(screen.getByText("error-500 (ไม่นับ)")).toBeTruthy();
+    expect(
+      screen.getByText("ยังไม่มี test ที่ได้ 401 จาก POST /login (matcher wrong)"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("ยังไม่มี test ที่ได้ gone จาก POST /login (default)"),
+    ).toBeTruthy();
+    expect(screen.getByText("100% (0/0)")).toBeTruthy();
+  });
+});

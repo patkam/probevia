@@ -69,12 +69,38 @@ const targetsSchema = z.record(
   }),
 );
 
+export const interceptPattern = /^(https?:\/\/|\*)/i;
+
+export const mockviaSchema = z.strictObject({
+  enabled: z.boolean().optional().describe("false คือไม่ใช้ Mockvia ไม่ใส่คือ true"),
+  url: nonEmptyString
+    .optional()
+    .describe("control API ของ Mockvia ไม่ใส่คือ http://127.0.0.1:4100"),
+  intercept: z
+    .array(nonEmptyString)
+    .optional()
+    .describe(
+      "URL ที่ส่งไป Mockvia แทนเว็บจริง เช่น https://api.example.com/** หรือ **/login",
+    ),
+  strict: z
+    .boolean()
+    .optional()
+    .describe("true คือเทสต์พังเมื่อ URL ใน intercept ไม่มี mock ไม่ใส่คือส่งต่อไปเว็บจริง"),
+  resetState: z
+    .boolean()
+    .optional()
+    .describe("false คือไม่ล้าง state ของ Mockvia ก่อนแต่ละเทสต์ ไม่ใส่คือ true"),
+});
+
 export const environmentSchema = z.strictObject({
   targets: targetsSchema
     .optional()
     .describe("baseUrl ของแต่ละเว็บใน environment นี้"),
   variables: variablesSchema.optional(),
   settings: settingsSchema.optional(),
+  mockvia: mockviaSchema
+    .optional()
+    .describe("ค่าที่ต่างจาก mockvia ของโปรเจกต์ใน environment นี้"),
 });
 
 export const poolSettingsSchema = z.strictObject({
@@ -96,6 +122,9 @@ export const configSchema = z.strictObject({
     .record(poolNameSchema, poolSettingsSchema)
     .optional()
     .describe("การตั้งค่าของข้อมูลใช้ครั้งเดียวใน pools/"),
+  mockvia: mockviaSchema
+    .optional()
+    .describe("ใช้ mock จาก Mockvia แทน API จริงระหว่างรันเทสต์"),
   mcp: z
     .strictObject({
       enabled: z
@@ -123,6 +152,7 @@ export const configSchema = z.strictObject({
 
 export type CaptureMode = z.infer<typeof captureModeSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
+export type MockviaSettings = z.infer<typeof mockviaSchema>;
 export type PoolSettings = z.infer<typeof poolSettingsSchema>;
 export type Environment = z.infer<typeof environmentSchema>;
 export type ProjectConfig = z.infer<typeof configSchema>;

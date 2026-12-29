@@ -4,6 +4,9 @@ import {
   type Browser,
   configSchema,
   environmentSchema,
+  interceptPattern,
+  type MockviaSettings,
+  mockviaSchema,
   type PoolSettings,
   type ProjectConfig,
   poolSettingsSchema,
@@ -13,11 +16,18 @@ import {
 import { defaultAllowlist } from "./allowlist.js";
 import { type Diagnostic, ProbeviaError } from "./diagnostics.js";
 import { loadEnvironmentVariables } from "./env-files.js";
+import { defaultMockviaUrl } from "./mockvia-client.js";
 import { readText } from "./replace-file.js";
 import { looksSecret, SecretRegistry } from "./secrets.js";
+import type { Path } from "./source.js";
 import { didYouMean } from "./suggest.js";
 import { toDiagnostics } from "./validate.js";
-import { type EnvironmentVariables, interpolate, toText } from "./variables.js";
+import {
+  type EnvironmentVariables,
+  interpolate,
+  toText,
+  type VariableScope,
+} from "./variables.js";
 import { YamlSource } from "./yaml-source.js";
 
 export const configFileName = "probevia.config.yaml";
@@ -34,6 +44,13 @@ export interface ResolvedSettings {
   keepRuns: number;
 }
 
+export interface ResolvedMockvia {
+  url: string;
+  intercept: string[];
+  strict: boolean;
+  resetState: boolean;
+}
+
 export interface ResolvedConfig {
   root: string;
   file?: string;
@@ -45,6 +62,7 @@ export interface ResolvedConfig {
   mcpEnabled: boolean;
   allowlist: string[];
   pools: Record<string, PoolSettings>;
+  mockvia?: ResolvedMockvia;
 }
 
 export interface ProjectContext {
@@ -97,6 +115,7 @@ const knownKeys = [
   "enabled",
   "allowlist",
   "allowAddTargets",
+  ...Object.keys(mockviaSchema.shape),
 ];
 
 async function exists(file: string): Promise<boolean> {
@@ -217,6 +236,55 @@ export function parseConfig(file: string, text: string) {
   return { source, config: result.data };
 }
 
+function resolveMockvia(
+  source: YamlSource,
+  config: ProjectConfig,
+  chosen: string | undefined,
+  scope: VariableScope,
+): { mockvia?: ResolvedMockvia; diagnostics: Diagnostic[] } {
+  const layers: [Path, MockviaSettings | undefined][] = [
+    [["mockvia"], config.mockvia],
+    [
+      ["environments", chosen ?? "", "mockvia"],
+      chosen === undefined ? undefined : config.environments?.[chosen]?.mockvia,
+    ],
+  ];
+  const diagnostics: Diagnostic[] = [];
+  let merged: MockviaSettings | undefined;
+  for (const [path, settings] of layers) {
+    if (!settings) continue;
+    const resolved = interpolate(settings, scope, source, path);
+    diagnostics.push(...resolved.diagnostics);
+    const { url, intercept = [] } = resolved.value;
+    if (url !== undefined && !/^https?:\/\/./i.test(url)) {
+      diagnostics.push(
+        source.at(
+          [...path, "url"],
+          `mockvia.url ต้องเป็น URL เต็ม เช่น ${defaultMockviaUrl}`,
+        ),
+      );
+    }
+    for (const [index, pattern] of intercept.entries()) {
+      if (interceptPattern.test(pattern)) continue;
+      diagnostics.push(
+        source.at(
+          [...path, "intercept", index],
+          "mockvia.intercept ต้องขึ้นต้นด้วย http://, https:// หรือ ** เช่น https://api.example.com/** หรือ **/login",
+        ),
+      );
+    }
+    merged = { ...merged, ...withoutUndefined(resolved.value) };
+  }
+  if (!merged || merged.enabled === false) return { diagnostics };
+  const {
+    url = defaultMockviaUrl,
+    intercept = [],
+    strict = false,
+    resetState = true,
+  } = merged;
+  return { mockvia: { url, intercept, strict, resetState }, diagnostics };
+}
+
 export async function loadProject(
   options: ProjectOptions,
 ): Promise<ProjectContext> {
@@ -289,9 +357,16 @@ export async function loadProject(
     chosen ?? "",
     "variables",
   ]);
-  const diagnostics = [base, overridden, variables].flatMap(
-    (result) => result.diagnostics,
+  const { mockvia, diagnostics: mockviaProblems } = resolveMockvia(
+    source,
+    config,
+    chosen,
+    scope,
   );
+  const diagnostics = [
+    ...[base, overridden, variables].flatMap((result) => result.diagnostics),
+    ...mockviaProblems,
+  ];
   if (diagnostics.length > 0) throw new ProbeviaError(diagnostics);
   const settings = mergeSettings(
     fallback,
@@ -312,6 +387,7 @@ export async function loadProject(
       mcpEnabled: config.mcp?.enabled ?? true,
       allowlist: config.mcp?.allowlist ?? defaultAllowlist(targets),
       pools: config.pools ?? {},
+      ...(mockvia ? { mockvia } : {}),
     },
     env,
     secrets,
