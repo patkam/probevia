@@ -204,7 +204,7 @@ function RecordingBar({
         )}
       />
       <span role="status" className="font-semibold">
-        {t(`status.${status}`)}
+        {t(saving ? "saving" : `status.${status}`)}
       </span>
       <RecordedTime recording={recording} receivedAt={receivedAt} />
       <span className="text-muted">{t("count", { count: steps.length })}</span>

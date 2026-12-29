@@ -1,5 +1,11 @@
 import { StepError } from "@probevia/core";
-import type { SimpleLocator, StepOf, StepProblem } from "@probevia/schema";
+import {
+  type Locator,
+  type SimpleLocator,
+  type StepOf,
+  type StepProblem,
+  withNamedFallback,
+} from "@probevia/schema";
 import type { Page, Locator as PageLocator } from "playwright-core";
 import { severalFound, toStepError } from "./errors.js";
 import {
@@ -224,9 +230,12 @@ export async function runExpect(
   const { count, visible, hidden, ...rest } = action as ElementAction;
   const hasLocator = locatorKeys.some((key) => key in rest);
   const { text, value, ...located } = rest;
+  const locator = (hasLocator ? located : { ...located, text }) as Locator;
+  const readsElement =
+    value !== undefined || (hasLocator && text !== undefined);
   const target = targetOf(
     page,
-    (hasLocator ? located : { ...located, text }) as SimpleLocator,
+    readsElement ? locator : withNamedFallback(locator),
   );
   const checks: Checks = {
     count,

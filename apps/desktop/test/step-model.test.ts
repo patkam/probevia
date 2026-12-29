@@ -36,6 +36,7 @@ import {
   withTimeout,
 } from "../src/features/editor/step-kinds.js";
 import { savedBy, variablesIn } from "../src/features/editor/used-variables.js";
+import { visibleStep } from "../src/features/inspector/picked-steps.js";
 
 const opened = {
   written: "yaml" as const,
@@ -146,6 +147,17 @@ const save: Locator = {
   exact: true,
   fallback: [{ css: "#save" }],
 };
+
+it("checks that an element is seen only by the name people see", () => {
+  const seen = { role: "button", name: "Save", exact: true };
+  expect(visibleStep({ locator: save })).toEqual({
+    expect: { ...seen, visible: true },
+  });
+  const byId: Locator = { testId: "save", fallback: [{ css: "#save" }] };
+  expect(visibleStep({ locator: byId })).toEqual({
+    expect: { ...byId, visible: true },
+  });
+});
 
 describe("kinds of steps", () => {
   it("can make every step of the format", () => {

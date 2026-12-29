@@ -27,6 +27,32 @@ const recordedSteps = () =>
     .getAllByRole("listitem")
     .map((item) => item.textContent);
 
+it("says that it is saving while the browser closes", async () => {
+  const gate = Promise.withResolvers<void>();
+  const { driver } = watchedDriver();
+  const { user } = await openRecorder({
+    driver: {
+      ...driver,
+      watch: async (options) => ({
+        ...(await driver.watch(options)),
+        close: () => gate.promise,
+      }),
+    },
+  });
+  await user.type(await screen.findByLabelText("ชื่อเทสต์"), "ค้นหาสินค้า");
+  await user.click(await button("เริ่ม record"));
+  await screen.findByText("กำลังอัด");
+  await user.click(await button("หยุดและแก้ step"));
+  await waitFor(() =>
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "พัก" }).disabled,
+    ).toBe(true),
+  );
+  expect(screen.getByRole("status").textContent).toBe("กำลังบันทึก step ที่อัดไว้");
+  gate.resolve();
+  await screen.findByRole("heading", { name: "ค้นหาสินค้า" });
+});
+
 it("records a search, shows each step, and saves it as a test", async () => {
   const { user, events, opened, path } = await openRecorder();
   await user.type(await screen.findByLabelText("ชื่อเทสต์"), "ค้นหาสินค้า");

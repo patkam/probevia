@@ -12,6 +12,10 @@ export const projectTemplates = ["web"] as const;
 
 export type ProjectTemplate = (typeof projectTemplates)[number];
 
+export const projectLanguages = ["th", "en"] as const;
+
+export type ProjectLanguage = (typeof projectLanguages)[number];
+
 export interface CreateProjectOptions {
   dir: string;
   name: string;
@@ -20,6 +24,7 @@ export interface CreateProjectOptions {
   environments?: Record<string, string>;
   browser?: Browser;
   template?: ProjectTemplate;
+  language?: ProjectLanguage;
   force?: boolean;
 }
 
@@ -94,11 +99,18 @@ async function readTemplate(
   template: ProjectTemplate,
   options: CreateProjectOptions,
 ): Promise<[string, string][]> {
-  const folder = join(templatesFolder, template);
-  const paths = await glob("**/*", { cwd: folder, dot: true });
+  const filesIn = async (name: string) => {
+    const cwd = join(templatesFolder, name);
+    const paths = await glob("**/*", { cwd, dot: true });
+    return paths.map((path): [string, string] => [path, join(cwd, path)]);
+  };
+  const files = new Map([
+    ...(await filesIn(template)),
+    ...(options.language === "en" ? await filesIn(`${template}-en`) : []),
+  ]);
   return Promise.all(
-    paths.sort().map(async (path): Promise<[string, string]> => {
-      const text = await readFile(join(folder, path), "utf8");
+    [...files].sort().map(async ([path, file]): Promise<[string, string]> => {
+      const text = await readFile(file, "utf8");
       if (path === configFileName) return [path, buildConfig(text, options)];
       return [
         path,

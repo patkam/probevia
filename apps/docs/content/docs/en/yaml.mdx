@@ -34,6 +34,8 @@ Choose one of `role` (with `name`), `text`, `label`, `placeholder`, `testId` or 
 
 Probevia tries the ones in `fallback` in order when the main one finds nothing, and the result says which one it used.
 
+An `expect` that checks only whether something is there, not its `text` or `value`, does not use `testId`, `css` or an unnamed `role` as a fallback for a name. Another element could be in the same place, and the test would pass when it should not.
+
 ## Variables
 
 - `${name}` comes from the row of test data, then `variables` of the test, then those of the environment.

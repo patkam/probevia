@@ -244,6 +244,24 @@ it("stops the download when the question is closed", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it("says that it is finishing when every step has a result", async () => {
+  const gate = Promise.withResolvers<void>();
+  const { open } = fakeDriver();
+  const { user } = await openApp({
+    projects: [await shop()],
+    driver: {
+      open: async (options) => ({
+        ...(await open(options)),
+        close: () => gate.promise,
+      }),
+    },
+  });
+  await user.click(await button("รันทั้งหมด"));
+  await screen.findByText("กำลังปิด browser และเขียนผล");
+  gate.resolve();
+  await screen.findByText("ผ่านทั้งหมด");
+});
+
 it("says why a run cannot start", async () => {
   const path = await shop({
     "tests/bad.probe.yaml": "name: bad\nsteps:\n  - clik: x\n",

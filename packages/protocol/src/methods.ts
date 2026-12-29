@@ -125,6 +125,7 @@ export const methodParams = {
     url: nonEmptyString,
     browser: browserSchema.optional(),
     environments: z.record(nonEmptyString, nonEmptyString),
+    language: z.enum(languages).optional(),
   }),
   "project.watch": z.strictObject({ path: path.nullable() }),
   "project.runs": z.strictObject({

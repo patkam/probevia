@@ -213,6 +213,16 @@ describe("a failed test", () => {
     await screen.findByRole("heading", { level: 1, name: "ตั้งค่า" });
   });
 
+  it("names every locator it tried in the language of the app", async () => {
+    const expected = 'button "Buy" หรือ css "#buy"';
+    await openResult(
+      { tests: [failing({ kind: "notFound", expected })] },
+      { language: "en" },
+    );
+    expect(page()).toContain('button "Buy" or css "#buy"');
+    expect(page()).not.toContain("หรือ");
+  });
+
   it("shows the engine's words when the kind is unknown", async () => {
     await openResult(
       {

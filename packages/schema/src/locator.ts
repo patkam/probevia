@@ -55,6 +55,21 @@ export const fallbackSchema = fallback;
 export type SimpleLocator = z.infer<typeof simpleLocatorSchema>;
 export type Locator = z.infer<typeof locatorSchema>;
 
+const hasName = (locator: SimpleLocator): boolean =>
+  "role" in locator
+    ? locator.name !== undefined
+    : !("testId" in locator || "css" in locator);
+
+export function withNamedFallback(locator: Locator): Locator {
+  const { fallback = [], ...main } = locator;
+  if (!hasName(main as SimpleLocator)) return locator;
+  const named = fallback.filter(hasName);
+  return {
+    ...main,
+    ...(named.length > 0 ? { fallback: named } : {}),
+  } as Locator;
+}
+
 export function describeLocator(locator: SimpleLocator): string {
   if ("role" in locator) {
     return locator.name ? `${locator.role} "${locator.name}"` : locator.role;

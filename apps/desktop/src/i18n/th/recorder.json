@@ -14,6 +14,7 @@
     "picking": "กำลังชี้ element",
     "closed": "browser ปิดแล้ว"
   },
+  "saving": "กำลังบันทึก step ที่อัดไว้",
   "time": "เวลาที่อัด",
   "count_other": "{{count}} step",
   "pause": "พัก",

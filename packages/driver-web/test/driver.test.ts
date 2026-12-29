@@ -200,6 +200,19 @@ describe("locators", () => {
     expect(fallbacks).toEqual(['css "#send"', 'css "#log"']);
   });
 
+  it("never takes another element for the name that a check looks for", async () => {
+    const fallback = [{ css: "h1" }];
+    const gone = { role: "heading", name: "ไม่มีหัวข้อนี้", fallback };
+    const notFound = 'ไม่พบ element heading "ไม่มีหัวข้อนี้" (รอ 200 ms)';
+    expect(await problem({ expect: { ...gone, visible: true } })).toBe(
+      notFound,
+    );
+    expect(await problem({ expect: gone })).toBe(notFound);
+    await step({ expect: { ...gone, hidden: true } });
+    await step({ expect: { ...gone, count: 0 } });
+    expect(fallbacks).toEqual([]);
+  });
+
   it("prefers the primary locator when it appears a little late", async () => {
     await step({ hover: { css: "#late", fallback: [{ css: "h1" }] } }, 4000);
     expect(fallbacks).toEqual([]);

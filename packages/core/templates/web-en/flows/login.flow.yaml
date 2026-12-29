@@ -1,0 +1,10 @@
+name: Log in
+params:
+  email:
+  password:
+steps:
+  - goto: /login
+  - type: { into: { label: Email }, text: "${email}" }
+  - type: { into: { label: Password }, text: "${password}" }
+  - click: { role: button, name: Log in }
+  - expect: { text: My account }

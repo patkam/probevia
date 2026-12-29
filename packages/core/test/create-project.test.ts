@@ -81,6 +81,21 @@ it("starts with dev and staging when no environment is given", async () => {
   });
 });
 
+it("writes the sample files in English when asked", async () => {
+  const dir = await project();
+  const thai = await project();
+  const { created } = await createProject({ dir, ...options, language: "en" });
+  const other = await createProject({ dir: thai, ...options, language: "th" });
+  expect(created).toEqual(other.created);
+  const [test] = (await prepareRun({ cwd: dir })).tests;
+  expect(test?.name).toBe("Open the home page");
+  for (const file of created) {
+    expect(await readFile(join(dir, file), "utf8")).not.toMatch(
+      /\p{Script=Thai}/u,
+    );
+  }
+});
+
 it("has a login flow that a test can use at once", async () => {
   const dir = await project({
     "tests/account.probe.yaml":

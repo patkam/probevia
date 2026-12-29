@@ -14,6 +14,22 @@ import {
   typeInto,
 } from "./open-app.js";
 
+it("creates the sample test in the language of the app", async () => {
+  const { user, calls } = await openApp({ language: "en" });
+  const next = async () => user.click(await button("Next"));
+  await user.click(await button("New project"));
+  await typeInto(user, screen.getByLabelText("Project name"), "shop");
+  calls.folder = await folder();
+  await user.click(await button("Choose folder…"));
+  await screen.findByText(/^The project will be at/);
+  await next();
+  const url = screen.getByLabelText("Website URL");
+  await typeInto(user, url, "https://shop.example.com");
+  await user.click(await button("Create project"));
+  await user.click(await button("See tests"));
+  await button("Open the home page");
+});
+
 it("creates a project with one site and two environments, like probevia init", async () => {
   const { user, calls } = await openApp();
   const location = await folder({
