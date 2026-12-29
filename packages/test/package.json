@@ -1,6 +1,6 @@
 {
   "name": "@probevia/test",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Write Probevia web tests in TypeScript, with autocomplete and type checking for every step",
   "keywords": [
     "probevia",
