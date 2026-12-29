@@ -14,6 +14,7 @@
   "noEnvironment": "ไม่ได้เลือก",
   "environment": "Environment",
   "running": "กำลังรัน",
+  "finishing": "กำลังปิด browser และเขียนผล",
   "finishedPassed": "ผ่านทั้งหมด",
   "finishedFailed_other": "พัง {{count}} เทสต์",
   "broken": "รันไม่จบ",

@@ -1,0 +1,7 @@
+name: Open the home page
+tags: [smoke]
+target: "{{targetName}}"
+steps:
+  - goto: /
+  - expect: { css: body }
+  - screenshot: Home page

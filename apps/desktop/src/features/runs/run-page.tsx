@@ -4,6 +4,7 @@ import { Square } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  isFinishing,
   type LiveRun,
   type LiveStep,
   type LiveTest,
@@ -42,6 +43,7 @@ const barColors = {
 
 function useHeadline(run: LiveRun): string {
   const { t } = useTranslation("runs");
+  if (isFinishing(run)) return t("finishing");
   if (run.status === "running") return t("running");
   if (run.status === "passed") return t("finishedPassed");
   if (run.status === "broken" || run.status === "stopped") {

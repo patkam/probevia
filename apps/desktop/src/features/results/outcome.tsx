@@ -1,4 +1,4 @@
-import { textOf } from "@probevia/messages";
+import { textOf, translate } from "@probevia/messages";
 import { type ReportControls, useRowTitle } from "@probevia/reporter/ui";
 import type { Results, TestReport } from "@probevia/schema";
 import type { ReactNode } from "react";
@@ -67,10 +67,15 @@ const comparedKinds: readonly Problem["kind"][] = [
 
 function Compared({ problem }: { problem: Problem }) {
   const { t } = useTranslation("results");
+  const language = useLanguage();
   const { kind, expected, actual } = problem;
   if (expected === undefined) return null;
   if (!comparedKinds.includes(kind)) {
-    return <p className="[overflow-wrap:anywhere]">{expected}</p>;
+    return (
+      <p className="[overflow-wrap:anywhere]">
+        {translate(expected, language)}
+      </p>
+    );
   }
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 [overflow-wrap:anywhere]">

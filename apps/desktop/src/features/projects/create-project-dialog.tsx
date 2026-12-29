@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useAppState } from "../../app/app-state.js";
 import { useCall, useRefreshProject } from "../../app/engine.js";
 import { FailureText } from "../../app/failures.js";
+import { useLanguage } from "../../app/language.js";
 import { useNavigation } from "../../app/navigation.js";
 import { usePlatform } from "../../app/platform.js";
 import { Button } from "../../components/ui/button.js";
@@ -175,6 +176,7 @@ function CreateProjectDialog({
   onCreated(project: ProjectSummary): void;
 }) {
   const { t } = useTranslation(["projects", "common", "errors"]);
+  const language = useLanguage();
   const platform = usePlatform();
   const call = useCall();
   const refresh = useRefreshProject();
@@ -236,6 +238,7 @@ function CreateProjectDialog({
         environments: Object.fromEntries(
           environments.map((draft) => [draft.name.trim(), draft.url.trim()]),
         ),
+        language,
       });
       addProject({ path: project.path, name: project.name ?? name.trim() });
       await refresh(project.path);

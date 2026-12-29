@@ -126,6 +126,8 @@ keyword,expected
       - css: header button.search
 ```
 
+`expect` ที่ไม่ได้ตรวจ `text` หรือ `value` คือตรวจว่ามี element ชื่อนั้นไหม ถ้าตัวหลักหาจากชื่อที่คนเห็น Probevia จะไม่ใช้ตัวสำรองที่เป็น `testId`, `css` หรือ `role` ที่ไม่มี `name` เพราะอาจเจอ element อื่นที่อยู่ตำแหน่งเดียวกันแล้ว test ผ่านทั้งที่ไม่ควร
+
 element ใน iframe ใส่ `frame` เป็น CSS ของ iframe เช่น `click: { role: button, name: จ่ายเงิน, frame: "iframe[name=pay]" }` ถ้า iframe ซ้อนกันใส่เป็นรายการจากนอกเข้าใน
 
 ## step

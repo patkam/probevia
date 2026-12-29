@@ -57,6 +57,15 @@ export function stepsOf({ planned, results }: LiveTest): LiveStep[] {
   });
 }
 
+export const isFinishing = ({ status, tests }: LiveRun) =>
+  status === "running" &&
+  tests.length > 0 &&
+  tests.every(
+    (test) =>
+      test.finished ||
+      (test.planned.length > 0 && stepsOf(test).every(({ result }) => result)),
+  );
+
 function started(event: EventOf<"runStarted">): LiveRun {
   const { runId, path, environment, tests } = event;
   return {

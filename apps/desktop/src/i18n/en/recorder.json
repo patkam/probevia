@@ -14,6 +14,7 @@
     "picking": "Pointing at an element",
     "closed": "The browser is closed"
   },
+  "saving": "Saving the recorded steps",
   "time": "Recorded time",
   "count_one": "{{count}} step",
   "count_other": "{{count}} steps",
