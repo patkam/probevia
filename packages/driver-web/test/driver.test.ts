@@ -107,9 +107,9 @@ describe("actions", () => {
   it("double-clicks, which two clicks do not do", async () => {
     await step({ click: { css: "h1" } });
     await step({ click: { css: "h1" } });
-    await step(log(""));
+    await step({ expect: { css: "#loaded", text: "" } });
     await step({ doubleClick: { css: "h1" } });
-    await step(log("ดับเบิลคลิกแล้ว"));
+    await step({ expect: { css: "#loaded", text: "ดับเบิลคลิกแล้ว" } });
   });
 
   it("types, selects and presses inside a field", async () => {

@@ -32,7 +32,7 @@ document.querySelector("#send").addEventListener("click", () => log("ส่ง�
 document.querySelector("#send").addEventListener("mouseenter", () => log("ชี้อยู่"));
 document.querySelector("[name=file]").addEventListener("change", (event) => log([...event.target.files].map(({ name }) => name).join(",")));
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") log("กด Escape"); });
-document.querySelector("h1").addEventListener("dblclick", () => log("ดับเบิลคลิกแล้ว"));
+document.querySelector("h1").addEventListener("dblclick", () => { document.querySelector("#loaded").textContent = "ดับเบิลคลิกแล้ว"; });
 document.querySelector("#load-slow").addEventListener("click", async () => {
   await fetch("/slow");
   document.querySelector("#loaded").textContent = "โหลดแล้ว";
