@@ -131,7 +131,10 @@ function TestDetails({
         </Button>
       </PageHeader>
       <div className="flex flex-wrap items-center gap-1.5 text-muted text-xs">
-        <TestDescription test={test} />
+        <TestDescription
+          test={test}
+          steps={isReady ? editor.draft.steps : undefined}
+        />
         {tags.map((tag) => (
           <Chip key={tag}>{`#${tag}`}</Chip>
         ))}

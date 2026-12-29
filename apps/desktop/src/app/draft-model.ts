@@ -38,6 +38,7 @@ export interface FlowDetails {
 export interface Content {
   steps: DraftStep[];
   selected?: string;
+  isPreselected?: true;
   flow?: FlowDetails;
 }
 
@@ -109,8 +110,13 @@ export function draftFrom(opened: OpenedSteps): Draft {
     future: [],
     savedTexts: { [original]: text },
     ...(flow ? { flow } : {}),
-    ...(first ? { selected: first.id } : {}),
+    ...(first ? { selected: first.id, isPreselected: true } : {}),
   };
+}
+
+function withPicked(draft: Draft, selected: string): Draft {
+  const { isPreselected: _isPreselected, ...others } = draft;
+  return { ...others, selected };
 }
 
 export function currentDraft(
@@ -125,10 +131,9 @@ export function currentDraft(
     return { ...stored, version, savedTexts };
   }
   if (isUnsaved(stored)) return stored;
-  const kept = fresh.steps.some(({ id }) => id === stored.selected);
-  return kept && stored.selected !== undefined
-    ? { ...fresh, selected: stored.selected }
-    : fresh;
+  const picked = stored.isPreselected ? undefined : stored.selected;
+  const kept = fresh.steps.some(({ id }) => id === picked);
+  return kept && picked !== undefined ? withPicked(fresh, picked) : fresh;
 }
 
 export function withLineSelected(
@@ -143,7 +148,7 @@ export function withLineSelected(
   const step = draft.steps.find(
     (item) => item.phase === phase && item.from === from,
   );
-  return step ? { ...draft, selected: step.id } : draft;
+  return step ? withPicked(draft, step.id) : draft;
 }
 
 let added = 0;
@@ -153,17 +158,28 @@ function addedStep(phase: StepPhase, step: Step): DraftStep {
   return { id: `added:${added}`, phase, step };
 }
 
+export function placeForNewSteps(draft: Draft): {
+  at: number;
+  phase: StepPhase;
+  after?: DraftStep;
+} {
+  const { steps, selected, isPreselected } = draft;
+  const picked = isPreselected
+    ? -1
+    : steps.findIndex(({ id }) => id === selected);
+  const after = steps[picked];
+  if (after) return { at: picked + 1, phase: after.phase, after };
+  const at = steps.filter(({ phase }) => phase !== "afterEach").length;
+  return { at, phase: "steps" };
+}
+
 export function withSteps(draft: Draft, newSteps: readonly Step[]): Draft {
-  const at = draft.steps.findIndex(({ id }) => id === draft.selected);
-  const phase = draft.steps[at]?.phase ?? "steps";
+  const { at, phase } = placeForNewSteps(draft);
   const items = newSteps.map((step) => addedStep(phase, step));
   const last = items.at(-1);
   if (!last) return draft;
-  const steps =
-    at === -1
-      ? inOrder([...draft.steps, ...items])
-      : draft.steps.toSpliced(at + 1, 0, ...items);
-  return { ...draft, steps, selected: last.id };
+  const steps = draft.steps.toSpliced(at, 0, ...items);
+  return withPicked({ ...draft, steps }, last.id);
 }
 
 export function withStepBefore(draft: Draft, id: string, step: Step): Draft {
@@ -172,13 +188,12 @@ export function withStepBefore(draft: Draft, id: string, step: Step): Draft {
   if (!next) return draft;
   const item = addedStep(next.phase, step);
   const steps = draft.steps.toSpliced(at, 0, item);
-  return { ...draft, steps, selected: item.id };
+  return withPicked({ ...draft, steps }, item.id);
 }
 
 export function withStepsAtEnd(draft: Draft, newSteps: readonly Step[]): Draft {
   const { selected: _selected, ...others } = draft;
-  const last = stepsIn(draft.steps, "steps").at(-1);
-  return withSteps(last ? { ...others, selected: last.id } : others, newSteps);
+  return withSteps(others, newSteps);
 }
 
 export function withStep(draft: Draft, id: string, step: Step): Draft {
@@ -264,10 +279,12 @@ export function savedDraft(
   };
 }
 
-function contentOf({ steps, selected, flow }: Draft): Content {
+function contentOf(draft: Draft): Content {
+  const { steps, selected, isPreselected, flow } = draft;
   return {
     steps,
     ...(selected === undefined ? {} : { selected }),
+    ...(isPreselected ? { isPreselected } : {}),
     ...(flow ? { flow } : {}),
   };
 }
@@ -313,7 +330,7 @@ export function redone(draft: Draft): Draft {
 
 export function withSelected(draft: Draft, selected: string): Draft {
   const { typing: _typing, ...others } = draft;
-  return { ...others, selected };
+  return withPicked(others, selected);
 }
 
 function textsIn(value: unknown, path = ""): [string, string][] {

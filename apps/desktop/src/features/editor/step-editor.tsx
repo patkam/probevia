@@ -158,7 +158,7 @@ export function StepEditor({
       <div className="flex flex-wrap items-start gap-3.5">
         <div className="flex min-w-0 flex-[3_1_440px] flex-col gap-2">
           <StepList path={path} editor={editor} debug={debug} />
-          <AddStep onAdd={(step) => addSteps([step])} />
+          <AddStep draft={draft} onAdd={(step) => addSteps([step])} />
           <BrowserButtons path={path} editor={editor} />
           {children}
         </div>

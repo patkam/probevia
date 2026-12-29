@@ -65,6 +65,23 @@ it("adds a step for the element after the selected step", async () => {
   });
 });
 
+it("plays the whole test before pointing when no step was picked", async () => {
+  const { user, events, executed, save } = await openTest();
+  await user.click(await button("ชี้ element"));
+  await pointing();
+  expect(executed).toMatchObject([
+    { goto: "/" },
+    { click: { name: "ซื้อ" } },
+    { expect: { css: "h1" } },
+  ]);
+  act(() => events().picked(picked()));
+  await user.click(await button("คลิกปุ่มนี้"));
+  const { steps, afterEach } = await save();
+  expect(steps).toHaveLength(5);
+  expect(steps[4]).toMatchObject({ click: { name: "ค้นหา" } });
+  expect(afterEach).toHaveLength(1);
+});
+
 it("points again for a step that has the wrong element", async () => {
   const { user, events, executed, opened, save, select } = await openTest();
   await select("คลิกปุ่ม ซื้อ");
