@@ -17,6 +17,9 @@
   "removeShort": "ลบ",
   "noSteps": "ยังไม่มี step เพิ่มจากปุ่มด้านล่าง",
   "addStep": "เพิ่ม step",
+  "addsAtEnd": "step ใหม่จะอยู่ท้ายรายการ ถ้าอยากแทรก ให้เลือก step ที่อยู่ก่อนหน้า",
+  "addsAfter": "step ใหม่จะอยู่ต่อจาก step {{number}}",
+  "addsAfterIn": "step ใหม่จะอยู่ต่อจาก step {{number}} · {{phase}}",
   "group": {
     "act": "คลิกหรือพิมพ์",
     "check": "ตรวจผล",

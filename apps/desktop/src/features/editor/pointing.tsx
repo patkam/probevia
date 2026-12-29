@@ -7,6 +7,7 @@ import {
   type DraftStep,
   isCompleteStep,
   newFlowFile,
+  placeForNewSteps,
   stepsIn,
 } from "../../app/draft-model.js";
 import type { OpenDraft } from "../../app/drafts.js";
@@ -68,8 +69,7 @@ export function usePointing(path: string, editor: OpenDraft) {
     isOpen,
     isBusy: debug.isOpen ? !debug.isPaused : isOpen && status === "opening",
     isRecording: recording !== undefined && purpose.for !== "point",
-    pointAfterSelected: () =>
-      point(selectedAt === -1 ? draft.steps.length : selectedAt + 1),
+    pointForNewStep: () => point(placeForNewSteps(draft).at),
     pointForSelected: () => point(selectedAt),
   };
 }
@@ -84,7 +84,7 @@ export function BrowserButtons({
   const { t } = useTranslation("editor");
   const { go } = useNavigation();
   const openBrowser = useOpenBrowser(path);
-  const { isBusy, isRecording, pointAfterSelected } = usePointing(path, editor);
+  const { isBusy, isRecording, pointForNewStep } = usePointing(path, editor);
   const { draft, opened } = editor;
   const { file, name } = opened;
   const title = isRecording ? t("recordingNow") : undefined;
@@ -102,7 +102,7 @@ export function BrowserButtons({
       <Button
         disabled={isBusy || isRecording}
         title={title}
-        onClick={() => void pointAfterSelected()}
+        onClick={() => void pointForNewStep()}
       >
         <Crosshair size={14} aria-hidden />
         {t("point")}
@@ -191,7 +191,7 @@ export function PointingSession({
   const { current, closePick, forget } = useRecording();
   const call = useCall();
   const attempt = useAttempt();
-  const { isShown, isOpen, isBusy, pointAfterSelected } = usePointing(
+  const { isShown, isOpen, isBusy, pointForNewStep } = usePointing(
     path,
     editor,
   );
@@ -228,7 +228,7 @@ export function PointingSession({
           )}
         </span>
         {isOpen && !isBusy && (
-          <Button size="small" onClick={() => void pointAfterSelected()}>
+          <Button size="small" onClick={() => void pointForNewStep()}>
             {t("pointAgain")}
           </Button>
         )}

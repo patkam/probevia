@@ -14,6 +14,7 @@ import {
   withMovedStep,
   withoutStep,
   withPhase,
+  withSelected,
   withStep,
   withSteps,
 } from "../src/app/draft-model.js";
@@ -75,8 +76,9 @@ describe("drafts", () => {
     expect(draftFrom({ ...opened, steps: [] }).selected).toBeUndefined();
   });
 
-  it("adds steps after the selected one and selects the last", () => {
-    const added = withSteps(draft, [{ goto: "/x" }, { goto: "/y" }]);
+  it("adds steps after the one picked and selects the last", () => {
+    const picked = withSelected(draft, "steps:0");
+    const added = withSteps(picked, [{ goto: "/x" }, { goto: "/y" }]);
     expect(shown(added)).toEqual([
       "beforeEach /",
       "steps /a",
@@ -91,11 +93,22 @@ describe("drafts", () => {
     expect(withSteps(draft, [])).toBe(draft);
   });
 
-  it("adds to the end of the test when nothing is selected", () => {
-    const { selected: _selected, ...unselected } = draft;
-    expect(shown(withSteps(unselected, [{ goto: "/x" }])).at(-1)).toBe(
-      "steps /x",
-    );
+  it("adds to the end of the test until a step is picked", () => {
+    const after = { phase: "afterEach" as const, step: { goto: "/out" } };
+    const steps = [...opened.steps, after];
+    const untouched = draftFrom({ ...opened, steps });
+    const { selected: _selected, ...unselected } = untouched;
+    for (const from of [
+      untouched,
+      unselected,
+      withoutStep(untouched, "steps:0"),
+      currentDraft(untouched, { ...opened, steps, version: "2" }),
+    ]) {
+      const added = withSteps(from, [{ goto: "/x" }]);
+      expect(shown(added).slice(-2)).toEqual(["steps /x", "afterEach /out"]);
+      const more = withSteps(added, [{ goto: "/y" }]);
+      expect(shown(more).slice(-2)).toEqual(["steps /y", "afterEach /out"]);
+    }
   });
 
   it("moves inside one part and between parts", () => {
@@ -125,13 +138,13 @@ describe("drafts", () => {
       version: "2",
       steps: opened.steps.slice(0, 2),
     };
-    const selected = { ...draft, selected: "beforeEach:0" };
+    const selected = withSelected(draft, "beforeEach:0");
     expect(currentDraft(undefined, changed).version).toBe("2");
     expect(currentDraft(selected, changed)).toMatchObject({
       version: "2",
       selected: "beforeEach:0",
     });
-    const gone = { ...draft, selected: "steps:2" };
+    const gone = withSelected(draft, "steps:2");
     expect(currentDraft(gone, changed).selected).toBe("steps:0");
     const edited = withStep(draft, "steps:0", { goto: "/z" });
     expect(currentDraft(edited, changed)).toBe(edited);

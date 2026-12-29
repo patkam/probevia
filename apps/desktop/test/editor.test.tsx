@@ -163,6 +163,58 @@ steps:
   });
 });
 
+describe("adding a step", () => {
+  const goto = (url: string) => `เปิดหน้า ${url}`;
+  const addGoto = async (user: UserEvent, url: string) => {
+    await add(user, "เปิดหน้า");
+    await fill(user, "URL", url);
+  };
+
+  it("goes to the end until a step is picked, and says where", async () => {
+    const { user } = await openEditor(`name: ซื้อของ
+beforeEach:
+  - goto: /login
+steps:
+  - goto: /
+  - goto: /cart
+afterEach:
+  - goto: /out
+`);
+    await screen.findByText(/^step ใหม่จะอยู่ท้ายรายการ/);
+    await addGoto(user, "/end");
+    await screen.findByText("step ใหม่จะอยู่ต่อจาก step 3");
+    await user.click(screen.getByRole("button", { name: goto("/") }));
+    await screen.findByText("step ใหม่จะอยู่ต่อจาก step 1");
+    await addGoto(user, "/middle");
+    await user.click(screen.getByRole("button", { name: goto("/login") }));
+    await screen.findByText("step ใหม่จะอยู่ต่อจาก step 1 · ก่อนเทสต์");
+    expect(sentences()).toEqual(
+      ["/login", "/", "/middle", "/cart", "/end", "/out"].map(goto),
+    );
+  });
+
+  it("goes to the end again after an undo", async () => {
+    const { user } = await openEditor();
+    await add(user, "เปิดหน้า");
+    await user.click(await button("ลบ step 4"));
+    await user.click(await button("ย้อนกลับ"));
+    await user.click(await button("ย้อนกลับ"));
+    await screen.findByText(/^step ใหม่จะอยู่ท้ายรายการ/);
+    expect(sentences()).toHaveLength(3);
+  });
+
+  it("changes the number of steps on the page before it is saved", async () => {
+    const { user } = await openEditor();
+    await screen.findByText("3 step");
+    await addGoto(user, "/cart");
+    await screen.findByText("4 step");
+    await user.click(await button("ลบ step 1"));
+    await user.click(await button("ลบ step 1"));
+    await screen.findByText("2 step");
+    await screen.findByText("ยังไม่บันทึก");
+  });
+});
+
 describe("forms", () => {
   const cases: {
     name: string;
@@ -819,6 +871,7 @@ describe("waiting and checking a downloaded file", () => {
 
   it("checks the latest download and adds the step that keeps it", async () => {
     const { user, save } = await openEditor();
+    await user.click(await button("เปิดหน้า /"));
     await add(user, "ตรวจไฟล์");
     expect(sentences()[1]).toBe("ตรวจว่าไฟล์ที่ดาวน์โหลดล่าสุดมีอยู่และไม่ว่าง");
     await screen.findByText("ยังไม่มี step เก็บไฟล์ที่ดาวน์โหลดก่อน step นี้");
